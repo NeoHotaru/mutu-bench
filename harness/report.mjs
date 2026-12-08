@@ -74,6 +74,23 @@ function usage(runDir, meta) {
   return u;
 }
 
+const REFUSAL = /cyber_policy|flagged for possible cybersecurity risk|content was flagged|violat\w* (our|the) usage polic|"stop_reason":"refusal"/i;
+/** Number of agents refused by a provider safety filter: the solo agent (0/1) or the MutuCode nodes whose error is one. */
+function refusals(runDir) {
+  const f = join(runDir, 'agent.jsonl');
+  if (!existsSync(f)) return 0;
+  const refused = new Set();
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    if (!REFUSAL.test(line)) continue;
+    let e = null;
+    try { e = JSON.parse(line); } catch {}
+    const nodes = (e?.nodes ?? []).filter((n) => n.error && REFUSAL.test(n.error));
+    if (nodes.length) nodes.forEach((n) => refused.add(n.title));
+    else refused.add('agent');
+  }
+  return refused.size;
+}
+
 const runs = [];
 const collect = (d) => {
   if (existsSync(join(d, 'meta.json'))) { runs.push(d); return; }
@@ -99,6 +116,8 @@ const rows = runs.map((d) => {
     // C track: a solution runs as the same user as the grader, so grade.sh flags sources that look for the
     // hidden data; these need a human look.
     gradeSuspicious: existsSync(join(d, 'grade', 'final.log')) && /SUSPICIOUS/.test(readFileSync(join(d, 'grade', 'final.log'), 'utf8')),
+    // Provider safety refusals (OpenAI's cyber filter blocked GPT writing a path-traversal repro in the pilot).
+    refusals: refusals(d),
     audit: audit?.verdict ?? 'not-audited', auditFails: audit?.fails ?? '', auditWarnings: audit?.warnings ?? '',
     startedAt: meta.startedAt, image: meta.imageId, mutucode: meta.mutucodeCommit ?? '', cli: `${meta.cli?.claude ?? ''} / ${meta.cli?.codex ?? ''}`,
     nodes: u.nodes,

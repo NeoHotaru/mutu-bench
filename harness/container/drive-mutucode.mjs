@@ -61,9 +61,15 @@ async function main() {
     const key = JSON.stringify(s);
     if (key !== last) { emit('state', { nodes: s }); last = key; }
     if (c.nodes.some((n) => n.awaitingApproval)) { await call('POST', `/canvases/${canvas.id}/approve-all`, {}); emit('approve-all'); }
-    const busy = c.nodes.some((n) => n.status === 'running' || n.status === 'waiting' || (n.queuedMessages?.length ?? 0) > 0);
+    // 'waiting' does not count as busy: a node whose parent failed (for example a provider refusal) waits for a
+    // human forever. With nobody to step in, 30 s with nothing running or queued ends the run.
+    const busy = c.nodes.some((n) => n.status === 'running' || (n.queuedMessages?.length ?? 0) > 0);
     quiet = busy ? 0 : quiet + 1;
-    if (quiet >= 3) break; // 30 s with nothing running or queued: finished
+    if (quiet >= 3) {
+      const stuck = c.nodes.filter((n) => n.status === 'waiting').map((n) => n.title);
+      if (stuck.length) emit('stalled', { waiting: stuck, failed: c.nodes.filter((n) => n.status === 'error').map((n) => n.title) });
+      break;
+    }
     if (Date.now() > deadline) {
       timedOut = true;
       emit('deadline', { limitMin: spec.limitMin });

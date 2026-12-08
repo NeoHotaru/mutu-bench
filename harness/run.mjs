@@ -178,7 +178,10 @@ function snapshot(label) {
 }
 const t0 = Date.now();
 const hardDeadline = t0 + (limitMin + 8) * 60_000;
-let nextSnap = t0 + SNAPSHOT_EVERY_MS;
+// Every minute for the first 20 minutes (most fixes land early; 5-minute steps could not tell 1 from 5 minutes),
+// then every SNAPSHOT_EVERY_MS.
+const snapStep = (min) => (min < 20 ? 60_000 : SNAPSHOT_EVERY_MS);
+let nextSnap = t0 + 60_000;
 let hardStopped = false;
 const snaps = [];
 for (;;) {
@@ -190,7 +193,7 @@ for (;;) {
     const label = `t${String(min).padStart(3, '0')}`;
     try { const s = snapshot(label); snaps.push({ label, min, ...s }); log(`snapshot ${label}: ${s.bytes} bytes${s.changed ? '' : ' (unchanged)'}`); }
     catch (e) { log(`snapshot ${label} failed: ${String(e.message).slice(0, 200)}`); }
-    nextSnap += SNAPSHOT_EVERY_MS;
+    nextSnap += snapStep(min);
   }
   if (Date.now() > hardDeadline) { log('hard deadline: docker stop'); hardStopped = true; docker(['stop', '-t', '30', container], { allowFail: true }); break; }
 }
