@@ -19,3 +19,4 @@ tasks/C02/hidden/tests.tgz
 tasks/R*/prompt.md
 tasks/R*/build/private/
 tasks/R*/hidden/private/
+tasks/R*/reference.patch

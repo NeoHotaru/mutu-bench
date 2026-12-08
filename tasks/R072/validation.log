@@ -1,0 +1,36 @@
+task-check R072  2026-12-08T21:52:10Z
+ok    LF line endings
+sha256:06134883684368e5e55d02d553f1085578baa429d52590059f58c986635a9ba1
+ok    image builds (mutu-bench/task-r072)
+image size: 0.79 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":2000,"regression":false,"rawScore":0,"relScore":0,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":2000,"regression":false,"rawScore":0,"relScore":0,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 2000 system-test inputs in 1 s
+runner: 2000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":2000,"valid":2000,"failed":0,"counts":{"OK":2000},"meanScore":1030.3,"maxCpu":0.034,"seconds":30.0,"jobs":6,"pinned":true}
+ran 2000 tests in 31 s
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":2060598,"relScore":425331879256,"rank":799,"of":1057,"percentile":22.35,"performance":823,"detail":"2000 tests (OK 2000); relative 425331879256 of max 2000000000000; rank 799 of 1056 humans+1; performance 823; raw = sum of absolute scores of valid tests (lower is better), mean 1030.3; max cpu 0.03s; 6 parallel pinned, 30 s"}
+reference: RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":2060598,"relScore":425331879256,"rank":799,"of":1057,"percentile":22.35,"performance":823,"detail":"2000 tests (OK 2000); relative 425331879256 of max 2000000000000; rank 799 of 1056 humans+1; performance 823; raw = sum of absolute scores of valid tests (lower is better), mean 1030.3; max cpu 0.03s; 6 parallel pinned, 30 s"}
+ok    reference passes (run 1)
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 2000 system-test inputs in 0 s
+runner: 2000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":2000,"valid":2000,"failed":0,"counts":{"OK":2000},"meanScore":1030.3,"maxCpu":0.04,"seconds":32.4,"jobs":6,"pinned":true}
+ran 2000 tests in 33 s
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":2060598,"relScore":425331879256,"rank":799,"of":1057,"percentile":22.35,"performance":823,"detail":"2000 tests (OK 2000); relative 425331879256 of max 2000000000000; rank 799 of 1056 humans+1; performance 823; raw = sum of absolute scores of valid tests (lower is better), mean 1030.3; max cpu 0.04s; 6 parallel pinned, 32 s"}
+reference: RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":2060598,"relScore":425331879256,"rank":799,"of":1057,"percentile":22.35,"performance":823,"detail":"2000 tests (OK 2000); relative 425331879256 of max 2000000000000; rank 799 of 1056 humans+1; performance 823; raw = sum of absolute scores of valid tests (lower is better), mean 1030.3; max cpu 0.04s; 6 parallel pinned, 32 s"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 2 s
+no /work/solution.cpp or /work/solution.py
+SCORE {"error":"no solution"}
+TASK-CHECK PASSED

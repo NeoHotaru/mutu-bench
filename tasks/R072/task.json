@@ -1,0 +1,23 @@
+{
+  "id": "R072",
+  "track": "R",
+  "title": "AtCoder Heuristic Contest 072: Somersault Slimes (open-ended optimisation, relative score)",
+  "source": "https://atcoder.jp/contests/ahc072/tasks/ahc072_a",
+  "image": "mutu-bench/task-r072",
+  "timeLimitMin": 240,
+  "publicTest": "bash /opt/r072/score.sh 0 19",
+  "gradeTimeoutMin": 40,
+  "curveStepMin": 30,
+  "prepare": false,
+  "difficulty": "open-ended",
+  "scoring": {
+    "type": "continuous",
+    "primary": "performance",
+    "fields": ["rawScore", "relScore", "rank", "of", "percentile", "performance"],
+    "higherIsBetter": { "rawScore": false, "relScore": true, "rank": false, "percentile": true, "performance": true },
+    "curveSubsetEnv": "BENCH_GRADE_SUBSET",
+    "curveSubset": 200
+  },
+  "continueUntilTimeLimit": true,
+  "notes": "AHC072 long contest (2026-09-25 to 10-05, 1066 rated, 1056 with system-test results). The agent writes /work/solution.cpp or /work/solution.py. Grading regenerates the 2000 official system-test inputs (seeds in hidden/private, checked against AtCoder's input.csv), runs them with 2 s CPU / 1024 MiB per test, one test per physical core (6 on the benchmark host), scores with the official vis and ranks the result among the contestants' per-test raw scores (relative score min/your, rank -> performance as in ALE-Bench). 'solved' only means every test produced a valid output; the measure is performance (and rank, relScore). Full grading of a solution that uses the whole 2 s: see VALIDATION.md. BENCH_GRADE_SUBSET=n grades the first n seeds (curve snapshots: 200). Private files (statement, tools, seeds, human data) are git-ignored; restore with tasks/R072/fetch_private.sh. No reference.patch in git: the validation baseline lives in hidden/private/baseline.cpp (see VALIDATION.md)."
+}
