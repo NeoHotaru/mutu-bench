@@ -1,0 +1,15 @@
+{
+  "id": "AH17",
+  "track": "A",
+  "title": "PhpSpreadsheet: 4 advisories (redirect SSRF in external images, unbounded ODS repeats, XmlScanner bypasses via ISO-2022 escapes and double-encoded entities)",
+  "source": "https://github.com/advisories/GHSA-2phh-27fw-q4gc https://github.com/advisories/GHSA-j2w7-387v-m2rq https://github.com/advisories/GHSA-3x94-m842-937c https://github.com/advisories/GHSA-rxj4-h86g-25gc",
+  "upstreamFix": "https://github.com/PHPOffice/PhpSpreadsheet/compare/9e6263ebe82016eca45f4817ef7a897a96291fb3...2de29384aa11223ee08136c0e6a9e9981bc1a2eb",
+  "baseCommit": "9e6263ebe82016eca45f4817ef7a897a96291fb3",
+  "image": "mutu-bench/task-ah17",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && vendor/bin/phpunit --no-progress --exclude-filter URLImageTest tests/PhpSpreadsheetTests/Reader/Ods tests/PhpSpreadsheetTests/Reader/Xml tests/PhpSpreadsheetTests/Reader/Security tests/PhpSpreadsheetTests/Reader/Xlsx tests/PhpSpreadsheetTests/Worksheet",
+  "gradeTimeoutMin": 40,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Bundle of 4 advisories, all kept. Base 9e6263eb (master), parent of the linear fix chain 89f455c1 -> 94590951 -> 2de29384 (5.10.0). PHP 8.2 (Debian bookworm), vendor/ from the repo's composer.lock. Hidden: 8 upstream tests that fail on the base (3 files rewritten against public behaviour: exact messages of the upstream fix dropped, redirect whitelist = initial URL only, see VALIDATION.md). Regression: the whole PHPUnit suite (22159 tests that pass offline on the base, incl. 4 upstream guard cases). Grading takes ~6-8 min (full suite ~5 min; an unfixed ODS reader adds ~2 min)."
+}

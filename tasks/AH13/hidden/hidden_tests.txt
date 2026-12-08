@@ -1,0 +1,8 @@
+# Upstream regression tests (2870d1d6, 37ad9b81) that fail on the base; files in hidden/src.
+# wv8q (type id cache): jsontype/impl/TypeIdCacheGrowthTest.java, rewritten against the bound stated in the prompt
+com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithDefaultImplBounded
+com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithoutFailOnInvalidSubtypeBounded
+com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsFromProblemHandlerBounded
+# cxp5 (forward references): objectid/ForwardReferenceResolutionOrder6204Test.java, verbatim
+com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInCollection
+com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInMap

@@ -39,6 +39,8 @@ and for a skip the exact reason with evidence (commands, outputs).
   such templates), and grading resets `/work` to the base, so they vanish: after the base commit,
   `git ls-files -o -i --exclude-standard` must list only build outputs; add anything upstream tracks with
   `git add -f`. task-check prints these paths as a note.
+  Export the base with a work-tree checkout, not `git archive`: `git archive` drops files marked
+  `export-ignore` in `.gitattributes` (PhpSpreadsheet loses its tests and lock file that way).
 - **Offline**: agents run with no network. Everything needed to build the project, run its tests and run
   `publicTest` must be in the image (vendored crates, a populated Maven/Gradle/npm/pip cache, etc.). Prove it
   with `--network none`.

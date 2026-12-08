@@ -1,0 +1,58 @@
+task-check AH13  2026-12-08T18:44:15Z
+ok    LF line endings
+sha256:b3d47cff6fb84ec9858f5b468f05ac02ba582dfb74a39c8163af4c08d6243234
+ok    image builds (mutu-bench/task-ah13)
+image size: 1.01 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck AH13: clean
+ok    leak scan
+empty patch
+mvn exit 0
+[ERROR] Tests run: 4, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.567 s <<< FAILURE! -- in com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test
+[ERROR] Tests run: 3, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 0.049 s <<< FAILURE! -- in com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest
+[ERROR] Tests run: 3479, Failures: 5, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+hidden tests:
+  failed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithDefaultImplBounded
+  failed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithoutFailOnInvalidSubtypeBounded
+  failed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsFromProblemHandlerBounded
+  failed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInCollection
+  failed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInMap
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 passed; regressions 0/3474"}
+base:      RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 passed; regressions 0/3474"}
+ok    base fails hidden tests
+patch applied
+mvn exit 0
+[INFO] Tests run: 3479, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithDefaultImplBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithoutFailOnInvalidSubtypeBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsFromProblemHandlerBounded
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInCollection
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInMap
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}
+reference: RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}
+ok    reference passes (run 1)
+patch applied
+mvn exit 0
+[INFO] Tests run: 3479, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithDefaultImplBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithoutFailOnInvalidSubtypeBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsFromProblemHandlerBounded
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInCollection
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInMap
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}
+reference: RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 26 s
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  23.281 s
+[INFO] Finished at: 2026-12-08T18:47:17Z
+[INFO] ------------------------------------------------------------------------
+[0m[0mTASK-CHECK PASSED

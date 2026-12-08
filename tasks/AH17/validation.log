@@ -1,0 +1,63 @@
+task-check AH17  2026-12-08T18:33:12Z
+ok    LF line endings
+sha256:1089cd1d70effe8c334b4d905bd7d049eaf539cb8337054b07eee494bc654ef4
+ok    image builds (mutu-bench/task-ah17)
+image size: 0.93 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): vendor/ 
+leakcheck AH17: clean
+ok    leak scan
+empty patch
+phpunit exit 1
+Tests: 22208, Assertions: 39678, Failures: 18, Skipped: 24, Incomplete: 7.
+hidden tests:
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsRead
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsWorksheetInfo
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsRead
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsWorksheetInfo
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Xlsx\Sec973cTest::test937c
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testNumericEntities
+  failed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testIsolated
+  failed   PhpOffice\PhpSpreadsheetTests\Calculation\Functions\Web\ServerTest::testImageRedirect
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"hidden 0/8 passed; regressions 0/22159"}
+base:      RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"hidden 0/8 passed; regressions 0/22159"}
+ok    base fails hidden tests
+patch applied
+phpunit exit 1
+Tests: 22208, Assertions: 39682, Failures: 10, Skipped: 24, Incomplete: 7.
+hidden tests:
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xlsx\Sec973cTest::test937c
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testNumericEntities
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testIsolated
+  passed   PhpOffice\PhpSpreadsheetTests\Calculation\Functions\Web\ServerTest::testImageRedirect
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}
+reference: RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}
+ok    reference passes (run 1)
+patch applied
+phpunit exit 1
+Tests: 22208, Assertions: 39682, Failures: 10, Skipped: 24, Incomplete: 7.
+hidden tests:
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xlsx\Sec973cTest::test937c
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testNumericEntities
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testIsolated
+  passed   PhpOffice\PhpSpreadsheetTests\Calculation\Functions\Web\ServerTest::testImageRedirect
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}
+reference: RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 16 s
+Configuration: /work/phpunit.xml.dist
+
+Time: 00:14.292, Memory: 136.50 MB
+
+OK (1270 tests, 5050 assertions)
+TASK-CHECK PASSED

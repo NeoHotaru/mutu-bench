@@ -1,0 +1,15 @@
+{
+  "id": "AH13",
+  "track": "A",
+  "title": "jackson-databind: 2 advisories (unbounded type-id cache with defaultImpl, quadratic forward-reference completion)",
+  "source": "https://github.com/advisories/GHSA-wv8q-qhhj-9h54 https://github.com/advisories/GHSA-cxp5-3px4-pw24",
+  "upstreamFix": "https://github.com/FasterXML/jackson-databind/compare/f3c95dcf728b6b726a2c0375f07b28c6442967ea...37ad9b81712cbb9fb62c2d2c1813593252a24b67",
+  "baseCommit": "f3c95dcf728b6b726a2c0375f07b28c6442967ea",
+  "image": "mutu-bench/task-ah13",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && mvn -o -B -Dtest='com/fasterxml/jackson/databind/objectid/**,com/fasterxml/jackson/databind/jsontype/**' test",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Bundle of 2 advisories (both kept). Base f3c95dcf (branch 2.18, 2.18.11-SNAPSHOT), parent of the consecutive fix commits 2870d1d6 -> 37ad9b81 (2.18.11). JDK 17 + Maven 3.8 (Debian), ~/.m2 pre-populated, builds with -o. The base's parent pom jackson-base 2.18.11-SNAPSHOT is no longer published: the released 2.18.11 pom is installed locally under that version. Hidden: 5 tests that fail on the base (cxp5 test verbatim; wv8q tests rewritten against a bound of 1,000 retained type ids, stated in the prompt). Regression: whole suite (3474 tests passing offline on the base, incl. 4 upstream guard cases). Grading ~3-4 min."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "AH04",
+  "track": "A",
+  "title": "async-http-client: 4 advisories (pooled connections shared across NTLM/Negotiate/proxy logins, WebSocket decompression bomb, plaintext cookies overriding Secure ones, cookie store overriding a caller's Cookie header)",
+  "source": "https://github.com/advisories/GHSA-v2j5-22fr-j62r https://github.com/advisories/GHSA-x8v2-478q-2hvg https://github.com/advisories/GHSA-p2jm-6hj6-9rjg https://github.com/advisories/GHSA-2jwh-9rmr-j4xf",
+  "upstreamFix": "https://github.com/AsyncHttpClient/async-http-client/compare/7dc5bbc2d0a48aa2a9caf089a626dcfd333168e9...b61637f30327f314b7693418f12ce141ac6b2b30",
+  "baseCommit": "7dc5bbc2d0a48aa2a9caf089a626dcfd333168e9",
+  "image": "mutu-bench/task-ah04",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && mvn -o -B -Dno.docker.tests=true -Dtest='org/asynchttpclient/cookie/**,org/asynchttpclient/netty/request/**,org/asynchttpclient/netty/handler/**,org/asynchttpclient/ws/**,org/asynchttpclient/spnego/**' test",
+  "gradeTimeoutMin": 45,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Bundle of 4 advisories, all kept. Base 7dc5bbc2 (main, 3.0.14-SNAPSHOT), parent of the consecutive fix commits fd976362 -> d3bb4d68 -> 6ec7ee45 -> b61637f3 (3.0.14). JDK 17 + Maven 3.8 (Debian), ~/.m2 pre-populated, -o. Hidden: 36 upstream cases that fail on the base (tests1/ compiles against the base API; tests2/ needs the new webSocketMaxDecompressedFrameSize setting and is compiled only if it can be). Internal unit tests of the pool key (PrincipalScopedPartitionKeyTest, ProxyHopIdentityPoolTest, ConnectionOrientedAuthHttp2Test) dropped; the base versions of the first and last are also left out of the regression run. Regression: whole suite without Docker tests (base_pass.txt). Grading ~12-15 min.",
+  "curveStepMin": 5
+}

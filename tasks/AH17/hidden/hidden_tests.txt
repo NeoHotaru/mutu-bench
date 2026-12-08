@@ -1,0 +1,13 @@
+# Upstream regression tests (89f455c1, 94590951, 2de29384) that fail on the base; files in hidden/tests.
+# j2w7 (ODS repeats): Reader/Ods/BadRepeatsTest.php, verbatim
+PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsRead
+PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsWorksheetInfo
+PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsRead
+PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsWorksheetInfo
+# 3x94 (ISO-2022 escapes): Reader/Xlsx/Sec973cTest.php, exception message check dropped
+PhpOffice\PhpSpreadsheetTests\Reader\Xlsx\Sec973cTest::test937c
+# rxj4 (double-encoded entities): Reader/Xml/Sec25mgTest.php, message check dropped / detection accepted
+PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testNumericEntities
+PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testIsolated
+# 2phh (redirect SSRF): Calculation/Functions/Web/ServerTest.php, split out of testAll, whitelist = initial URL only
+PhpOffice\PhpSpreadsheetTests\Calculation\Functions\Web\ServerTest::testImageRedirect
