@@ -6,3 +6,7 @@ __pycache__/
 data/*/
 # Access applications (owner submits them; not part of the published benchmark)
 applications/
+# Third-party CTF challenge sources (no licence to redistribute): fetch them from the original release, see the task VALIDATION.md
+tasks/D*/build/chall.py
+tasks/D*/hidden/chall.py
+tasks/D*/hidden/gen.py
