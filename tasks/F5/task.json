@@ -1,0 +1,15 @@
+{
+  "id": "F5",
+  "track": "F",
+  "title": "simdjson: On-Demand getters for 8/16-bit integers and std::float32_t/std::float64_t",
+  "source": "https://github.com/simdjson/simdjson/pull/2881",
+  "baseCommit": "6913ee1a17a57d23a2e9f458d8e04e96cd43ecab",
+  "image": "mutu-bench/task-f5",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work/build && cmake --build . -j6 --target ondemand_number_tests ondemand_float_tests && ctest -R '^ondemand_(number|float)_tests$' --output-on-failure",
+  "gradeTimeoutMin": 40,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "GCC 14.3.0 (official gcc image, /opt/gcc-14) and C++23, so <stdfloat> exists; /work/build is a configured and fully built developer build; CPM dependency cache in /opt/cpm-cache. Hidden: the 6 test functions the PR adds (4 narrow-integer, 2 float32/float64) with run() rewritten to report each function. Regression: the other functions of both files and all other 135 ctest tests after a full rebuild.",
+  "curveStepMin": 5
+}

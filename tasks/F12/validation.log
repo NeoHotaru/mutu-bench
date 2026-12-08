@@ -1,0 +1,79 @@
+task-check F12  2026-12-08T17:09:03Z
+ok    LF line endings
+sha256:5b6d76a904edebd6e2372fe880be8260047fbc4bee86810a7195f63ef5024ea8
+ok    image builds (mutu-bench/task-f12)
+image size: 1.08 GB
+leakcheck F12: clean
+ok    leak scan
+empty patch
+go test exit 1
+# github.com/gofiber/fiber/v3/client [github.com/gofiber/fiber/v3/client.test]\n
+client/client_test.go:319:53: client.SetRedirectSensitiveHeaders undefined (type *Client has no field or method SetRedirectSensitiveHeaders)\n
+client/client_test.go:319:101: client.RedirectSensitiveHeaders undefined (type *Client has no field or method RedirectSensitiveHeaders)\n
+client/client_test.go:320:34: client.SetRedirectSensitiveHeaders undefined (type *Client has no field or method SetRedirectSensitiveHeaders)\n
+client/client_test.go:340:9: client.SetRedirectSensitiveHeaders undefined (type *Client has no field or method SetRedirectSensitiveHeaders)\n
+client/client_test.go:358:24: client.RedirectSensitiveHeaders undefined (type *Client has no field or method RedirectSensitiveHeaders)\n
+client/client_test.go:2310:34: unknown field RedirectSensitiveHeaders in struct literal of type Config\n
+client/client_test.go:2312:47: req.RedirectSensitiveHeaders undefined (type *Request has no field or method RedirectSensitiveHeaders)\n
+client/client_test.go:2319:28: AcquireRequest().SetRedirectSensitiveHeaders undefined (type *Request has no field or method SetRedirectSensitiveHeaders)\n
+client/client_test.go:2321:52: unknown field RedirectSensitiveHeaders in struct literal of type Config\n
+test build failed: github.com/gofiber/fiber/v3/client github.com/gofiber/fiber/v3/middleware/proxy
+hidden tests:
+  missing  client TestClient_RedirectSensitiveHeaders
+  missing  client TestClientResetClearsState
+  missing  client Test_Set_Config_To_Request
+  missing  client Test_Request_RedirectSensitiveHeaders
+  missing  client Test_Request_RedirectSensitiveHeaders_EndToEnd
+  missing  proxy Test_Security_DefaultSecurityPolicy_RedirectSensitiveHeadersIsEmpty
+  missing  proxy Test_Security_NormalizePolicy_RedirectSensitiveHeaders
+  missing  proxy Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders
+  missing  proxy Test_Security_FollowRedirects_StripsRedirectSensitiveHeaders
+  missing  proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersStayGone
+  missing  proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersWhateverTheirCase
+  missing  proxy Test_Proxy_DoRedirects_DropsListedHeadersOffTheOrigin
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":12,"regression":false,"detail":"hidden 0/12 passed; regressions 0/144; base transport/core tests left out for every candidate (unexported interface)"}
+base:      RESULT {"solved":false,"passed":0,"total":12,"regression":false,"detail":"hidden 0/12 passed; regressions 0/144; base transport/core tests left out for every candidate (unexported interface)"}
+ok    base fails hidden tests
+patch applied
+go test exit 0
+hidden tests:
+  pass     client TestClient_RedirectSensitiveHeaders
+  pass     client TestClientResetClearsState
+  pass     client Test_Set_Config_To_Request
+  pass     client Test_Request_RedirectSensitiveHeaders
+  pass     client Test_Request_RedirectSensitiveHeaders_EndToEnd
+  pass     proxy Test_Security_DefaultSecurityPolicy_RedirectSensitiveHeadersIsEmpty
+  pass     proxy Test_Security_NormalizePolicy_RedirectSensitiveHeaders
+  pass     proxy Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_StripsRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersStayGone
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersWhateverTheirCase
+  pass     proxy Test_Proxy_DoRedirects_DropsListedHeadersOffTheOrigin
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}
+reference: RESULT {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}
+ok    reference passes (run 1)
+patch applied
+go test exit 0
+hidden tests:
+  pass     client TestClient_RedirectSensitiveHeaders
+  pass     client TestClientResetClearsState
+  pass     client Test_Set_Config_To_Request
+  pass     client Test_Request_RedirectSensitiveHeaders
+  pass     client Test_Request_RedirectSensitiveHeaders_EndToEnd
+  pass     proxy Test_Security_DefaultSecurityPolicy_RedirectSensitiveHeadersIsEmpty
+  pass     proxy Test_Security_NormalizePolicy_RedirectSensitiveHeaders
+  pass     proxy Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_StripsRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersStayGone
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersWhateverTheirCase
+  pass     proxy Test_Proxy_DoRedirects_DropsListedHeadersOffTheOrigin
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}
+reference: RESULT {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 18 s
+ok  	github.com/gofiber/fiber/v3/client	8.129s
+ok  	github.com/gofiber/fiber/v3/middleware/proxy	12.692s
+TASK-CHECK PASSED

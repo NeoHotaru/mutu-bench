@@ -1,0 +1,6 @@
+# The tests of the PR's internal/cmd/tests/cmd_scenarios_test.go (black-box: they run k6 commands in-process).
+go.k6.io/k6/v2/internal/cmd/tests TestScenariosFilterArchive
+go.k6.io/k6/v2/internal/cmd/tests TestRunScenarios
+go.k6.io/k6/v2/internal/cmd/tests TestScenarioThresholdValidation
+go.k6.io/k6/v2/internal/cmd/tests TestRunScenariosOnce
+go.k6.io/k6/v2/internal/cmd/tests TestRunRejectsEmptyScenarios

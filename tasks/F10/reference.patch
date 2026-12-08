@@ -1,0 +1,296 @@
+diff --git a/internal/cmd/config.go b/internal/cmd/config.go
+index c952723d9..5cd5db4f7 100644
+--- a/internal/cmd/config.go
++++ b/internal/cmd/config.go
+@@ -207,6 +207,22 @@ func readEnvConfig(envMap map[string]string) (Config, error) {
+ 	return conf, err
+ }
+ 
++// readConfigLayers reads file and environment options before merging them.
++func readConfigLayers(gs *state.GlobalState) (Config, Config, error) {
++	fileConf, err := readDiskConfig(gs)
++	if err != nil {
++		err = fmt.Errorf("failed to load the configuration file from the local file system: %w", err)
++		return Config{}, Config{}, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
++	}
++
++	envConf, err := readEnvConfig(gs.Env)
++	if err != nil {
++		return Config{}, Config{}, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
++	}
++
++	return fileConf, envConf, nil
++}
++
+ // getConsolidatedConfig assemble the final consolidated configuration from all of the different sources:
+ // - start with the CLI-provided options to get shadowed (non-Valid) defaults in there
+ // - add the global file config options
+@@ -217,30 +233,8 @@ func readEnvConfig(envMap map[string]string) (Config, error) {
+ // TODO: add better validation, more explicit default values and improve consistency between formats
+ // TODO: accumulate all errors and differentiate between the layers?
+ func getConsolidatedConfig(
+-	gs *state.GlobalState, cliConf Config, runnerOpts lib.Options, flags *features.Flags,
++	gs *state.GlobalState, cliConf, fileConf, envConf Config, runnerOpts lib.Options, flags *features.Flags,
+ ) (Config, error) {
+-	fileConf, err := readDiskConfig(gs)
+-	if err != nil {
+-		err = fmt.Errorf("failed to load the configuration file from the local file system: %w", err)
+-		return Config{}, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
+-	}
+-
+-	envConf, err := readEnvConfig(gs.Env)
+-	if err != nil {
+-		return Config{}, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
+-	}
+-
+-	// Lower layers drop their shortcuts before the merge; getOptions rejects the CLI ones.
+-	if cliConf.once {
+-		if err := dropOnceShortcuts(gs.Logger, map[string]*lib.Options{
+-			"config":      &fileConf.Options,
+-			"script":      &runnerOpts,
+-			"environment": &envConf.Options,
+-		}); err != nil {
+-			return Config{}, err
+-		}
+-	}
+-
+ 	conf := cliConf.Apply(fileConf)
+ 
+ 	warnOnShortHandOverride(conf.Options, runnerOpts, "script", gs.Logger)
+@@ -268,7 +262,7 @@ func getConsolidatedConfig(
+ 	// for CLI flags in cmd.getOptions, in case other configuration sources
+ 	// (e.g. env vars) overrode our default value. This is not done in
+ 	// lib.Options.Validate to avoid circular imports.
+-	if _, err = metrics.GetResolversForTrendColumns(conf.SummaryTrendStats); err != nil {
++	if _, err := metrics.GetResolversForTrendColumns(conf.SummaryTrendStats); err != nil {
+ 		return Config{}, err
+ 	}
+ 
+diff --git a/internal/cmd/options.go b/internal/cmd/options.go
+index cbf5d760e..c687f80cc 100644
+--- a/internal/cmd/options.go
++++ b/internal/cmd/options.go
+@@ -25,6 +25,7 @@ func optionFlagSet() *pflag.FlagSet {
+ 	flags.SortFlags = false
+ 
+ 	flags.Bool("once", false, "run the test with 1 VU and 1 iteration")
++	flags.StringSlice("scenario", nil, "run scenarios by name (comma-separated)")
+ 	flags.Int64P("vus", "u", 1, "number of virtual users")
+ 	flags.DurationP("duration", "d", 0, "test duration limit")
+ 	flags.Int64P("iterations", "i", 0, "script total iteration limit (among all VUs)")
+@@ -83,6 +84,9 @@ func getOptions(flags *pflag.FlagSet) (lib.Options, error) {
+ 	if err := checkOnceConflicts(flags); err != nil {
+ 		return lib.Options{}, err
+ 	}
++	if err := checkScenarioConflicts(flags); err != nil {
++		return lib.Options{}, err
++	}
+ 
+ 	opts := lib.Options{
+ 		VUs:                     getNullInt64(flags, "vus"),
+diff --git a/internal/cmd/scenarios.go b/internal/cmd/scenarios.go
+new file mode 100644
+index 000000000..b343419ef
+--- /dev/null
++++ b/internal/cmd/scenarios.go
+@@ -0,0 +1,115 @@
++package cmd
++
++import (
++	"fmt"
++	"maps"
++	"slices"
++	"strings"
++
++	"github.com/sirupsen/logrus"
++	"github.com/spf13/pflag"
++
++	"go.k6.io/k6/v2/errext"
++	"go.k6.io/k6/v2/errext/exitcodes"
++	"go.k6.io/k6/v2/lib"
++	"go.k6.io/k6/v2/metrics"
++)
++
++func checkScenarioConflicts(flags *pflag.FlagSet) error {
++	if !flags.Changed("scenario") {
++		return nil
++	}
++	for _, name := range []string{"vus", "duration", "iterations", "stage"} {
++		if flags.Changed(name) {
++			return errext.WithExitCodeIfNone(
++				fmt.Errorf("--scenario cannot be combined with --%s", name), exitcodes.InvalidConfig)
++		}
++	}
++	return nil
++}
++
++func dropScenarioShortcuts(logger logrus.FieldLogger, layers map[string]*lib.Options) error {
++	var unset lib.Options
++	for _, name := range []string{"config", "script", "environment"} {
++		opts, ok := layers[name]
++		if !ok {
++			return fmt.Errorf("missing %q layer", name)
++		}
++
++		var dropped []string
++		if opts.VUs.Valid {
++			dropped = append(dropped, "vus")
++		}
++		if opts.Duration.Valid {
++			dropped = append(dropped, "duration")
++		}
++		if opts.Iterations.Valid {
++			dropped = append(dropped, "iterations")
++		}
++		if opts.Stages != nil {
++			dropped = append(dropped, "stages")
++		}
++		opts.VUs = unset.VUs
++		opts.Duration = unset.Duration
++		opts.Iterations = unset.Iterations
++		opts.Stages = unset.Stages
++		if len(dropped) > 0 {
++			logger.Warnf("--scenario overrode %s in %q configuration", strings.Join(dropped, ", "), name)
++		}
++	}
++	return nil
++}
++
++func selectScenarios(opts lib.Options, names []string) (lib.Options, error) {
++	selected := make(lib.ScenarioConfigs, len(names))
++	for _, name := range names {
++		if sc, ok := opts.Scenarios[name]; ok {
++			selected[name] = sc
++			continue
++		}
++
++		available := strings.Join(slices.Sorted(maps.Keys(opts.Scenarios)), ", ")
++		err := fmt.Errorf("scenario %q not found; available scenarios: %s", name, available)
++		if len(opts.Scenarios) == 0 {
++			err = fmt.Errorf("scenario %q not found; the script does not have any named scenario", name)
++		}
++
++		return opts, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
++	}
++
++	opts.Scenarios = selected
++
++	return opts, nil
++}
++
++func dropScenarioThresholds(logger logrus.FieldLogger, opts *lib.Options, configured lib.ScenarioConfigs) {
++	opts.Thresholds = maps.Clone(opts.Thresholds)
++	var dropped []string
++	for metricName := range opts.Thresholds {
++		_, tags, err := metrics.ParseMetricName(metricName)
++		if err != nil {
++			// Only --no-thresholds permits malformed filters past threshold validation.
++			continue
++		}
++		// Match AddSubmetric's normalization and last-value-wins handling of repeated tags.
++		for _, tag := range slices.Backward(tags) {
++			key, value, _ := strings.Cut(tag, ":")
++			if strings.Trim(strings.TrimSpace(key), `"'`) != "scenario" {
++				continue
++			}
++			name := strings.Trim(strings.TrimSpace(value), `"'`)
++			_, exists := configured[name]
++			_, selected := opts.Scenarios[name]
++			if exists && !selected {
++				delete(opts.Thresholds, metricName)
++				dropped = append(dropped, metricName)
++			}
++			break
++		}
++	}
++	if len(dropped) > 0 {
++		slices.Sort(dropped)
++		logger.Warnf("--scenario skipped thresholds for excluded scenarios: %s; "+
++			"these thresholds remain skipped even if another scenario emits matching tags", strings.Join(dropped, "; "))
++	}
++}
+diff --git a/internal/cmd/test_load.go b/internal/cmd/test_load.go
+index 90d05b8a8..11a7b5d08 100644
+--- a/internal/cmd/test_load.go
++++ b/internal/cmd/test_load.go
+@@ -529,6 +529,7 @@ func detectTestType(data []byte) string {
+ 	return testTypeJS
+ }
+ 
++//nolint:funlen // Keep CLI feature ordering together.
+ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 	gs *state.GlobalState, cmd *cobra.Command,
+ 	cliConfGetter func(flags *pflag.FlagSet) (Config, error), // TODO: obviate
+@@ -545,17 +546,57 @@ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 		cliConfig.once = getNullBool(cmd.Flags(), "once").Bool
+ 	}
+ 
++	var scenarioNames []string
++	if cmd.Flags().Changed("scenario") {
++		var err error
++		scenarioNames, err = cmd.Flags().GetStringSlice("scenario")
++		if err != nil {
++			return nil, err
++		}
++		if len(scenarioNames) == 0 {
++			return nil, errext.WithExitCodeIfNone(
++				errors.New("--scenario requires at least one scenario name"),
++				exitcodes.InvalidConfig)
++		}
++	}
++
+ 	gs.Logger.Debug("Consolidating config layers...")
++	fileConf, envConf, err := readConfigLayers(gs)
++	if err != nil {
++		return nil, err
++	}
++	runnerOpts := lt.initRunner.GetOptions()
++	// Lower layers drop their shortcuts before the merge; getOptions rejects the CLI ones.
++	layers := map[string]*lib.Options{
++		"config":      &fileConf.Options,
++		"script":      &runnerOpts,
++		"environment": &envConf.Options,
++	}
++	if cliConfig.once {
++		err = dropOnceShortcuts(gs.Logger, layers)
++	} else if scenarioNames != nil {
++		err = dropScenarioShortcuts(gs.Logger, layers)
++	}
++	if err != nil {
++		return nil, err
++	}
+ 	consolidatedConfig, err := getConsolidatedConfig(
+-		gs, cliConfig, lt.initRunner.GetOptions(), lt.preInitState.FeatureFlags)
++		gs, cliConfig, fileConf, envConf, runnerOpts, lt.preInitState.FeatureFlags)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+ 
++	configuredScenarios := consolidatedConfig.Scenarios
++	switch {
++	case scenarioNames != nil:
++		consolidatedConfig.Options, err = selectScenarios(consolidatedConfig.Options, scenarioNames)
++	case cliConfig.once:
++		err = rejectAmbiguousOnce(consolidatedConfig.Scenarios)
++	}
++	if err != nil {
++		return nil, err
++	}
+ 	if cliConfig.once {
+-		if err = rejectAmbiguousOnce(consolidatedConfig.Scenarios); err != nil {
+-			return nil, err
+-		}
+ 		if consolidatedConfig.Options, err = applyOnce(consolidatedConfig.Options); err != nil {
+ 			return nil, err
+ 		}
+@@ -579,6 +620,10 @@ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 		}
+ 	}
+ 
++	if scenarioNames != nil {
++		dropScenarioThresholds(gs.Logger, &consolidatedConfig.Options, configuredScenarios)
++	}
++
+ 	derivedConfig, err := deriveAndValidateConfig(consolidatedConfig, lt.initRunner.IsExecutable, gs.Logger)
+ 	if err != nil {
+ 		return nil, err

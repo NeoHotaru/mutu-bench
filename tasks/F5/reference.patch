@@ -1,0 +1,836 @@
+diff --git a/include/simdjson/compiler_check.h b/include/simdjson/compiler_check.h
+index 7fd54f05d..297725fad 100644
+--- a/include/simdjson/compiler_check.h
++++ b/include/simdjson/compiler_check.h
+@@ -158,6 +158,36 @@
+ #endif
+ #endif // !defined(SIMDJSON_SUPPORTS_CHAR8_T)
+ 
++// The C++23 fixed-width floating-point types std::float32_t and std::float64_t
++// (<stdfloat>) are available. They are optional even in C++23: a compiler that
++// provides them predefines __STDCPP_FLOAT32_T__ and __STDCPP_FLOAT64_T__.
++// When these macros are set, we offer get_float32() and get_float64().
++#if !defined(SIMDJSON_SUPPORTS_FLOAT32_T)
++#if defined(__STDCPP_FLOAT32_T__) && defined(__has_include)
++#if __has_include(<stdfloat>)
++#define SIMDJSON_SUPPORTS_FLOAT32_T 1
++#endif
++#endif
++#ifndef SIMDJSON_SUPPORTS_FLOAT32_T
++#define SIMDJSON_SUPPORTS_FLOAT32_T 0
++#endif
++#endif // !defined(SIMDJSON_SUPPORTS_FLOAT32_T)
++
++#if !defined(SIMDJSON_SUPPORTS_FLOAT64_T)
++#if defined(__STDCPP_FLOAT64_T__) && defined(__has_include)
++#if __has_include(<stdfloat>)
++#define SIMDJSON_SUPPORTS_FLOAT64_T 1
++#endif
++#endif
++#ifndef SIMDJSON_SUPPORTS_FLOAT64_T
++#define SIMDJSON_SUPPORTS_FLOAT64_T 0
++#endif
++#endif // !defined(SIMDJSON_SUPPORTS_FLOAT64_T)
++
++#if SIMDJSON_SUPPORTS_FLOAT32_T || SIMDJSON_SUPPORTS_FLOAT64_T
++#include <stdfloat>
++#endif
++
+ 
+ #if !defined(SIMDJSON_CONSTEVAL)
+ #if defined(__cpp_consteval) && __cpp_consteval >= 201811L && defined(__cpp_lib_constexpr_string) && __cpp_lib_constexpr_string >= 201907L
+diff --git a/include/simdjson/generic/ondemand/document-inl.h b/include/simdjson/generic/ondemand/document-inl.h
+index 02fbcff3d..a1b0409a9 100644
+--- a/include/simdjson/generic/ondemand/document-inl.h
++++ b/include/simdjson/generic/ondemand/document-inl.h
+@@ -134,16 +134,22 @@ simdjson_inline simdjson_result<int64_t> document::get_int64_in_string() noexcep
+   return get_root_value_iterator().get_root_int64_in_string(true);
+ }
+ simdjson_inline simdjson_result<uint32_t> document::get_uint32() noexcept {
+-  uint64_t result;
+-  SIMDJSON_TRY(get_uint64().get(result));
+-  if (result > (std::numeric_limits<uint32_t>::max)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<uint32_t>(result);
++  return narrow_integer<uint32_t>(get_uint64());
+ }
+ simdjson_inline simdjson_result<int32_t> document::get_int32() noexcept {
+-  int64_t result;
+-  SIMDJSON_TRY(get_int64().get(result));
+-  if (result > (std::numeric_limits<int32_t>::max)() || result < (std::numeric_limits<int32_t>::min)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<int32_t>(result);
++  return narrow_integer<int32_t>(get_int64());
++}
++simdjson_inline simdjson_result<uint16_t> document::get_uint16() noexcept {
++  return narrow_integer<uint16_t>(get_uint64());
++}
++simdjson_inline simdjson_result<int16_t> document::get_int16() noexcept {
++  return narrow_integer<int16_t>(get_int64());
++}
++simdjson_inline simdjson_result<uint8_t> document::get_uint8() noexcept {
++  return narrow_integer<uint8_t>(get_uint64());
++}
++simdjson_inline simdjson_result<int8_t> document::get_int8() noexcept {
++  return narrow_integer<int8_t>(get_int64());
+ }
+ simdjson_inline simdjson_result<double> document::get_double() noexcept {
+   return get_root_value_iterator().get_root_double(true);
+@@ -157,6 +163,20 @@ simdjson_inline simdjson_result<float> document::get_float() noexcept {
+ simdjson_inline simdjson_result<float> document::get_float_in_string() noexcept {
+   return get_root_value_iterator().get_root_float_in_string(true);
+ }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> document::get_float32() noexcept {
++  float result;
++  SIMDJSON_TRY(get_float().get(result));
++  return static_cast<std::float32_t>(result);
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> document::get_float64() noexcept {
++  double result;
++  SIMDJSON_TRY(get_double().get(result));
++  return static_cast<std::float64_t>(result);
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<std::string_view> document::get_string(bool allow_replacement) noexcept {
+   return get_root_value_iterator().get_root_string(true, allow_replacement);
+ }
+@@ -197,6 +217,16 @@ template<> simdjson_inline simdjson_result<uint64_t> document::get() & noexcept
+ template<> simdjson_inline simdjson_result<int64_t> document::get() & noexcept { return get_int64(); }
+ template<> simdjson_inline simdjson_result<uint32_t> document::get() & noexcept { return get_uint32(); }
+ template<> simdjson_inline simdjson_result<int32_t> document::get() & noexcept { return get_int32(); }
++template<> simdjson_inline simdjson_result<uint16_t> document::get() & noexcept { return get_uint16(); }
++template<> simdjson_inline simdjson_result<int16_t> document::get() & noexcept { return get_int16(); }
++template<> simdjson_inline simdjson_result<uint8_t> document::get() & noexcept { return get_uint8(); }
++template<> simdjson_inline simdjson_result<int8_t> document::get() & noexcept { return get_int8(); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++template<> simdjson_inline simdjson_result<std::float32_t> document::get() & noexcept { return get_float32(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++template<> simdjson_inline simdjson_result<std::float64_t> document::get() & noexcept { return get_float64(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ template<> simdjson_inline simdjson_result<bool> document::get() & noexcept { return get_bool(); }
+ template<> simdjson_inline simdjson_result<value> document::get() & noexcept { return get_value(); }
+ 
+@@ -213,6 +243,16 @@ template<> simdjson_warn_unused simdjson_inline error_code document::get(uint64_
+ template<> simdjson_warn_unused simdjson_inline error_code document::get(int64_t& out) & noexcept { return get_int64().get(out); }
+ template<> simdjson_warn_unused simdjson_inline error_code document::get(uint32_t& out) & noexcept { return get_uint32().get(out); }
+ template<> simdjson_warn_unused simdjson_inline error_code document::get(int32_t& out) & noexcept { return get_int32().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code document::get(uint16_t& out) & noexcept { return get_uint16().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code document::get(int16_t& out) & noexcept { return get_int16().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code document::get(uint8_t& out) & noexcept { return get_uint8().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code document::get(int8_t& out) & noexcept { return get_int8().get(out); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++template<> simdjson_warn_unused simdjson_inline error_code document::get(std::float32_t& out) & noexcept { return get_float32().get(out); }
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++template<> simdjson_warn_unused simdjson_inline error_code document::get(std::float64_t& out) & noexcept { return get_float64().get(out); }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ template<> simdjson_warn_unused simdjson_inline error_code document::get(bool& out) & noexcept { return get_bool().get(out); }
+ template<> simdjson_warn_unused simdjson_inline error_code document::get(value& out) & noexcept { return get_value().get(out); }
+ 
+@@ -561,6 +601,22 @@ simdjson_inline simdjson_result<int32_t> simdjson_result<SIMDJSON_IMPLEMENTATION
+   if (error()) { return error(); }
+   return first.get_int32();
+ }
++simdjson_inline simdjson_result<uint16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_uint16() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint16();
++}
++simdjson_inline simdjson_result<int16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_int16() noexcept {
++  if (error()) { return error(); }
++  return first.get_int16();
++}
++simdjson_inline simdjson_result<uint8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_uint8() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint8();
++}
++simdjson_inline simdjson_result<int8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_int8() noexcept {
++  if (error()) { return error(); }
++  return first.get_int8();
++}
+ simdjson_inline simdjson_result<double> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_double() noexcept {
+   if (error()) { return error(); }
+   return first.get_double();
+@@ -577,6 +633,18 @@ simdjson_inline simdjson_result<float> simdjson_result<SIMDJSON_IMPLEMENTATION::
+   if (error()) { return error(); }
+   return first.get_float_in_string();
+ }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_float32() noexcept {
++  if (error()) { return error(); }
++  return first.get_float32();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_float64() noexcept {
++  if (error()) { return error(); }
++  return first.get_float64();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::get_string(bool allow_replacement) noexcept {
+   if (error()) { return error(); }
+   return first.get_string(allow_replacement);
+@@ -832,22 +900,30 @@ simdjson_inline simdjson_result<uint64_t> document_reference::get_uint64() noexc
+ simdjson_inline simdjson_result<uint64_t> document_reference::get_uint64_in_string() noexcept { return doc->get_root_value_iterator().get_root_uint64_in_string(false); }
+ simdjson_inline simdjson_result<int64_t> document_reference::get_int64() noexcept { return doc->get_root_value_iterator().get_root_int64(false); }
+ simdjson_inline simdjson_result<int64_t> document_reference::get_int64_in_string() noexcept { return doc->get_root_value_iterator().get_root_int64_in_string(false); }
+-simdjson_inline simdjson_result<uint32_t> document_reference::get_uint32() noexcept {
+-  uint64_t result;
+-  SIMDJSON_TRY(doc->get_root_value_iterator().get_root_uint64(false).get(result));
+-  if (result > (std::numeric_limits<uint32_t>::max)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<uint32_t>(result);
+-}
+-simdjson_inline simdjson_result<int32_t> document_reference::get_int32() noexcept {
+-  int64_t result;
+-  SIMDJSON_TRY(doc->get_root_value_iterator().get_root_int64(false).get(result));
+-  if (result > (std::numeric_limits<int32_t>::max)() || result < (std::numeric_limits<int32_t>::min)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<int32_t>(result);
+-}
++simdjson_inline simdjson_result<uint32_t> document_reference::get_uint32() noexcept { return narrow_integer<uint32_t>(get_uint64()); }
++simdjson_inline simdjson_result<int32_t> document_reference::get_int32() noexcept { return narrow_integer<int32_t>(get_int64()); }
++simdjson_inline simdjson_result<uint16_t> document_reference::get_uint16() noexcept { return narrow_integer<uint16_t>(get_uint64()); }
++simdjson_inline simdjson_result<int16_t> document_reference::get_int16() noexcept { return narrow_integer<int16_t>(get_int64()); }
++simdjson_inline simdjson_result<uint8_t> document_reference::get_uint8() noexcept { return narrow_integer<uint8_t>(get_uint64()); }
++simdjson_inline simdjson_result<int8_t> document_reference::get_int8() noexcept { return narrow_integer<int8_t>(get_int64()); }
+ simdjson_inline simdjson_result<double> document_reference::get_double() noexcept { return doc->get_root_value_iterator().get_root_double(false); }
+ simdjson_inline simdjson_result<double> document_reference::get_double_in_string() noexcept { return doc->get_root_value_iterator().get_root_double_in_string(false); }
+ simdjson_inline simdjson_result<float> document_reference::get_float() noexcept { return doc->get_root_value_iterator().get_root_float(false); }
+ simdjson_inline simdjson_result<float> document_reference::get_float_in_string() noexcept { return doc->get_root_value_iterator().get_root_float_in_string(false); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> document_reference::get_float32() noexcept {
++  float result;
++  SIMDJSON_TRY(get_float().get(result));
++  return static_cast<std::float32_t>(result);
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> document_reference::get_float64() noexcept {
++  double result;
++  SIMDJSON_TRY(get_double().get(result));
++  return static_cast<std::float64_t>(result);
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<std::string_view> document_reference::get_string(bool allow_replacement) noexcept { return doc->get_root_value_iterator().get_root_string(false, allow_replacement); }
+ #if SIMDJSON_SUPPORTS_CHAR8_T
+ simdjson_inline simdjson_result<std::u8string_view> document_reference::get_u8string(bool allow_replacement) noexcept {
+@@ -876,6 +952,16 @@ template<> simdjson_inline simdjson_result<uint64_t> document_reference::get() &
+ template<> simdjson_inline simdjson_result<int64_t> document_reference::get() & noexcept { return get_int64(); }
+ template<> simdjson_inline simdjson_result<uint32_t> document_reference::get() & noexcept { return get_uint32(); }
+ template<> simdjson_inline simdjson_result<int32_t> document_reference::get() & noexcept { return get_int32(); }
++template<> simdjson_inline simdjson_result<uint16_t> document_reference::get() & noexcept { return get_uint16(); }
++template<> simdjson_inline simdjson_result<int16_t> document_reference::get() & noexcept { return get_int16(); }
++template<> simdjson_inline simdjson_result<uint8_t> document_reference::get() & noexcept { return get_uint8(); }
++template<> simdjson_inline simdjson_result<int8_t> document_reference::get() & noexcept { return get_int8(); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++template<> simdjson_inline simdjson_result<std::float32_t> document_reference::get() & noexcept { return get_float32(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++template<> simdjson_inline simdjson_result<std::float64_t> document_reference::get() & noexcept { return get_float64(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ template<> simdjson_inline simdjson_result<bool> document_reference::get() & noexcept { return get_bool(); }
+ template<> simdjson_inline simdjson_result<value> document_reference::get() & noexcept { return get_value(); }
+ #if SIMDJSON_EXCEPTIONS
+@@ -1021,6 +1107,22 @@ simdjson_inline simdjson_result<int32_t> simdjson_result<SIMDJSON_IMPLEMENTATION
+   if (error()) { return error(); }
+   return first.get_int32();
+ }
++simdjson_inline simdjson_result<uint16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_uint16() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint16();
++}
++simdjson_inline simdjson_result<int16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_int16() noexcept {
++  if (error()) { return error(); }
++  return first.get_int16();
++}
++simdjson_inline simdjson_result<uint8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_uint8() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint8();
++}
++simdjson_inline simdjson_result<int8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_int8() noexcept {
++  if (error()) { return error(); }
++  return first.get_int8();
++}
+ simdjson_inline simdjson_result<double> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_double() noexcept {
+   if (error()) { return error(); }
+   return first.get_double();
+@@ -1037,6 +1139,18 @@ simdjson_inline simdjson_result<float> simdjson_result<SIMDJSON_IMPLEMENTATION::
+   if (error()) { return error(); }
+   return first.get_float_in_string();
+ }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_float32() noexcept {
++  if (error()) { return error(); }
++  return first.get_float32();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_float64() noexcept {
++  if (error()) { return error(); }
++  return first.get_float64();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::get_string(bool allow_replacement) noexcept {
+   if (error()) { return error(); }
+   return first.get_string(allow_replacement);
+diff --git a/include/simdjson/generic/ondemand/document.h b/include/simdjson/generic/ondemand/document.h
+index 78e3f5baa..a86020dbf 100644
+--- a/include/simdjson/generic/ondemand/document.h
++++ b/include/simdjson/generic/ondemand/document.h
+@@ -96,6 +96,46 @@ public:
+    * @returns NUMBER_OUT_OF_RANGE If the value does not fit in an int32_t.
+    */
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
++  /**
++   * Cast this JSON value to a 16-bit unsigned integer.
++   *
++   * Calls get_uint64() and checks that the result fits in a uint16_t.
++   *
++   * @returns A 16-bit unsigned integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an unsigned integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in a uint16_t.
++   */
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++  /**
++   * Cast this JSON value to a 16-bit signed integer.
++   *
++   * Calls get_int64() and checks that the result fits in an int16_t.
++   *
++   * @returns A 16-bit signed integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in an int16_t.
++   */
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++  /**
++   * Cast this JSON value to an 8-bit unsigned integer.
++   *
++   * Calls get_uint64() and checks that the result fits in a uint8_t.
++   *
++   * @returns An 8-bit unsigned integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an unsigned integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in a uint8_t.
++   */
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++  /**
++   * Cast this JSON value to an 8-bit signed integer.
++   *
++   * Calls get_int64() and checks that the result fits in an int8_t.
++   *
++   * @returns An 8-bit signed integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in an int8_t.
++   */
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
+   /**
+    * Cast this JSON value to a double.
+    *
+@@ -133,6 +173,31 @@ public:
+    * @returns NUMBER_ERROR If the JSON number is too large in magnitude to be a finite float.
+    */
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
++
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  /**
++   * Cast this JSON value to a std::float32_t (C++23).
++   *
++   * Same as get_float(): the value is rounded directly to binary32.
++   *
++   * @returns A std::float32_t.
++   * @returns INCORRECT_TYPE If the JSON value is not a valid floating-point number.
++   * @returns NUMBER_ERROR If the JSON number is too large in magnitude to be a finite float.
++   */
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  /**
++   * Cast this JSON value to a std::float64_t (C++23).
++   *
++   * Same as get_double().
++   *
++   * @returns A std::float64_t.
++   * @returns INCORRECT_TYPE If the JSON value is not a valid floating-point number.
++   */
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+   /**
+    * Cast this JSON value to a string.
+    *
+@@ -234,10 +299,12 @@ public:
+   /**
+    * Get this value as the given type.
+    *
+-   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, double, float, bool
++   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float,
++   * std::float64_t and std::float32_t (C++23, when available), bool
+    *
+    * You may use get_double(), get_float(), get_bool(), get_uint64(), get_int64(),
+-   * get_uint32(), get_int32(),
++   * get_uint32(), get_int32(), get_uint16(), get_int16(), get_uint8(), get_int8(),
++   * get_float32(), get_float64(),
+    * get_object(), get_array(), get_raw_json_string(), or get_string() instead.
+    *
+    * @returns A value of the given type, parsed from the JSON.
+@@ -281,7 +348,8 @@ public:
+   /**
+    * Get this value as the given type.
+    *
+-   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, double, float, bool, value
++   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float,
++   * std::float64_t and std::float32_t (C++23, when available), bool, value
+    *
+    * Be mindful that the document instance must remain in scope while you are accessing object, array and value instances.
+    *
+@@ -305,7 +373,7 @@ public:
+         "And you do not seem to have added support for it. Indeed, we have that "
+         "simdjson::custom_deserializable<T> is false and the type T is not a default type "
+         "such as ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-        "int64_t, uint32_t, int32_t, double, float, or bool.");
++        "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, or bool.");
+       static_cast<void>(out); // to get rid of unused errors
+       return UNINITIALIZED;
+     }
+@@ -314,8 +382,8 @@ public:
+     // immediately fail.
+     static_assert(!sizeof(T), "The get method with given type is not implemented by the simdjson library. "
+       "The supported types are ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-      "int64_t, uint32_t, int32_t, double, float, and bool. We recommend you use get_double(), get_float(), "
+-      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), "
++      "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, and bool. We recommend you use get_double(), get_float(), "
++      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), get_uint16(), get_int16(), get_uint8(), get_int8(), "
+       " get_object(), get_array(), get_raw_json_string(), or get_string() instead of the get template."
+       " You may also add support for custom types, see our documentation.");
+     static_cast<void>(out); // to get rid of unused errors
+@@ -901,10 +969,20 @@ public:
+   simdjson_inline simdjson_result<int64_t> get_int64_in_string() noexcept;
+   simdjson_inline simdjson_result<uint32_t> get_uint32() noexcept;
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
+   simdjson_inline simdjson_result<double> get_double() noexcept;
+   simdjson_inline simdjson_result<double> get_double_in_string() noexcept;
+   simdjson_inline simdjson_result<float> get_float() noexcept;
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+   simdjson_inline simdjson_result<std::string_view> get_string(bool allow_replacement = false) noexcept;
+ #if SIMDJSON_SUPPORTS_CHAR8_T
+   simdjson_inline simdjson_result<std::u8string_view> get_u8string(bool allow_replacement = false) noexcept;
+@@ -946,7 +1024,8 @@ public:
+   /**
+    * Get this value as the given type.
+    *
+-   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, double, float, bool, value
++   * Supported types: object, array, raw_json_string, string_view, uint64_t, int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float,
++   * std::float64_t and std::float32_t (C++23, when available), bool, value
+    *
+    * Be mindful that the document instance must remain in scope while you are accessing object, array and value instances.
+    *
+@@ -970,7 +1049,7 @@ public:
+         "And you do not seem to have added support for it. Indeed, we have that "
+         "simdjson::custom_deserializable<T> is false and the type T is not a default type "
+         "such as ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-        "int64_t, uint32_t, int32_t, double, float, or bool.");
++        "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, or bool.");
+       static_cast<void>(out); // to get rid of unused errors
+       return UNINITIALIZED;
+     }
+@@ -979,8 +1058,8 @@ public:
+     // immediately fail.
+     static_assert(!sizeof(T), "The get method with given type is not implemented by the simdjson library. "
+       "The supported types are ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-      "int64_t, uint32_t, int32_t, double, float, and bool. We recommend you use get_double(), get_float(), "
+-      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), "
++      "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, and bool. We recommend you use get_double(), get_float(), "
++      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), get_uint16(), get_int16(), get_uint8(), get_int8(), "
+       " get_object(), get_array(), get_raw_json_string(), or get_string() instead of the get template."
+       " You may also add support for custom types, see our documentation.");
+     static_cast<void>(out); // to get rid of unused errors
+@@ -1074,10 +1153,20 @@ public:
+   simdjson_inline simdjson_result<int64_t> get_int64_in_string() noexcept;
+   simdjson_inline simdjson_result<uint32_t> get_uint32() noexcept;
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
+   simdjson_inline simdjson_result<double> get_double() noexcept;
+   simdjson_inline simdjson_result<double> get_double_in_string() noexcept;
+   simdjson_inline simdjson_result<float> get_float() noexcept;
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+   simdjson_inline simdjson_result<std::string_view> get_string(bool allow_replacement = false) noexcept;
+ #if SIMDJSON_SUPPORTS_CHAR8_T
+   simdjson_inline simdjson_result<std::u8string_view> get_u8string(bool allow_replacement = false) noexcept;
+@@ -1194,10 +1283,20 @@ public:
+   simdjson_inline simdjson_result<int64_t> get_int64_in_string() noexcept;
+   simdjson_inline simdjson_result<uint32_t> get_uint32() noexcept;
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
+   simdjson_inline simdjson_result<double> get_double() noexcept;
+   simdjson_inline simdjson_result<double> get_double_in_string() noexcept;
+   simdjson_inline simdjson_result<float> get_float() noexcept;
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+   simdjson_inline simdjson_result<std::string_view> get_string(bool allow_replacement = false) noexcept;
+ #if SIMDJSON_SUPPORTS_CHAR8_T
+   simdjson_inline simdjson_result<std::u8string_view> get_u8string(bool allow_replacement = false) noexcept;
+diff --git a/include/simdjson/generic/ondemand/std_deserialize.h b/include/simdjson/generic/ondemand/std_deserialize.h
+index 41ab9b711..95e06800b 100644
+--- a/include/simdjson/generic/ondemand/std_deserialize.h
++++ b/include/simdjson/generic/ondemand/std_deserialize.h
+@@ -43,6 +43,14 @@ error_code tag_invoke(deserialize_tag, auto &val, T &out) noexcept {
+     // and could produce a value that is not the float nearest to the JSON
+     // number, so we parse to binary32 directly.
+     return val.get_float().get(out);
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  } else if constexpr (std::is_same_v<T, std::float32_t>) {
++    // Same reason as float.
++    float x;
++    SIMDJSON_TRY(val.get_float().get(x));
++    out = static_cast<T>(x);
++    return SUCCESS;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
+   } else {
+     double x;
+     SIMDJSON_TRY(val.get_double().get(x));
+diff --git a/include/simdjson/generic/ondemand/value-inl.h b/include/simdjson/generic/ondemand/value-inl.h
+index b5f4cb68a..f7d992546 100644
+--- a/include/simdjson/generic/ondemand/value-inl.h
++++ b/include/simdjson/generic/ondemand/value-inl.h
+@@ -18,6 +18,41 @@ namespace simdjson {
+ namespace SIMDJSON_IMPLEMENTATION {
+ namespace ondemand {
+ 
++/**
++ * @private Narrows the result of get_uint64() to a smaller unsigned integer type T.
++ * @returns NUMBER_OUT_OF_RANGE if the value does not fit in a T.
++ */
++template <typename T>
++simdjson_inline simdjson_result<T> narrow_integer(simdjson_result<uint64_t> wide) noexcept {
++  uint64_t result;
++  SIMDJSON_TRY(std::move(wide).get(result));
++  if (result > static_cast<uint64_t>((std::numeric_limits<T>::max)())) { return NUMBER_OUT_OF_RANGE; }
++  return static_cast<T>(result);
++}
++
++/**
++ * @private Narrows the result of get_int64() to a smaller signed integer type T.
++ * @returns NUMBER_OUT_OF_RANGE if the value does not fit in a T.
++ */
++template <typename T>
++simdjson_inline simdjson_result<T> narrow_integer(simdjson_result<int64_t> wide) noexcept {
++  int64_t result;
++  SIMDJSON_TRY(std::move(wide).get(result));
++  if (result > static_cast<int64_t>((std::numeric_limits<T>::max)()) || result < static_cast<int64_t>((std::numeric_limits<T>::min)())) { return NUMBER_OUT_OF_RANGE; }
++  return static_cast<T>(result);
++}
++
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++// get_float32() parses with get_float(), so float must be binary32.
++static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24,
++              "get_float32() requires float to be IEEE binary32");
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++// get_float64() parses with get_double(), so double must be binary64.
++static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53,
++              "get_float64() requires double to be IEEE binary64");
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
++
+ simdjson_inline value::value(const value_iterator &_iter) noexcept
+   : iter{_iter}
+ {
+@@ -88,17 +123,37 @@ simdjson_inline simdjson_result<int64_t> value::get_int64_in_string() noexcept {
+   return iter.get_int64_in_string();
+ }
+ simdjson_inline simdjson_result<uint32_t> value::get_uint32() noexcept {
+-  uint64_t result;
+-  SIMDJSON_TRY(get_uint64().get(result));
+-  if (result > (std::numeric_limits<uint32_t>::max)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<uint32_t>(result);
++  return narrow_integer<uint32_t>(get_uint64());
+ }
+ simdjson_inline simdjson_result<int32_t> value::get_int32() noexcept {
+-  int64_t result;
+-  SIMDJSON_TRY(get_int64().get(result));
+-  if (result > (std::numeric_limits<int32_t>::max)() || result < (std::numeric_limits<int32_t>::min)()) { return NUMBER_OUT_OF_RANGE; }
+-  return static_cast<int32_t>(result);
++  return narrow_integer<int32_t>(get_int64());
++}
++simdjson_inline simdjson_result<uint16_t> value::get_uint16() noexcept {
++  return narrow_integer<uint16_t>(get_uint64());
++}
++simdjson_inline simdjson_result<int16_t> value::get_int16() noexcept {
++  return narrow_integer<int16_t>(get_int64());
++}
++simdjson_inline simdjson_result<uint8_t> value::get_uint8() noexcept {
++  return narrow_integer<uint8_t>(get_uint64());
++}
++simdjson_inline simdjson_result<int8_t> value::get_int8() noexcept {
++  return narrow_integer<int8_t>(get_int64());
++}
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> value::get_float32() noexcept {
++  float result;
++  SIMDJSON_TRY(get_float().get(result));
++  return static_cast<std::float32_t>(result);
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> value::get_float64() noexcept {
++  double result;
++  SIMDJSON_TRY(get_double().get(result));
++  return static_cast<std::float64_t>(result);
+ }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<bool> value::get_bool() noexcept {
+   return iter.get_bool();
+ }
+@@ -120,6 +175,16 @@ template<> simdjson_inline simdjson_result<uint64_t> value::get() noexcept { ret
+ template<> simdjson_inline simdjson_result<int64_t> value::get() noexcept { return get_int64(); }
+ template<> simdjson_inline simdjson_result<uint32_t> value::get() noexcept { return get_uint32(); }
+ template<> simdjson_inline simdjson_result<int32_t> value::get() noexcept { return get_int32(); }
++template<> simdjson_inline simdjson_result<uint16_t> value::get() noexcept { return get_uint16(); }
++template<> simdjson_inline simdjson_result<int16_t> value::get() noexcept { return get_int16(); }
++template<> simdjson_inline simdjson_result<uint8_t> value::get() noexcept { return get_uint8(); }
++template<> simdjson_inline simdjson_result<int8_t> value::get() noexcept { return get_int8(); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++template<> simdjson_inline simdjson_result<std::float32_t> value::get() noexcept { return get_float32(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++template<> simdjson_inline simdjson_result<std::float64_t> value::get() noexcept { return get_float64(); }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ template<> simdjson_inline simdjson_result<bool> value::get() noexcept { return get_bool(); }
+ 
+ 
+@@ -137,6 +202,16 @@ template<> simdjson_warn_unused simdjson_inline error_code value::get(uint64_t&
+ template<> simdjson_warn_unused simdjson_inline error_code value::get(int64_t& out) noexcept { return get_int64().get(out); }
+ template<> simdjson_warn_unused simdjson_inline error_code value::get(uint32_t& out) noexcept { return get_uint32().get(out); }
+ template<> simdjson_warn_unused simdjson_inline error_code value::get(int32_t& out) noexcept { return get_int32().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code value::get(uint16_t& out) noexcept { return get_uint16().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code value::get(int16_t& out) noexcept { return get_int16().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code value::get(uint8_t& out) noexcept { return get_uint8().get(out); }
++template<> simdjson_warn_unused simdjson_inline error_code value::get(int8_t& out) noexcept { return get_int8().get(out); }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++template<> simdjson_warn_unused simdjson_inline error_code value::get(std::float32_t& out) noexcept { return get_float32().get(out); }
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++template<> simdjson_warn_unused simdjson_inline error_code value::get(std::float64_t& out) noexcept { return get_float64().get(out); }
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ template<>  simdjson_warn_unused simdjson_inline error_code value::get(bool& out) noexcept { return get_bool().get(out); }
+ 
+ #if SIMDJSON_EXCEPTIONS
+@@ -459,6 +534,22 @@ simdjson_inline simdjson_result<int32_t> simdjson_result<SIMDJSON_IMPLEMENTATION
+   if (error()) { return error(); }
+   return first.get_int32();
+ }
++simdjson_inline simdjson_result<uint16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_uint16() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint16();
++}
++simdjson_inline simdjson_result<int16_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_int16() noexcept {
++  if (error()) { return error(); }
++  return first.get_int16();
++}
++simdjson_inline simdjson_result<uint8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_uint8() noexcept {
++  if (error()) { return error(); }
++  return first.get_uint8();
++}
++simdjson_inline simdjson_result<int8_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_int8() noexcept {
++  if (error()) { return error(); }
++  return first.get_int8();
++}
+ simdjson_inline simdjson_result<double> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_double() noexcept {
+   if (error()) { return error(); }
+   return first.get_double();
+@@ -471,6 +562,18 @@ simdjson_inline simdjson_result<float> simdjson_result<SIMDJSON_IMPLEMENTATION::
+   if (error()) { return error(); }
+   return first.get_float_in_string();
+ }
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++simdjson_inline simdjson_result<std::float32_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_float32() noexcept {
++  if (error()) { return error(); }
++  return first.get_float32();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++simdjson_inline simdjson_result<std::float64_t> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_float64() noexcept {
++  if (error()) { return error(); }
++  return first.get_float64();
++}
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+ simdjson_inline simdjson_result<double> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value>::get_double_in_string() noexcept {
+   if (error()) { return error(); }
+   return first.get_double_in_string();
+diff --git a/include/simdjson/generic/ondemand/value.h b/include/simdjson/generic/ondemand/value.h
+index 53095b593..e933087ee 100644
+--- a/include/simdjson/generic/ondemand/value.h
++++ b/include/simdjson/generic/ondemand/value.h
+@@ -31,10 +31,12 @@ public:
+   /**
+    * Get this value as the given type.
+    *
+-   * Supported types: object, array, raw_json_string, string_view, u8string_view (C++20), uint64_t, int64_t, uint32_t, int32_t, double, float, bool
++   * Supported types: object, array, raw_json_string, string_view, u8string_view (C++20), uint64_t, int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float,
++   * std::float64_t and std::float32_t (C++23, when available), bool
+    *
+    * You may use get_double(), get_float(), get_bool(), get_uint64(), get_int64(),
+-   * get_uint32(), get_int32(),
++   * get_uint32(), get_int32(), get_uint16(), get_int16(), get_uint8(), get_int8(),
++   * get_float32(), get_float64(),
+    * get_object(), get_array(), get_raw_json_string(), or get_string() instead.
+    * When SIMDJSON_SUPPORTS_CONCEPTS is set, custom types are also supported.
+    *
+@@ -59,7 +61,8 @@ public:
+   /**
+    * Get this value as the given type.
+    *
+-   * Supported types: object, array, raw_json_string, string_view, u8string_view (C++20), uint64_t, int64_t, uint32_t, int32_t, double, float, bool
++   * Supported types: object, array, raw_json_string, string_view, u8string_view (C++20), uint64_t, int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float,
++   * std::float64_t and std::float32_t (C++23, when available), bool
+    * If the macro SIMDJSON_SUPPORTS_CONCEPTS is set, then custom types are also supported.
+    *
+    * @param out This is set to a value of the given type, parsed from the JSON. If there is an error, this may not be initialized.
+@@ -97,7 +100,7 @@ public:
+       "And you do not seem to have added support for it. Indeed, we have that "
+       "simdjson::custom_deserializable<T> is false and the type T is not a default type "
+       "such as ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-      "int64_t, uint32_t, int32_t, double, float, or bool.");
++      "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, or bool.");
+     static_cast<void>(out); // to get rid of unused errors
+     return UNINITIALIZED;
+   }
+@@ -106,8 +109,8 @@ public:
+     // immediately fail.
+     static_assert(!sizeof(T), "The get method with given type is not implemented by the simdjson library. "
+       "The supported types are ondemand::object, ondemand::array, raw_json_string, std::string_view, uint64_t, "
+-      "int64_t, uint32_t, int32_t, double, float, and bool. We recommend you use get_double(), get_float(), "
+-      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), "
++      "int64_t, uint32_t, int32_t, uint16_t, int16_t, uint8_t, int8_t, double, float, and bool. We recommend you use get_double(), get_float(), "
++      "get_bool(), get_uint64(), get_int64(), get_uint32(), get_int32(), get_uint16(), get_int16(), get_uint8(), get_int8(), "
+       " get_object(), get_array(), get_raw_json_string(), or get_string() instead of the get template."
+       " You may also add support for custom types, see our documentation.");
+     static_cast<void>(out); // to get rid of unused errors
+@@ -185,6 +188,50 @@ public:
+    */
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
+ 
++  /**
++   * Cast this JSON value to a 16-bit unsigned integer.
++   *
++   * Calls get_uint64() and checks that the result fits in a uint16_t.
++   *
++   * @returns A 16-bit unsigned integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an unsigned integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in a uint16_t.
++   */
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++
++  /**
++   * Cast this JSON value to a 16-bit signed integer.
++   *
++   * Calls get_int64() and checks that the result fits in an int16_t.
++   *
++   * @returns A 16-bit signed integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in an int16_t.
++   */
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++
++  /**
++   * Cast this JSON value to an 8-bit unsigned integer.
++   *
++   * Calls get_uint64() and checks that the result fits in a uint8_t.
++   *
++   * @returns An 8-bit unsigned integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an unsigned integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in a uint8_t.
++   */
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++
++  /**
++   * Cast this JSON value to an 8-bit signed integer.
++   *
++   * Calls get_int64() and checks that the result fits in an int8_t.
++   *
++   * @returns An 8-bit signed integer.
++   * @returns INCORRECT_TYPE If the JSON value is not an integer.
++   * @returns NUMBER_OUT_OF_RANGE If the value does not fit in an int8_t.
++   */
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
++
+   /**
+    * Cast this JSON value to a double.
+    *
+@@ -223,6 +270,31 @@ public:
+    */
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
+ 
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  /**
++   * Cast this JSON value to a std::float32_t (C++23).
++   *
++   * Same as get_float(): the value is rounded directly to binary32.
++   *
++   * @returns A std::float32_t.
++   * @returns INCORRECT_TYPE If the JSON value is not a valid floating-point number.
++   * @returns NUMBER_ERROR If the JSON number is too large in magnitude to be a finite float.
++   */
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  /**
++   * Cast this JSON value to a std::float64_t (C++23).
++   *
++   * Same as get_double().
++   *
++   * @returns A std::float64_t.
++   * @returns INCORRECT_TYPE If the JSON value is not a valid floating-point number.
++   */
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
++
+   /**
+    * Cast this JSON value to a string.
+    *
+@@ -822,10 +894,20 @@ public:
+   simdjson_inline simdjson_result<int64_t> get_int64_in_string() noexcept;
+   simdjson_inline simdjson_result<uint32_t> get_uint32() noexcept;
+   simdjson_inline simdjson_result<int32_t> get_int32() noexcept;
++  simdjson_inline simdjson_result<uint16_t> get_uint16() noexcept;
++  simdjson_inline simdjson_result<int16_t> get_int16() noexcept;
++  simdjson_inline simdjson_result<uint8_t> get_uint8() noexcept;
++  simdjson_inline simdjson_result<int8_t> get_int8() noexcept;
+   simdjson_inline simdjson_result<double> get_double() noexcept;
+   simdjson_inline simdjson_result<double> get_double_in_string() noexcept;
+   simdjson_inline simdjson_result<float> get_float() noexcept;
+   simdjson_inline simdjson_result<float> get_float_in_string() noexcept;
++#if SIMDJSON_SUPPORTS_FLOAT32_T
++  simdjson_inline simdjson_result<std::float32_t> get_float32() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT32_T
++#if SIMDJSON_SUPPORTS_FLOAT64_T
++  simdjson_inline simdjson_result<std::float64_t> get_float64() noexcept;
++#endif // SIMDJSON_SUPPORTS_FLOAT64_T
+   simdjson_inline simdjson_result<std::string_view> get_string(bool allow_replacement = false) noexcept;
+ #if SIMDJSON_SUPPORTS_CHAR8_T
+   simdjson_inline simdjson_result<std::u8string_view> get_u8string(bool allow_replacement = false) noexcept;

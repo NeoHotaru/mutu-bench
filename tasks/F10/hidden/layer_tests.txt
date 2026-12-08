@@ -1,0 +1,8 @@
+go.k6.io/k6/v2/internal/cmd TestApplyOncePreservesScenarioExec
+go.k6.io/k6/v2/internal/cmd TestApplyOncePreservesScenarioFields
+go.k6.io/k6/v2/internal/cmd TestApplyOncePreservesScenarioName
+go.k6.io/k6/v2/internal/cmd TestConfigConsolidation
+go.k6.io/k6/v2/internal/cmd TestDropOnceShortcutsWarnsOnlyWhenItDropsShortcuts
+go.k6.io/k6/v2/internal/cmd TestGetConsolidatedConfigOnceDropsLowerLayerShortcuts
+go.k6.io/k6/v2/internal/cmd TestGetOptionsRejectsOnceWithShortcut
+go.k6.io/k6/v2/internal/cmd TestOncePreservesScenarioAcrossLayers

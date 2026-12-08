@@ -1,0 +1,14 @@
+{
+  "id": "F12",
+  "track": "F",
+  "title": "fiber: RedirectSensitiveHeaders for proxy.DoRedirects and the Fiber client",
+  "source": "https://github.com/gofiber/fiber/pull/4800",
+  "baseCommit": "f6b465f535492d10683e53ca91172b72df45a69b",
+  "image": "mutu-bench/task-f12",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && go test -count=1 ./client/... ./middleware/proxy/...",
+  "gradeTimeoutMin": 25,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Go 1.26.11 at /opt/go, module cache /opt/gopath/pkg/mod, GOPROXY=off, build cache warm. Hidden: 12 tests from the PR (client and proxy public behaviour); the PR's tests on unexported names it introduced (internal/crosshost unit tests, client core/transport tests on redirectOptions, one client subtest on redirectOptionsFor) are dropped, and with them the PR's two ride-along client fixes, which the prompt leaves out. Regression: 617 top-level tests of ./client/... ./middleware/proxy/... ./internal/... (base transport/core client tests left out when they do not compile against the candidate's unexported transport interface)."
+}

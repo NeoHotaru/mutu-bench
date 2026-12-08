@@ -1,0 +1,13 @@
+# Tests the upstream PR added or extended, whose subject is the new API (see VALIDATION.md for the dropped ones).
+github.com/gofiber/fiber/v3/client TestClient_RedirectSensitiveHeaders
+github.com/gofiber/fiber/v3/client TestClientResetClearsState
+github.com/gofiber/fiber/v3/client Test_Set_Config_To_Request
+github.com/gofiber/fiber/v3/client Test_Request_RedirectSensitiveHeaders
+github.com/gofiber/fiber/v3/client Test_Request_RedirectSensitiveHeaders_EndToEnd
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_DefaultSecurityPolicy_RedirectSensitiveHeadersIsEmpty
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_NormalizePolicy_RedirectSensitiveHeaders
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_FollowRedirects_StripsRedirectSensitiveHeaders
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersStayGone
+github.com/gofiber/fiber/v3/middleware/proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersWhateverTheirCase
+github.com/gofiber/fiber/v3/middleware/proxy Test_Proxy_DoRedirects_DropsListedHeadersOffTheOrigin

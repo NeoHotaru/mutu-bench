@@ -1,0 +1,51 @@
+task-check F10  2026-12-08T17:06:11Z
+ok    LF line endings
+sha256:e5cb4e9c4c4f1d264e2168b61569cf69a5632c3bfb2bf687eb712b8e4e4eb1f9
+ok    image builds (mutu-bench/task-f10)
+image size: 1.09 GB
+leakcheck F10: clean
+ok    leak scan
+empty patch
+go test exit 1
+hidden tests:
+  fail     tests TestScenariosFilterArchive
+  fail     tests TestRunScenarios
+  fail     tests TestScenarioThresholdValidation
+  fail     tests TestRunScenariosOnce
+  fail     tests TestRunRejectsEmptyScenarios
+failed once, passed on rerun (not counted): TestAbortedByUserWithRestAPI
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function); 1 flaky (passed on rerun)"}
+base:      RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function); 1 flaky (passed on rerun)"}
+ok    base fails hidden tests
+patch applied
+go test exit 0
+hidden tests:
+  pass     tests TestScenariosFilterArchive
+  pass     tests TestRunScenarios
+  pass     tests TestScenarioThresholdValidation
+  pass     tests TestRunScenariosOnce
+  pass     tests TestRunRejectsEmptyScenarios
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}
+reference: RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}
+ok    reference passes (run 1)
+patch applied
+go test exit 0
+hidden tests:
+  pass     tests TestScenariosFilterArchive
+  pass     tests TestRunScenarios
+  pass     tests TestScenarioThresholdValidation
+  pass     tests TestRunScenariosOnce
+  pass     tests TestRunRejectsEmptyScenarios
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}
+reference: RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 29 s
+?   	go.k6.io/k6/v2/internal/cmd/templates	[no test files]
+ok  	go.k6.io/k6/v2/internal/cmd/tests	14.735s
+?   	go.k6.io/k6/v2/internal/cmd/tests/events	[no test files]
+?   	go.k6.io/k6/v2/internal/cmd/tests/testfork	[no test files]
+?   	go.k6.io/k6/v2/internal/cmd/tests/testimport2	[no test files]
+TASK-CHECK PASSED

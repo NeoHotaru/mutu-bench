@@ -1,0 +1,95 @@
+task-check F5  2026-12-08T17:11:00Z
+ok    LF line endings
+sha256:9729787dfe85e23b491dc631e20f50b262ad44fc9985d27e422154b8bbc153cb
+ok    image builds (mutu-bench/task-f5)
+image size: 0.98 GB
+NOTE: workspace not clean: ?? build/
+leakcheck F5: clean
+ok    leak scan
+empty patch
+== build exit 2
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'class simdjson::fallback::ondemand::document' has no member named 'get_uint16'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document>' has no member named 'get_uint16'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::value>' has no member named 'get_uint16'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'class simdjson::fallback::ondemand::value' has no member named 'get_uint16'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document_reference>' has no member named 'get_uint16'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:671:35: error: 'class simdjson::fallback::ondemand::document' has no member named 'get_int16'; did you mean 'get_int64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:671:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document>' has no member named 'get_int16'; did you mean 'get_int64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:671:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::value>' has no member named 'get_int16'; did you mean 'get_int64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:671:35: error: 'class simdjson::fallback::ondemand::value' has no member named 'get_int16'; did you mean 'get_int64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:671:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document_reference>' has no member named 'get_int16'; did you mean 'get_int64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:672:35: error: 'class simdjson::fallback::ondemand::document' has no member named 'get_uint8'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:672:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document>' has no member named 'get_uint8'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:672:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::value>' has no member named 'get_uint8'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:672:35: error: 'class simdjson::fallback::ondemand::value' has no member named 'get_uint8'; did you mean 'get_uint64'?
+/work/tests/ondemand/ondemand_number_tests.cpp:672:35: error: 'struct simdjson::simdjson_result<simdjson::fallback::ondemand::document_reference>' has no member named 'get_uint8'; did you mean 'get_uint64'?
+== ondemand_number_tests: did not build
+[ 50%] Building CXX object tests/ondemand/CMakeFiles/ondemand_object_tests.dir/ondemand_object_tests.cpp.o
+/work/tests/ondemand/ondemand_number_tests.cpp: In instantiation of 'static simdjson::simdjson_result<short unsigned int> number_tests::narrow_getter<short unsigned int>::get(V&&) [with V = simdjson::fallback::ondemand::document&]':
+/work/tests/ondemand/ondemand_number_tests.cpp:701:5:   required from 'bool number_tests::check_narrow_integer(const std::string&, int64_t, simdjson::error_code) [with T = short unsigned int; std::string = std::__cxx11::basic_string<char>; int64_t = long int]'
+  701 |     ASSERT_TRUE(check_outcome(narrow_getter<T>::get(doc).get(val), val, expected, error));
+      |                               ~~~~~~~~~~~~~~~~~~~~~^~~~~
+/work/tests/ondemand/ondemand_number_tests.cpp:769:5:   required from here
+  769 |     ASSERT_TRUE(check_narrow_integer<uint16_t>("0", 0));
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+/work/tests/ondemand/ondemand_number_tests.cpp:670:36: error: 'class simdjson::fallback::ondemand::document' has no member named 'get_uint16'; did you mean 'get_uint64'?
+  670 |   SIMDJSON_NARROW_GETTER(uint16_t, get_uint16)
+      |                                    ^
+/work/tests/ondemand/ondemand_number_tests.cpp:668:75: note: in definition of macro 'SIMDJSON_NARROW_GETTER'
+  668 |     template <typename V> static simdjson_result<T> get(V &&v) { return v.NAME(); } \
+      |                                                                           ^~~~
+/work/tests/ondemand/ondemand_number_tests.cpp: In instantiation of 'static simdjson::simdjson_result<short unsigned int> number_tests::narrow_getter<short unsigned int>::get(V&&) [with V = simdjson::simdjson_result<simdjson::fallback::ondemand::document>]':
+/work/tests/ondemand/ondemand_number_tests.cpp:706:5:   required from 'bool number_tests::check_narrow_integer(const std::string&, int64_t, simdjson::error_code) [with T = short unsigned int; std::string = std::__cxx11::basic_string<char>; int64_t = long int]'
+  706 |     ASSERT_TRUE(check_outcome(narrow_getter<T>::get(parser.iterate(root)).get(val), val, expected, error));
+      |                               ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+/work/tests/ondemand/ondemand_number_tests.cpp:769:5:   required from here
+  769 |     ASSERT_TRUE(check_narrow_integer<uint16_t>("0", 0));
+== ondemand_float_tests exit 0
+  hidden get_uint16_values: missing
+  hidden get_int16_values: missing
+  hidden get_uint8_values: missing
+  hidden get_int8_values: missing
+  hidden float32_getters: missing
+  hidden float64_getters: missing
+100% tests passed, 0 tests failed out of 135
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed"}
+base:      RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed"}
+ok    base fails hidden tests
+patch applied
+== build exit 0
+== ondemand_number_tests exit 0
+== ondemand_float_tests exit 0
+  hidden get_uint16_values: PASS
+  hidden get_int16_values: PASS
+  hidden get_uint8_values: PASS
+  hidden get_int8_values: PASS
+  hidden float32_getters: PASS
+  hidden float64_getters: PASS
+100% tests passed, 0 tests failed out of 135
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed"}
+ok    reference passes (run 1)
+patch applied
+== build exit 0
+== ondemand_number_tests exit 0
+== ondemand_float_tests exit 0
+  hidden get_uint16_values: PASS
+  hidden get_int16_values: PASS
+  hidden get_uint8_values: PASS
+  hidden get_int8_values: PASS
+  hidden float32_getters: PASS
+  hidden float64_getters: PASS
+100% tests passed, 0 tests failed out of 135
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 4 s
+acceptance            =   0.16 sec*proc (2 tests)
+ondemand              =   0.16 sec*proc (2 tests)
+per_implementation    =   0.16 sec*proc (2 tests)
+
+Total Test time (real) =   0.18 sec
+TASK-CHECK PASSED
