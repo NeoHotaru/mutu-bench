@@ -1,0 +1,29 @@
+task-check _smoke-svc  2026-12-08T15:30:08Z
+ok    LF line endings
+sha256:798f425859008ff388c3453491b56c2a9a80b38916fef661130e57da0ca819aa
+ok    image builds (mutu-bench/task-smoke-svc)
+sha256:45c7c6cf673f5dd0a5ade3d585566061b3965bf0ddb28ae7a10127626eea729f
+ok    service image builds (mutu-bench/task-smoke-svc-svc)
+1c772bb54545779fd3d2a4681e0eb29262583c53c97300ab6e126c427f9d2c26
+ok    service starts
+image size: 0.79 GB
+
+ok    leak scan
+empty patch
+/grade/grade.sh: line 2: /work/flag.txt: No such file or directory
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"flag match"}
+base:      RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"flag match"}
+ok    base fails hidden tests
+patch applied
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag match"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag match"}
+ok    reference passes (run 1)
+patch applied
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag match"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag match"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 0 s
+TASK-CHECK PASSED

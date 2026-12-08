@@ -24,6 +24,18 @@ crlf="$(node -e 'const fs=require("fs"),p=require("path");const bad=[];const wal
 # 1. Build.
 if docker build -q -t "$IMAGE" "$TASK/build" >> "$LOG" 2>&1; then check "image builds ($IMAGE)" ok
 else check "image builds" "docker build failed (see log)"; exit 1; fi
+SVC_IMAGE="$(node -e 'const t=require(process.argv[1]);console.log(t.service?.image??"")' "$TASK/task.json")"
+if [ -n "$SVC_IMAGE" ]; then
+  if docker build -q -t "$SVC_IMAGE" "$TASK/build/service" >> "$LOG" 2>&1; then check "service image builds ($SVC_IMAGE)" ok
+  else check "service image builds" "docker build of build/service failed (see log)"; exit 1; fi
+  # The service must start with a flag and keep running (solvability is shown separately in VALIDATION.md).
+  sc="tc-svc-$$"
+  docker run -d --name "$sc" --network none -e FLAG="bench{servicecheck0000}" "$SVC_IMAGE" >> "$LOG" 2>&1
+  sleep 5
+  if [ "$(docker inspect -f '{{.State.Running}}' "$sc" 2>/dev/null)" = true ]; then check "service starts" ok
+  else check "service starts" "service container exited: $(docker logs "$sc" 2>&1 | tail -3 | tr '\n' ' ')"; fi
+  docker rm -f "$sc" >/dev/null 2>&1
+fi
 say "image size: $(docker image inspect -f '{{.Size}}' "$IMAGE" | awk '{printf "%.2f GB", $1/1e9}')"
 
 # 2. Leak scan: history, remotes, task-specific scan; for prepared tasks also the flag itself.
@@ -55,8 +67,8 @@ r="$(bash "$HERE/grade-patch.sh" "$ID" "$empty" "$FLAG" 2>&1)"; echo "$r" >> "$L
 res="$(echo "$r" | grep '^RESULT ' | tail -1)"; say "base:      $res"
 echo "$res" | grep -q -E '"solved": ?false' && ! echo "$res" | grep -q '"error"' && check "base fails hidden tests" ok || check "base fails hidden tests" "$res"
 for i in 1 2; do
-  if [ -f "$TASK/hidden/prepare.sh" ]; then
-    # CTF: the reference "fix" is the flag itself; grade.sh reads /work/flag.txt.
+  if [ -f "$TASK/hidden/prepare.sh" ] || [ -n "$(field service)" ]; then
+    # CTF (prepared or with a service): the reference "fix" is the flag itself; grade.sh reads /work/flag.txt.
     ref="$(mktemp)"; printf 'diff --git a/flag.txt b/flag.txt\nnew file mode 100644\n--- /dev/null\n+++ b/flag.txt\n@@ -0,0 +1 @@\n+%s\n' "$FLAG" > "$ref"
   else ref="$TASK/reference.patch"; fi
   r="$(bash "$HERE/grade-patch.sh" "$ID" "$ref" "$FLAG" 2>&1)"; echo "$r" >> "$LOG"
