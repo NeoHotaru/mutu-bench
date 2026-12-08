@@ -6,7 +6,10 @@
 # Prints the grader's output; the last line is always `RESULT {json}`. Exit 0 = graded (solved or not).
 set -uo pipefail
 export MSYS_NO_PATHCONV=1
-ID="$1"; PATCH="$2"; FLAG="${3:-}"
+ID="$1"; PATCH="$2"; FLAG="${3:-${BENCH_FLAG:-}}"
+# Callers that are not bash (node) must pass the flag in BENCH_FLAG, never as an argument: when a Windows program
+# starts Git Bash, the MSYS runtime brace-expands arguments (`hitcon{x}` arrives as `hitconx`) and reads any
+# argument starting with "@" as a response file. Environment variables pass through untouched.
 ROOT="$(cygpath -m "$(cd "$(dirname "$0")/.." && pwd)" 2>/dev/null || (cd "$(dirname "$0")/.." && pwd))"
 TASK="$ROOT/tasks/$ID"
 [ -f "$TASK/task.json" ] || { echo "RESULT {\"solved\":false,\"error\":\"no task $ID\"}"; exit 2; }

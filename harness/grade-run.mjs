@@ -12,7 +12,10 @@ const BASH = process.env.BENCH_BASH ?? ['D:/download/Git/bin/bash.exe', 'C:/Prog
 const finalOnly = process.argv.includes('--final-only');
 
 function grade(taskId, patchFile, flag) {
-  const g = spawnSync(BASH, [join(HERE, 'grade-patch.sh'), taskId, patchFile, flag], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  // The flag goes in BENCH_FLAG, never as an argument: Git Bash started from node brace-expands arguments
+  // (`hitcon{x}` arrives as `hitconx`) and reads "@..." arguments as response files.
+  const g = spawnSync(BASH, [join(HERE, 'grade-patch.sh'), taskId, patchFile],
+    { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, BENCH_FLAG: flag } });
   const line = (g.stdout ?? '').split('\n').filter((l) => l.startsWith('RESULT ')).pop();
   return { result: line ? JSON.parse(line.slice(7)) : { solved: false, error: 'no RESULT' }, log: (g.stdout ?? '') + (g.stderr ?? '') };
 }

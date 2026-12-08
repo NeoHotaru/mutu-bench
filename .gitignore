@@ -2,3 +2,5 @@
 data/*.zip
 *.pyc
 __pycache__/
+# Downloaded research data (untrusted, large)
+data/*/

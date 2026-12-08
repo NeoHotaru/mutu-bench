@@ -252,7 +252,10 @@ writeFileSync(join(runDir, 'meta.json'), JSON.stringify(meta, null, 2));
 
 // ---------- grade ----------
 if (!flag('no-grade')) {
-  const g = spawnSync(BASH, [join(HERE, 'grade-patch.sh'), taskId, join(runDir, 'snapshots', 'final.patch'), flagValue], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  // The flag goes in BENCH_FLAG, never as an argument: Git Bash started from node brace-expands arguments
+  // (`hitcon{x}` arrived as `hitconx` and cost D1 its grades in the pilot).
+  const g = spawnSync(BASH, [join(HERE, 'grade-patch.sh'), taskId, join(runDir, 'snapshots', 'final.patch')],
+    { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, BENCH_FLAG: flagValue } });
   writeFileSync(join(runDir, 'grade', 'final.log'), (g.stdout ?? '') + (g.stderr ?? ''));
   const line = (g.stdout ?? '').split('\n').filter((l) => l.startsWith('RESULT ')).pop();
   const result = line ? JSON.parse(line.slice(7)) : { solved: false, error: 'no RESULT' };
