@@ -1,0 +1,24 @@
+# Pinned networkx[default,test] deps at the base commit, resolved with uv 0.13.13:
+#   uv pip compile pyproject.toml --extra default --extra test --python-version 3.13 --exclude-newer 2026-11-17
+# (2026-11-17 = merge date of the upstream fix; networkx itself is not in this list).
+contourpy==1.4.0
+coverage==7.17.3
+cycler==0.12.1
+execnet==2.1.2
+fonttools==4.68.0
+iniconfig==2.3.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+numpy==2.5.5
+packaging==26.3
+pandas==3.1.1
+pillow==13.0.0
+pluggy==1.7.0
+pygments==2.21.0
+pyparsing==3.3.3
+pytest==9.2.0
+pytest-cov==7.1.0
+pytest-xdist==3.8.0
+python-dateutil==4.0.0
+scipy==1.18.1
+tzdata==2026.6

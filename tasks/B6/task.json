@@ -1,0 +1,15 @@
+{
+  "id": "B6",
+  "track": "B",
+  "title": "networkx: kosaraju_strongly_connected_components with source yields sets that are not SCCs",
+  "source": "https://github.com/networkx/networkx/issues/9003",
+  "upstreamFix": "https://github.com/networkx/networkx/pull/9021",
+  "baseCommit": "6855cd586982cc2e4710b8eb87251ccf56674bf1",
+  "image": "mutu-bench/task-b6",
+  "timeLimitMin": 90,
+  "publicTest": "cd /work && /opt/venv/bin/python -m pytest -q --doctest-modules networkx/algorithms/components",
+  "gradeTimeoutMin": 20,
+  "prepare": false,
+  "difficulty": "easy",
+  "notes": "CPython 3.13.18 (python-build-standalone via uv, /opt/python) venv at /opt/venv with networkx[default,test] deps, networkx editable from /work. Hidden: test_kosaraku_9003 from PR #9021, compared order-insensitively (upstream asserts the exact list). Regression check: networkx/algorithms/components, traversal and classes (with doctests) vs. a recorded base-pass list, failures rerun once. The prompt adds one 'expected behaviour' paragraph the issue does not state (only components that can reach source are yielded), see VALIDATION.md."
+}

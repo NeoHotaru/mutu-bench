@@ -1,0 +1,258 @@
+diff --git a/crates/toml/src/ser/document/array_of_tables.rs b/crates/toml/src/ser/document/array_of_tables.rs
+index 1006e238..0df23b4e 100644
+--- a/crates/toml/src/ser/document/array_of_tables.rs
++++ b/crates/toml/src/ser/document/array_of_tables.rs
+@@ -8,7 +8,7 @@ use crate::alloc_prelude::*;
+ pub(crate) struct ArrayOfTablesSerializer<'d> {
+     buf: &'d mut Buffer,
+     parent: Table,
+-    key: String,
++    encoded_key: String,
+     style: Style,
+ }
+ 
+@@ -17,11 +17,16 @@ impl<'d> ArrayOfTablesSerializer<'d> {
+     ///
+     /// The serializer can then be used to serialize a type after which the data
+     /// will be present in `dst`.
+-    pub(crate) fn new(buf: &'d mut Buffer, parent: Table, key: String, style: Style) -> Self {
++    pub(crate) fn new(
++        buf: &'d mut Buffer,
++        parent: Table,
++        encoded_key: String,
++        style: Style,
++    ) -> Self {
+         Self {
+             buf,
+             parent,
+-            key,
++            encoded_key,
+             style,
+         }
+     }
+@@ -150,7 +155,7 @@ impl<'d> serde_core::ser::Serializer for ArrayOfTablesSerializer<'d> {
+         Ok(SerializeArrayOfTablesSerializer::seq(
+             self.buf,
+             self.parent,
+-            self.key,
++            self.encoded_key,
+             self.style,
+         ))
+     }
+@@ -204,16 +209,21 @@ impl<'d> serde_core::ser::Serializer for ArrayOfTablesSerializer<'d> {
+ pub(crate) struct SerializeArrayOfTablesSerializer<'d> {
+     buf: &'d mut Buffer,
+     parent: Table,
+-    key: String,
++    encoded_key: String,
+     style: Style,
+ }
+ 
+ impl<'d> SerializeArrayOfTablesSerializer<'d> {
+-    pub(crate) fn seq(buf: &'d mut Buffer, parent: Table, key: String, style: Style) -> Self {
++    pub(crate) fn seq(
++        buf: &'d mut Buffer,
++        parent: Table,
++        encoded_key: String,
++        style: Style,
++    ) -> Self {
+         Self {
+             buf,
+             parent,
+-            key,
++            encoded_key,
+             style,
+         }
+     }
+@@ -231,7 +241,9 @@ impl<'d> serde_core::ser::SerializeSeq for SerializeArrayOfTablesSerializer<'d>
+     where
+         T: serde_core::ser::Serialize + ?Sized,
+     {
+-        let child = self.buf.element_table(&mut self.parent, self.key.clone());
++        let child = self
++            .buf
++            .element_table(&mut self.parent, self.encoded_key.clone());
+         let value_serializer = Serializer::with_table(self.buf, child, self.style);
+         value.serialize(value_serializer)?;
+         Ok(())
+diff --git a/crates/toml/src/ser/document/buffer.rs b/crates/toml/src/ser/document/buffer.rs
+index d4337c1e..7653c14a 100644
+--- a/crates/toml/src/ser/document/buffer.rs
++++ b/crates/toml/src/ser/document/buffer.rs
+@@ -23,23 +23,25 @@ impl Buffer {
+         self.new_table(None)
+     }
+ 
+-    pub(crate) fn child_table(&mut self, parent: &mut Table, key: String) -> Table {
++    pub(crate) fn child_table(&mut self, parent: &mut Table, encoded_key: String) -> Table {
+         parent.has_children = true;
+-        let mut key_path = parent.key.clone();
+-        key_path.get_or_insert_with(Vec::new).push(key);
+-        self.new_table(key_path)
++        let mut encoded_key_path = parent.encoded_key.clone();
++        encoded_key_path
++            .get_or_insert_with(Vec::new)
++            .push(encoded_key);
++        self.new_table(encoded_key_path)
+     }
+ 
+-    pub(crate) fn element_table(&mut self, parent: &mut Table, key: String) -> Table {
+-        let mut table = self.child_table(parent, key);
++    pub(crate) fn element_table(&mut self, parent: &mut Table, encoded_key: String) -> Table {
++        let mut table = self.child_table(parent, encoded_key);
+         table.array = true;
+         table
+     }
+ 
+-    pub(crate) fn new_table(&mut self, key: Option<Vec<String>>) -> Table {
++    pub(crate) fn new_table(&mut self, encoded_key: Option<Vec<String>>) -> Table {
+         let pos = self.tables.len();
+         let table = Table {
+-            key,
++            encoded_key,
+             body: String::new(),
+             has_children: false,
+             pos,
+@@ -74,7 +76,7 @@ impl core::fmt::Display for Buffer {
+ }
+ 
+ fn required_table(table: &Table) -> bool {
+-    if table.key.is_none() {
++    if table.encoded_key.is_none() {
+         !table.body.is_empty()
+     } else {
+         table.array || !table.body.is_empty() || !table.has_children
+@@ -83,7 +85,7 @@ fn required_table(table: &Table) -> bool {
+ 
+ #[derive(Clone, Debug)]
+ pub(crate) struct Table {
+-    key: Option<Vec<String>>,
++    encoded_key: Option<Vec<String>>,
+     body: String,
+     has_children: bool,
+     array: bool,
+@@ -102,19 +104,19 @@ impl Table {
+ 
+ impl core::fmt::Display for Table {
+     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+-        if let Some(key) = &self.key {
++        if let Some(encoded_key) = &self.encoded_key {
+             if self.array {
+                 f.open_array_of_tables_header()?;
+             } else {
+                 f.open_table_header()?;
+             }
+-            let mut key = key.iter();
+-            if let Some(key) = key.next() {
+-                write!(f, "{key}")?;
++            let mut encoded_keys = encoded_key.iter();
++            if let Some(encoded_key) = encoded_keys.next() {
++                write!(f, "{encoded_key}")?;
+             }
+-            for key in key {
++            for encoded_key in encoded_keys {
+                 f.key_sep()?;
+-                write!(f, "{key}")?;
++                write!(f, "{encoded_key}")?;
+             }
+             if self.array {
+                 f.close_array_of_tables_header()?;
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f97821..fd453edc 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -1,5 +1,6 @@
+ use core::fmt::Write as _;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Buffer;
+@@ -17,7 +18,7 @@ use crate::alloc_prelude::*;
+ pub struct SerializeDocumentTable<'d> {
+     buf: &'d mut Buffer,
+     table: Table,
+-    key: Option<String>,
++    encoded_key: Option<String>,
+     style: Style,
+ }
+ 
+@@ -26,7 +27,7 @@ impl<'d> SerializeDocumentTable<'d> {
+         Ok(Self {
+             buf,
+             table,
+-            key: None,
++            encoded_key: None,
+             style,
+         })
+     }
+@@ -49,7 +50,7 @@ impl<'d> serde_core::ser::SerializeMap for SerializeDocumentTable<'d> {
+         input.serialize(KeySerializer {
+             dst: &mut encoded_key,
+         })?;
+-        self.key = Some(encoded_key);
++        self.encoded_key = Some(encoded_key);
+         Ok(())
+     }
+ 
+@@ -58,7 +59,7 @@ impl<'d> serde_core::ser::SerializeMap for SerializeDocumentTable<'d> {
+         T: serde_core::ser::Serialize + ?Sized,
+     {
+         let encoded_key = self
+-            .key
++            .encoded_key
+             .take()
+             .expect("always called after `serialize_key`");
+         match SerializationStrategy::from(value) {
+@@ -125,13 +126,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    key.to_toml_key(),
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, key.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/src/ser/document/mod.rs b/crates/toml/src/ser/document/mod.rs
+index 0d692b11..8a7b72aa 100644
+--- a/crates/toml/src/ser/document/mod.rs
++++ b/crates/toml/src/ser/document/mod.rs
+@@ -10,12 +10,12 @@ mod buffer;
+ mod map;
+ mod strategy;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Error;
+ use super::style;
+ use super::value;
+-use crate::alloc_prelude::*;
+ use buffer::Table;
+ use strategy::SerializationStrategy;
+ 
+@@ -202,7 +202,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+                 dst.newline()?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, variant.to_owned());
++                let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+@@ -259,7 +259,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+         variant: &'static str,
+         _len: usize,
+     ) -> Result<Self::SerializeStructVariant, Self::Error> {
+-        let child = self.buf.child_table(&mut self.table, variant.to_owned());
++        let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+         self.buf.push(self.table);
+         map::SerializeDocumentTable::map(self.buf, child, self.style)
+     }

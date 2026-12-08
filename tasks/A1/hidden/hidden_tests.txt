@@ -1,0 +1,3 @@
+# Regression tests added by the upstream fix (ce4bd99a), file hidden/tests/preprocessors/test_extractoutput.py
+tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename

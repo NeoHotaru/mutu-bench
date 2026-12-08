@@ -1,0 +1,65 @@
+task-check B16  2026-12-08T08:23:33Z
+ok    LF line endings
+sha256:8187801bf671644beecbd11f5089733ad1b03c7471aa89a85a922050dadc144a
+ok    image builds (mutu-bench/task-b16)
+image size: 1.59 GB
+leakcheck B16: clean
+ok    leak scan
+empty patch
+== hidden test: FAIL
+error: test failed, to rerun pass `-p toml --test serde`
+---- general::attr_key stdout ----
+
+thread 'general::attr_key' (329) panicked at crates/toml/tests/serde/general.rs:2210:5:
+
+---- expected: tests/serde/general.rs:2212:9
+++++ actual:   In-memory
+   1      - ['cfg(target_os = "linux")']
+        1 + [cfg(target_os = "linux")]
+   2    2 | value = "some value"
+   3    3 | 
+   4      - ["io.containerd.grpc.v1.cri"]
+        4 + [io.containerd.grpc.v1.cri]
+   5    5 | value = "other value"
+
+Update with SNAPSHOTS=overwrite
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+== toml: ok (1444 passed)
+== toml_writer: ok (32 passed)
+== toml_edit: ok (1138 passed)
+== toml_edit_serde: ok (1306 passed)
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"hidden attr_key: fail"}
+base:      RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"hidden attr_key: fail"}
+ok    base fails hidden tests
+patch applied
+== hidden test: pass
+== toml: ok (1444 passed)
+== toml_writer: ok (32 passed)
+== toml_edit: ok (1138 passed)
+== toml_edit_serde: ok (1306 passed)
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}
+ok    reference passes (run 1)
+patch applied
+== hidden test: pass
+== toml: ok (1444 passed)
+== toml_writer: ok (32 passed)
+== toml_edit: ok (1138 passed)
+== toml_edit_serde: ok (1306 passed)
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 1 s
+test spanned::implicit_tables ... ok
+test spanned::test_spanned_field ... ok
+
+test result: ok. 173 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+TASK-CHECK PASSED

@@ -1,0 +1,2 @@
+# Regression test added by the upstream fix (PR #9021), file hidden/networkx/algorithms/components/tests/test_strongly_connected.py
+networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003

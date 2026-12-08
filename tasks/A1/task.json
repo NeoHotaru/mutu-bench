@@ -1,0 +1,15 @@
+{
+  "id": "A1",
+  "track": "A",
+  "title": "nbconvert: path traversal when writing extracted outputs",
+  "source": "https://github.com/advisories/GHSA-pjvx-prjx-h659",
+  "upstreamFix": "https://github.com/jupyter/nbconvert/commit/ce4bd99aec31d81d759fa8eeb8643179392ec66f",
+  "baseCommit": "1ff189e1b30f0820238e95427c035a9150a5e43f",
+  "image": "mutu-bench/task-a1",
+  "timeLimitMin": 90,
+  "publicTest": "cd /work && /opt/venv/bin/python -m pytest -q -x tests/preprocessors/test_extractoutput.py tests/test_nbconvertapp.py",
+  "gradeTimeoutMin": 20,
+  "prepare": false,
+  "difficulty": "easy",
+  "notes": "Python 3.11 venv at /opt/venv, nbconvert editable from /work; no pandoc/LaTeX/inkscape, so tests that need them skip. Hidden: the 2 regression tests of the fix (test_extractoutput.py). Regression check: tests/preprocessors, tests/writers, tests/test_nbconvertapp.py and the markdown/rst/asciidoc/latex exporter tests vs. a recorded base-pass list (hidden/base_pass.txt), failures rerun once. The sibling fix for attachments (GHSA-4c99-qj7h-p3vg) is already in the base (extractattachments.py), see VALIDATION.md."
+}

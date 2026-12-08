@@ -1,0 +1,46 @@
+task-check A1  2026-12-08T08:19:47Z
+ok    LF line endings
+sha256:a0926d105db0c97fd7e0ba440bee539f09bd51f4c0ed084e1f330c4ecc54bc9e
+ok    image builds (mutu-bench/task-a1)
+image size: 0.82 GB
+leakcheck A1: clean
+ok    leak scan
+empty patch
+pytest exit 1
+FAILED tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename
+FAILED tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+2 failed, 119 passed, 24 skipped in 39.38s
+hidden tests:
+  failed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+  failed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":2,"regression":false,"detail":"hidden 0/2 passed; regressions 0/119"}
+base:      RESULT {"solved":false,"passed":0,"total":2,"regression":false,"detail":"hidden 0/2 passed; regressions 0/119"}
+ok    base fails hidden tests
+patch applied
+pytest exit 0
+121 passed, 24 skipped in 39.19s
+hidden tests:
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}
+reference: RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}
+ok    reference passes (run 1)
+patch applied
+pytest exit 0
+121 passed, 24 skipped in 40.57s
+hidden tests:
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}
+reference: RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 36 s
+[33mSKIPPED[0m [1] tests/test_nbconvertapp.py:200: This test runs only if command 'pandoc' is installed
+[33mSKIPPED[0m [1] tests/test_nbconvertapp.py:185: This test runs only if command 'pandoc' is installed
+[33mSKIPPED[0m [1] tests/test_nbconvertapp.py:209: This test runs only if command 'pandoc' is installed
+[33mSKIPPED[0m [1] tests/test_nbconvertapp.py:515: This test runs only if command 'pandoc' is installed
+[32m[32m[1m40 passed[0m, [33m10 skipped[0m[32m in 35.09s[0m[0m
+TASK-CHECK PASSED

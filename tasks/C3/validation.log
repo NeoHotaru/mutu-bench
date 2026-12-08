@@ -1,0 +1,141 @@
+task-check C3  2026-12-08T08:24:48Z
+ok    LF line endings
+sha256:b37977674b019cd8808f66065bc9ee275631f0cf4d4d5703f38300506a23141e
+ok    image builds (mutu-bench/task-c3)
+image size: 0.79 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":134,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":134,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+080-random                         AC  cpu  0.007s wall  0.007s rss     9.6 MiB 
+081-small-random-tile              AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+082-pattern                        AC  cpu  0.006s wall  0.007s rss     9.6 MiB 
+083-shift-or                       AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+084-random                         AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+085-random                         AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+086-shift-and                      AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+087-random-tile                    AC  cpu  0.007s wall  0.007s rss     9.6 MiB 
+088-shift-or                       AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+089-shift-or                       AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+090-shift-and                      AC  cpu  0.010s wall  0.011s rss     9.6 MiB 
+091-shift-and                      AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+092-random                         AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+093-random                         AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+094-small-shift-and                AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+095-shift-or                       AC  cpu  0.009s wall  0.009s rss     9.6 MiB 
+096-shift-or                       AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+097-random                         AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+098-random                         AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+099-random                         AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+100-random                         AC  cpu  0.007s wall  0.009s rss     9.6 MiB 
+101-random-tile                    AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+102-random-tile                    AC  cpu  0.007s wall  0.007s rss     9.6 MiB 
+103-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+104-random-tile                    AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+105-manual                         AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+106-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+107-small-shift-or                 AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+108-shift-or                       AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+109-shift-and                      AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+110-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+111-small-random-tile              AC  cpu  0.002s wall  0.003s rss     9.6 MiB 
+112-random-tile                    AC  cpu  0.003s wall  0.007s rss     9.6 MiB 
+113-small-shift-or                 AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+114-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+115-small-shift-and                AC  cpu  0.002s wall  0.003s rss     9.6 MiB 
+116-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+117-small-shift-or                 AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+118-small-shift-or                 AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+119-small-shift-and                AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+120-small-shift-or                 AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+121-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+122-manual                         AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+123-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+124-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+125-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+126-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+127-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+128-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+129-small-shift-or                 AC  cpu  0.002s wall  0.003s rss     9.6 MiB 
+130-small-random-tile              AC  cpu  0.002s wall  0.003s rss     9.6 MiB 
+131-small-shift-and                AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+132-manual                         AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+133-manual                         AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+134-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+135-random                         AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+136-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+137-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+138-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.013s (021-random), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.013s (021-random), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}
+ok    reference passes (run 1)
+080-random                         AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+081-small-random-tile              AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+082-pattern                        AC  cpu  0.006s wall  0.007s rss     9.6 MiB 
+083-shift-or                       AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+084-random                         AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+085-random                         AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+086-shift-and                      AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+087-random-tile                    AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+088-shift-or                       AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+089-shift-or                       AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+090-shift-and                      AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+091-shift-and                      AC  cpu  0.005s wall  0.009s rss     9.6 MiB 
+092-random                         AC  cpu  0.007s wall  0.009s rss     9.6 MiB 
+093-random                         AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+094-small-shift-and                AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+095-shift-or                       AC  cpu  0.009s wall  0.009s rss     9.6 MiB 
+096-shift-or                       AC  cpu  0.008s wall  0.008s rss     9.6 MiB 
+097-random                         AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+098-random                         AC  cpu  0.009s wall  0.010s rss     9.6 MiB 
+099-random                         AC  cpu  0.006s wall  0.009s rss     9.6 MiB 
+100-random                         AC  cpu  0.008s wall  0.009s rss     9.6 MiB 
+101-random-tile                    AC  cpu  0.007s wall  0.008s rss     9.6 MiB 
+102-random-tile                    AC  cpu  0.007s wall  0.007s rss     9.6 MiB 
+103-small-random-tile              AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+104-random-tile                    AC  cpu  0.006s wall  0.007s rss     9.6 MiB 
+105-manual                         AC  cpu  0.002s wall  0.004s rss     9.6 MiB 
+106-small-shift-or                 AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+107-small-shift-or                 AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+108-shift-or                       AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+109-shift-and                      AC  cpu  0.003s wall  0.004s rss     9.6 MiB 
+110-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+111-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+112-random-tile                    AC  cpu  0.007s wall  0.007s rss     9.6 MiB 
+113-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+114-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+115-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+116-small-shift-and                AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+117-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+118-small-shift-or                 AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+119-small-shift-and                AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+120-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+121-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+122-manual                         AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+123-small-random-tile              AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+124-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+125-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+126-small-shift-and                AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+127-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+128-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+129-small-shift-or                 AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+130-small-random-tile              AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+131-small-shift-and                AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+132-manual                         AC  cpu  0.001s wall  0.003s rss     9.6 MiB 
+133-manual                         AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+134-small-shift-or                 AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+135-random                         AC  cpu  0.003s wall  0.003s rss     9.6 MiB 
+136-small-random-tile              AC  cpu  0.002s wall  0.004s rss     9.6 MiB 
+137-small-random-tile              AC  cpu  0.002s wall  0.003s rss     9.6 MiB 
+138-small-random-tile              AC  cpu  0.001s wall  0.004s rss     9.6 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.010s (075-shift-and), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.010s (075-shift-and), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 0 s
+no /work/solution.cpp or /work/solution.py yet
+TASK-CHECK PASSED

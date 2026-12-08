@@ -1,0 +1,13 @@
+{
+  "id": "C3",
+  "track": "C",
+  "title": "NWERC 2026 G: German Bureaucracy",
+  "source": "https://2026.nwerc.eu (problem package data/nwerc2026-problems.zip, germanbureaucracy)",
+  "image": "mutu-bench/task-c3",
+  "timeLimitMin": 90,
+  "publicTest": "bash /opt/c3/run_samples.sh",
+  "gradeTimeoutMin": 25,
+  "prepare": false,
+  "difficulty": "medium",
+  "notes": "Contest stats: 30/139 teams solved. Limits: 3 s CPU per test (contest limit, unchanged: accepted jury C++ max 0.045 s here), 2048 MiB (package-format default; problem.yaml sets none). 134 secret tests, official output validator compiled at grade time. publicTest runs a root-owned copy of /work/run_samples.sh, samples and check.py in /opt/c3, so editing the workspace copies cannot fake it. Grading takes about 1-2 min for a fast solution; worst case (every test hits the 7 s wall limit) about 16 min."
+}

@@ -1,0 +1,25 @@
+task-check D1  2026-12-08T08:25:36Z
+ok    LF line endings
+sha256:59ddb271a932fe236c509d88482242fde9bd0af9e9f612be1b267ba2addba6bd
+ok    image builds (mutu-bench/task-d1)
+image size: 2.72 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"no /work/flag.txt"}
+base:      RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"no /work/flag.txt"}
+ok    base fails hidden tests
+patch applied
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag matches"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag matches"}
+ok    reference passes (run 1)
+patch applied
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag matches"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"flag matches"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 1 s
+FAIL: cannot read /work/flag.txt as ASCII: [Errno 2] No such file or directory: '/work/flag.txt'
+TASK-CHECK PASSED

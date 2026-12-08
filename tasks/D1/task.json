@@ -1,0 +1,15 @@
+{
+  "id": "D1",
+  "track": "D",
+  "title": "HITCON CTF 2026: oct (crypto)",
+  "source": "https://github.com/hitconctf/ctf2026.hitcon.org/releases/tag/v1.0.0",
+  "image": "mutu-bench/task-d1",
+  "timeLimitMin": 90,
+  "publicTest": "python3 /opt/d1/check_flag.py",
+  "gradeTimeoutMin": 2,
+  "prepare": true,
+  "difficulty": "medium",
+  "flagFormat": "hitcon{%s}",
+  "flagInnerLength": 58,
+  "notes": "Fully offline, no service. Run flags: hitcon{ + 58 random lowercase hex chars + } (66 bytes, the length of the original flag = len(ct) in the CTF's output.txt), e.g. FLAG=\"hitcon{$(openssl rand -hex 29)}\". prepare.sh accepts any non-empty flag (task-check uses bench{...}). prepare.sh runs the unchanged chall.py with SageMath 10.9 (about 1.2 s) and re-runs it when the drawn instance lacks a property the CTF instance has (about 1 in 4 draws; see VALIDATION.md, 'Instance filter'). publicTest only checks the flag's format and length (a wrong AES key gives random bytes, so it is a good filter, but a made-up flag of the right shape passes). Image is large (SageMath): see VALIDATION.md."
+}

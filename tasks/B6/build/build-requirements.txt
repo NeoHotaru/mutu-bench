@@ -1,0 +1,4 @@
+# Build backend for the editable install (--no-build-isolation), resolved --exclude-newer 2026-11-17.
+packaging==26.3
+setuptools==84.2.1
+wheel==0.48.0

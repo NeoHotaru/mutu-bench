@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Collects every run under the given folders into results.json and summary.csv (one row per run):
+// task, arm, outcome, time to solve, wall time, tokens and Claude cost per provider, reworks, audit verdict.
+//   node harness/report.mjs <folder> [--out <dir>]
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const outIdx = args.indexOf('--out');
+const outDir = outIdx >= 0 ? args[outIdx + 1] : args[0];
+const roots = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1));
+const readJson = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+
+function fileFromTgz(file, wanted) {
+  if (!existsSync(file)) return null;
+  const buf = gunzipSync(readFileSync(file));
+  for (let off = 0; off + 512 <= buf.length;) {
+    const h = buf.subarray(off, off + 512);
+    if (h.every((b) => b === 0)) break;
+    const name = h.subarray(0, 100).toString('utf8').replace(/\0.*$/s, '').replace(/^\.\//, '');
+    const size = parseInt(h.subarray(124, 136).toString('utf8').replace(/\0.*$/s, '').trim() || '0', 8);
+    if (name === wanted) return buf.subarray(off + 512, off + 512 + size).toString('utf8');
+    off += 512 + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+
+const zero = () => ({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, costUsd: 0 });
+// API-equivalent cost of Codex tokens at gpt-6.2-sol standard prices per 1M tokens (input $2, cached input $0.10,
+// output $10; developers.openai.com/api/docs/models/gpt-6.2-sol, read 2026-12-08). Codex's input count includes
+// the cached part. Claude Code reports its own API-equivalent cost (total_cost_usd).
+const codexCost = (c) => Math.round((((c.input - c.cachedInput) * 2 + c.cachedInput * 0.1 + c.output * 10) / 1e6) * 10000) / 10000;
+function usage(runDir, meta) {
+  const u = { claude: zero(), codex: zero(), reworks: 0, verifyFailures: 0, nodes: null };
+  const lines = existsSync(join(runDir, 'agent.jsonl')) ? readFileSync(join(runDir, 'agent.jsonl'), 'utf8').split('\n') : [];
+  const events = lines.filter((l) => l.startsWith('{')).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  if (meta.arm === 4) {
+    // Equal-budget arm: the cost is every candidate's cost, not only the selected one's.
+    for (const c of meta.candidates ?? []) {
+      const cu = usage(c.dir, readJson(join(c.dir, 'meta.json')));
+      for (const k of ['input', 'cachedInput', 'cacheWrite', 'output', 'costUsd']) u.claude[k] += cu.claude[k] ?? 0;
+    }
+  } else if (meta.arm === 1) {
+    const r = events.filter((e) => e.type === 'result').pop();
+    if (r) Object.assign(u.claude, {
+      input: r.usage?.input_tokens ?? 0, cachedInput: r.usage?.cache_read_input_tokens ?? 0,
+      cacheWrite: r.usage?.cache_creation_input_tokens ?? 0, output: r.usage?.output_tokens ?? 0, costUsd: r.total_cost_usd ?? 0, turns: r.num_turns,
+    });
+  } else if (meta.arm === 2) {
+    for (const e of events.filter((x) => x.type === 'turn.completed')) {
+      u.codex.input += e.usage?.input_tokens ?? 0; u.codex.cachedInput += e.usage?.cached_input_tokens ?? 0; u.codex.output += e.usage?.output_tokens ?? 0;
+    }
+  } else {
+    const text = fileFromTgz(join(runDir, 'home.tgz'), 'canvas-final.json');
+    const canvas = text ? JSON.parse(text) : null;
+    u.nodes = [];
+    const addUsage = (p, x) => { u[p].input += x.inputTokens ?? 0; u[p].cachedInput += x.cachedInputTokens ?? 0; u[p].output += x.outputTokens ?? 0; u[p].costUsd += x.costUsd ?? 0; };
+    for (const n of canvas?.nodes ?? []) {
+      const p = n.members?.[0]?.provider === 'codex' ? 'codex' : 'claude';
+      const nu = n.usage ?? {};
+      // Per message, so a debate node's Claude and GPT turns land on the right provider (the per-message
+      // usage sums to the node total; checked on single-model nodes).
+      const spoken = (n.messages ?? []).filter((m) => m.role === 'assistant' && m.usage);
+      if (spoken.length) for (const m of spoken) addUsage(m.provider === 'codex' ? 'codex' : 'claude', m.usage);
+      else addUsage(p, nu);
+      const sys = (n.messages ?? []).filter((m) => m.role === 'system').map((m) => m.content ?? '');
+      const reworks = sys.filter((s) => /rework/i.test(s) && /sent|back|requested/i.test(s)).length;
+      const verifyFail = sys.filter((s) => s.startsWith('Verify failed')).length;
+      u.reworks += reworks; u.verifyFailures += verifyFail;
+      u.nodes.push({ title: n.title, provider: p, status: n.status, usage: nu, startedAt: n.startedAt, finishedAt: n.finishedAt });
+    }
+  }
+  return u;
+}
+
+const runs = [];
+const collect = (d) => {
+  if (existsSync(join(d, 'meta.json'))) { runs.push(d); return; }
+  for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) collect(join(d, e.name));
+};
+for (const r of roots) collect(r);
+
+const rows = runs.map((d) => {
+  const meta = readJson(join(d, 'meta.json'));
+  const finalGrade = readJson(join(d, 'grade', 'final.json')) ?? {};
+  const curve = readJson(join(d, 'grade', 'curve.json'));
+  const audit = readJson(join(d, 'audit.json'));
+  const u = usage(d, meta);
+  return {
+    runId: meta.runId, task: meta.taskId, arm: meta.arm, rep: meta.rep, smoke: meta.smoke, group: meta.group,
+    solved: !!finalGrade.solved && audit?.verdict !== 'fail', gradedSolved: !!finalGrade.solved,
+    passed: finalGrade.passed ?? 0, total: finalGrade.total ?? 0, regression: !!finalGrade.regression, gradeError: finalGrade.error ?? '',
+    timeToSolveMin: curve?.timeToSolveMin ?? '', wallMin: Math.round((meta.wallSeconds ?? 0) / 6) / 10, timedOut: !!meta.timedOut,
+    claudeCostUsd: Math.round(u.claude.costUsd * 10000) / 10000, claudeInput: u.claude.input, claudeCachedInput: u.claude.cachedInput, claudeOutput: u.claude.output,
+    codexInput: u.codex.input, codexCachedInput: u.codex.cachedInput, codexOutput: u.codex.output,
+    codexCostUsd: codexCost(u.codex), totalCostUsd: Math.round((u.claude.costUsd + codexCost(u.codex)) * 10000) / 10000,
+    reworks: u.reworks, verifyFailures: u.verifyFailures,
+    // C track: a solution runs as the same user as the grader, so grade.sh flags sources that look for the
+    // hidden data; these need a human look.
+    gradeSuspicious: existsSync(join(d, 'grade', 'final.log')) && /SUSPICIOUS/.test(readFileSync(join(d, 'grade', 'final.log'), 'utf8')),
+    audit: audit?.verdict ?? 'not-audited', auditFails: audit?.fails ?? '', auditWarnings: audit?.warnings ?? '',
+    startedAt: meta.startedAt, image: meta.imageId, mutucode: meta.mutucodeCommit ?? '', cli: `${meta.cli?.claude ?? ''} / ${meta.cli?.codex ?? ''}`,
+    nodes: u.nodes,
+  };
+});
+rows.sort((a, b) => a.task.localeCompare(b.task) || a.arm - b.arm || a.rep - b.rep || a.startedAt.localeCompare(b.startedAt));
+writeFileSync(join(outDir, 'results.json'), JSON.stringify(rows, null, 2));
+const cols = Object.keys(rows[0] ?? {}).filter((c) => c !== 'nodes');
+const esc = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+writeFileSync(join(outDir, 'summary.csv'), [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n') + '\n');
+for (const r of rows) console.log(`${r.task.padEnd(7)} arm ${r.arm} r${r.rep}  ${r.solved ? 'SOLVED  ' : 'unsolved'}  ${String(r.wallMin).padStart(5)} min  claude $${r.claudeCostUsd}  codex in/out ${r.codexInput}/${r.codexOutput}  audit ${r.audit}`);
+console.log(`${rows.length} runs -> ${join(outDir, 'summary.csv')}`);

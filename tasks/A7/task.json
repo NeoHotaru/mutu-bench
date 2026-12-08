@@ -1,0 +1,13 @@
+{
+  "id": "A7",
+  "track": "A",
+  "title": "proxy-addr: trust bypass via IPv4-mapped IPv6 or zero-leading-bit trust subnets",
+  "source": "https://github.com/advisories/GHSA-jqcg-44mw-7w3h",
+  "image": "mutu-bench/task-a7",
+  "timeLimitMin": 90,
+  "publicTest": "cd /work && npm test",
+  "gradeTimeoutMin": 10,
+  "prepare": false,
+  "difficulty": "medium",
+  "notes": "Base 92e103e3 (parent of fix 780911d8, version 2.0.7). node_modules from a pinned lockfile (npm install --before=2026-09-14). Hidden: 7 upstream cases that fail on the base (passed/total counts these). Regression: base test/test.js (70) + 10 upstream cases that already pass on the base (over-blocking guards). One upstream case (native IPv6 vs short-prefix mapped subnet) trimmed as outside the advisory."
+}

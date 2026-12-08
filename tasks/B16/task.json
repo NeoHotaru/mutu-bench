@@ -1,0 +1,13 @@
+{
+  "id": "B16",
+  "track": "B",
+  "title": "toml: struct fields renamed to keys with special characters are written as unquoted table headers",
+  "source": "https://github.com/toml-rs/toml/issues/1242",
+  "image": "mutu-bench/task-b16",
+  "timeLimitMin": 90,
+  "publicTest": "cd /work && cargo test -p toml --test serde",
+  "gradeTimeoutMin": 20,
+  "prepare": false,
+  "difficulty": "medium",
+  "notes": "Base 6c6a5cdc (base of fix PR #1245, merged as e3a64aa2). Rust 1.99.0, CARGO_HOME=/opt/cargo, offline, tests of toml/toml_writer/toml_edit pre-built. Hidden: toml tests/serde/general.rs::attr_key (snapbox inline snapshot, graded with SNAPSHOTS=verify). Regression: all tests of toml, toml_writer, toml_edit (default and serde)."
+}

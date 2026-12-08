@@ -1,0 +1,45 @@
+task-check A7  2026-12-08T08:22:37Z
+ok    LF line endings
+sha256:baa5f321999487e43a1d66cb48e8a8dd96e83d68e951614dd6001b870741a763
+ok    image builds (mutu-bench/task-a7)
+image size: 0.80 GB
+leakcheck A7: clean
+ok    leak scan
+empty patch
+== hidden: 0/7 passed
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should not trust arbitrary IPv4 for a short-prefix mapped subnet :: Expected values to be strictly equal: true !== false 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should reject a mapped subnet whose prefix is below 96 :: Expected values to be strictly equal: true !== false 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should not trust IPv4 for an IPv6 subnet with zero leading bits :: Expected values to be strictly equal: true !== false 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should neutralize a short-prefix mapped subnet in a multi-subnet list :: Expected values to be strictly equal: true !== false 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should not believe X-Forwarded-For from an untrusted socket peer :: Expected values to be strictly equal: + actual - expected + '9.9.9.9' - '127.0.0.1' 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should not trust an IPv4-mapped candidate for a short-prefix mapped subnet :: Expected values to be strictly equal: true !== false 
+  FAIL proxyaddr.compile(trust) IPv4-mapped IPv6 subnets should not believe X-Forwarded-For from an untrusted IPv4-mapped socket peer :: Expected values to be strictly equal: + actual - expected + '9.9.9.9' - '::ffff:8.8.8.8' 
+== guards: 10/10 passed
+== existing test/test.js: 70/70 passed
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"hidden 0/7, guards 10/10, existing 70/70"}
+base:      RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"hidden 0/7, guards 10/10, existing 70/70"}
+ok    base fails hidden tests
+patch applied
+== hidden: 7/7 passed
+== guards: 10/10 passed
+== existing test/test.js: 70/70 passed
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}
+reference: RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}
+ok    reference passes (run 1)
+patch applied
+== hidden: 7/7 passed
+== guards: 10/10 passed
+== existing test/test.js: 70/70 passed
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}
+reference: RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 1 s
+        ✓ should not alter input array
+
+
+  70 passing (24ms)
+
+TASK-CHECK PASSED

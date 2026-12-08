@@ -1,0 +1,39 @@
+task-check B6  2026-12-08T08:22:53Z
+ok    LF line endings
+sha256:e1c0d48634a6eaa2316300f6a8c5bca3a3ef31f397aa1ea4abcbd0b0a51ce314
+ok    image builds (mutu-bench/task-b6)
+image size: 0.96 GB
+leakcheck B6: clean
+ok    leak scan
+empty patch
+pytest exit 1
+FAILED networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003
+1 failed, 1687 passed, 2 skipped in 6.88s
+hidden tests:
+  failed   networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"hidden 0/1 passed; regressions 0/1687"}
+base:      RESULT {"solved":false,"passed":0,"total":1,"regression":false,"detail":"hidden 0/1 passed; regressions 0/1687"}
+ok    base fails hidden tests
+patch applied
+pytest exit 0
+1688 passed, 2 skipped in 6.85s
+hidden tests:
+  passed   networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}
+ok    reference passes (run 1)
+patch applied
+pytest exit 0
+1688 passed, 2 skipped in 6.85s
+hidden tests:
+  passed   networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}
+reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 2 s
+.......................................................................  [100%]
+71 passed in 0.15s
+TASK-CHECK PASSED

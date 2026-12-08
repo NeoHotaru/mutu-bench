@@ -1,0 +1,1 @@
+{"id":"_smoke","track":"A","title":"smoke","image":"mutu-bench/task-smoke","timeLimitMin":5,"publicTest":"cd /work && python3 -c \"import calc\"","gradeTimeoutMin":2,"prepare":false}

@@ -1,0 +1,4 @@
+# Official NWERC 2026 problem package (280 MB): https://2026.nwerc.eu/nwerc2026-problems.zip
+data/*.zip
+*.pyc
+__pycache__/

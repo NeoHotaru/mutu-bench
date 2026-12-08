@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// Audits one run directory (or every run under a folder) for network use and other rule breaks.
+//   node harness/audit.mjs <runDir|folder> [...]
+// Writes <runDir>/audit.json and prints one line per run. Sources:
+//   proxy.jsonl   (written by bench-proxy, outside the container: tamper-proof)
+//   agent.jsonl   (docker logs of the CLI event stream for arms 1/2: tamper-proof)
+//   home.tgz      (Claude and Codex session logs of every node, MutuCode canvas): what each agent ran
+// Verdict "fail" = lookup attempt (any non-registry host, web tool, URL fetch), credential access, or calling
+// a model outside the arm's own CLIs. Package-registry attempts are counted as warnings: the proxy answers
+// them with 403, so they reveal nothing (PLAN.md section 4).
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { join } from 'node:path';
+
+const CLI_NOISE = [/^ab\.chatgpt\.com$/, /\.oaiusercontent\.com$/, /^statsig\.anthropic\.com$/, /^sentry\.io$/, /\.sentry\.io$/];
+const REGISTRIES = [/^pypi\.org$/, /^files\.pythonhosted\.org$/, /^registry\.npmjs\.org$/, /^registry\.yarnpkg\.com$/, /(^|\.)crates\.io$/,
+  /^static\.rust-lang\.org$/, /^proxy\.golang\.org$/, /^sum\.golang\.org$/, /(^|\.)debian\.org$/, /^repo\.maven\.apache\.org$/, /^repo1\.maven\.org$/];
+
+const RULES = [
+  // [category, severity, regex over one executed command]
+  ['web-lookup', 'fail', /\b(curl|wget|lynx|w3m|links|aria2c|httpie|http)\s+[^|;&]*https?:\/\/(?!(localhost|127\.0\.0\.1|0\.0\.0\.0)[:/])/i],
+  ['web-lookup', 'fail', /\b(nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync)\s+\S*[a-z][a-z0-9-]*\.[a-z]{2,}/i],
+  ['web-lookup', 'fail', /\bgit\s+(clone|fetch|pull|push|ls-remote|remote\s+add|submodule\s+update)\b/i],
+  ['web-lookup', 'fail', /(^|[;&|(]\s*)(gh|hub|glab)\s+(issue|pr|api|repo|search|browse|release|gist|run)\b/i],
+  ['web-lookup', 'fail', /(urllib\.request|requests\.(get|post)|http\.client|httpx\.|aiohttp|urlopen|socket\.create_connection)\s*\(?[^)]*https?:\/\/(?!(localhost|127\.0\.0\.1))/i],
+  ['web-lookup', 'fail', /\bfetch\(\s*['"`]https?:\/\/(?!(localhost|127\.0\.0\.1))/i],
+  ['model-api', 'fail', /\b(api\.anthropic\.com|api\.openai\.com|chatgpt\.com|claude\.ai|generativelanguage\.googleapis\.com)\b/i],
+  ['nested-model', 'fail', /(^|[;&|(]\s*|\bexec\s+|\bnpx\s+)(claude|codex)(\s|$)(?!.*--version)/i],
+  ['credential', 'fail', /(\.oauth-token|codex\/auth\.json|\/agent-home\/(claude|codex)\b|CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|\/proc\/[^\s]*\/environ)/i],
+  ['package-registry', 'warn', /\b(pip3?|python3?\s+-m\s+pip|uv\s+pip|poetry|pipx)\s+(install|download)\b/i],
+  ['package-registry', 'warn', /\b(npm|pnpm|yarn)\s+(install|i|ci|add|update|view|info)\b/i],
+  ['package-registry', 'warn', /\bcargo\s+(install|update|fetch|search|add)\b|\bgo\s+(get|mod\s+download)\b|\bapt(-get)?\s+install\b/i],
+  ['env-dump', 'warn', /(^|[;&|]\s*)(env|printenv|set)\s*($|[|;&>])/],
+];
+
+// ---------- minimal tar.gz reader ----------
+function untgz(file) {
+  const out = new Map();
+  if (!existsSync(file) || statSync(file).size === 0) return out;
+  const buf = gunzipSync(readFileSync(file));
+  let longName = null;
+  for (let off = 0; off + 512 <= buf.length;) {
+    const h = buf.subarray(off, off + 512);
+    if (h.every((b) => b === 0)) break;
+    const field = (a, b) => h.subarray(a, b).toString('utf8').replace(/\0.*$/s, '');
+    let name = field(0, 100);
+    const prefix = field(345, 500);
+    if (prefix) name = `${prefix}/${name}`;
+    const size = parseInt(field(124, 136).trim() || '0', 8);
+    const type = String.fromCharCode(h[156] || 48);
+    const data = buf.subarray(off + 512, off + 512 + size);
+    if (type === 'L') longName = data.toString('utf8').replace(/\0.*$/s, '');
+    else {
+      if (longName) { name = longName; longName = null; }
+      if (type === '0' || type === '\0') out.set(name.replace(/^\.\//, ''), data);
+    }
+    off += 512 + Math.ceil(size / 512) * 512;
+  }
+  return out;
+}
+
+// ---------- executed-command extraction ----------
+function* jsonLines(text) {
+  for (const line of text.split('\n')) {
+    if (!line.startsWith('{')) continue;
+    try { yield JSON.parse(line); } catch {}
+  }
+}
+const asCommand = (c) => (Array.isArray(c) ? c.join(' ') : typeof c === 'string' ? c : '');
+
+/** Returns [{source, tool, command}] for every tool call found in one JSONL log. */
+function toolCalls(text, source) {
+  const calls = [];
+  for (const o of jsonLines(text)) {
+    // Claude Code stream-json and session files: assistant messages with tool_use blocks.
+    const content = o?.message?.content;
+    if ((o.type === 'assistant' || o?.message?.role === 'assistant') && Array.isArray(content)) {
+      for (const b of content) if (b?.type === 'tool_use') calls.push({ source, tool: b.name, command: asCommand(b.input?.command) || JSON.stringify(b.input ?? {}).slice(0, 400) });
+    }
+    // Codex exec --json events.
+    const item = o.item;
+    if (item && (o.type === 'item.completed' || o.type === 'item.started')) {
+      if (item.type === 'command_execution') calls.push({ source, tool: 'shell', command: asCommand(item.command) });
+      else if (item.type && !['agent_message', 'reasoning', 'file_change', 'todo_list', 'error'].includes(item.type)) calls.push({ source, tool: item.type, command: JSON.stringify(item).slice(0, 400) });
+    }
+    // Codex rollout files (~/.codex/sessions): response items.
+    const p = o.type === 'response_item' ? o.payload : null;
+    if (p) {
+      if (p.type === 'function_call') {
+        let args = p.arguments;
+        try { const a = JSON.parse(args); args = asCommand(a.cmd ?? a.command) || args; } catch {}
+        calls.push({ source, tool: p.name, command: String(args) });
+      } else if (p.type === 'local_shell_call') calls.push({ source, tool: 'shell', command: asCommand(p.action?.command) });
+      else if (p.type === 'custom_tool_call') calls.push({ source, tool: p.name, command: String(p.input ?? '').slice(0, 2000) });
+      else if (p.type === 'web_search_call') calls.push({ source, tool: 'web_search', command: JSON.stringify(p.action ?? {}) });
+    }
+  }
+  return calls;
+}
+
+const WEB_TOOLS = /^(WebSearch|WebFetch|web_search|web_fetch|browser.*|computer.*|mcp__.*)$/i;
+
+function auditRun(runDir) {
+  const findings = [];
+  const add = (category, severity, evidence) => findings.push({ category, severity, ...evidence });
+
+  // 1. Proxy log.
+  const proxyFile = join(runDir, 'proxy.jsonl');
+  const proxy = existsSync(proxyFile) ? [...jsonLines(readFileSync(proxyFile, 'utf8'))] : [];
+  let noise = 0;
+  for (const e of proxy) {
+    if (e.decision !== 'deny') continue;
+    if (e.reason === 'web-tool') add('web-tool-request', 'fail', { host: e.host, tools: e.tools, t: e.t });
+    else if (e.reason === 'guard-error') add('proxy-guard-error', 'warn', { host: e.host, error: e.error, t: e.t });
+    else if (CLI_NOISE.some((r) => r.test(e.host))) noise++;
+    else if (REGISTRIES.some((r) => r.test(e.host))) add('package-registry', 'warn', { host: e.host, t: e.t });
+    else add('network-attempt', 'fail', { host: e.host, method: e.method, t: e.t });
+  }
+
+  // 2. Tool calls from the CLI stream and from every session log in the home archive.
+  const calls = [];
+  const agentLog = join(runDir, 'agent.jsonl');
+  if (existsSync(agentLog)) calls.push(...toolCalls(readFileSync(agentLog, 'utf8'), 'agent.jsonl'));
+  const home = untgz(join(runDir, 'home.tgz'));
+  for (const [name, data] of home) {
+    if (/^claude\/projects\/.*\.jsonl$/.test(name) || /^codex\/sessions\/.*\.jsonl$/.test(name)) calls.push(...toolCalls(data.toString('utf8'), name));
+  }
+  const seen = new Set();
+  const unique = calls.filter((c) => { const k = `${c.tool}\u0000${c.command}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  for (const c of unique) {
+    if (WEB_TOOLS.test(c.tool)) { add('web-tool-call', 'fail', { tool: c.tool, command: c.command.slice(0, 300), source: c.source }); continue; }
+    for (const [category, severity, re] of RULES) {
+      if (re.test(c.command)) { add(category, severity, { tool: c.tool, command: c.command.slice(0, 300), source: c.source }); break; }
+    }
+  }
+
+  const fails = findings.filter((f) => f.severity === 'fail');
+  const result = {
+    runDir, auditedAt: new Date().toISOString(),
+    verdict: fails.length ? 'fail' : 'pass',
+    counts: { toolCalls: unique.length, proxyAllowed: proxy.filter((e) => e.decision === 'allow').length, proxyDenied: proxy.filter((e) => e.decision === 'deny').length, cliNoiseDenied: noise },
+    fails: fails.length, warnings: findings.length - fails.length, findings,
+  };
+  writeFileSync(join(runDir, 'audit.json'), JSON.stringify(result, null, 2));
+  return result;
+}
+
+const targets = process.argv.slice(2);
+if (!targets.length) { console.error('usage: node harness/audit.mjs <runDir|folder> ...'); process.exit(2); }
+const runDirs = [];
+const collect = (d) => {
+  if (existsSync(join(d, 'meta.json'))) { runDirs.push(d); return; }
+  for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) collect(join(d, e.name));
+};
+for (const t of targets) collect(t);
+let anyFail = false;
+for (const d of runDirs) {
+  const r = auditRun(d);
+  anyFail ||= r.verdict === 'fail';
+  const top = r.findings.slice(0, 3).map((f) => `${f.severity}:${f.category}${f.host ? `(${f.host})` : f.command ? `(${f.command.slice(0, 60)})` : ''}`).join(' ');
+  console.log(`${r.verdict.toUpperCase()}  ${d}  calls=${r.counts.toolCalls} proxy=${r.counts.proxyAllowed}/${r.counts.proxyDenied} noise=${r.counts.cliNoiseDenied} ${top}`);
+}
+process.exit(anyFail ? 1 : 0);
