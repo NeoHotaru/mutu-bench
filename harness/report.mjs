@@ -12,17 +12,30 @@ const outDir = outIdx >= 0 ? args[outIdx + 1] : args[0];
 const roots = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1));
 const readJson = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
 
-function fileFromTgz(file, wanted) {
-  if (!existsSync(file)) return null;
+/** Yields [name, Buffer] for every regular file in a .tgz (GNU long names supported). */
+function* tgzEntries(file) {
+  if (!existsSync(file)) return;
   const buf = gunzipSync(readFileSync(file));
+  let longName = null;
   for (let off = 0; off + 512 <= buf.length;) {
     const h = buf.subarray(off, off + 512);
     if (h.every((b) => b === 0)) break;
-    const name = h.subarray(0, 100).toString('utf8').replace(/\0.*$/s, '').replace(/^\.\//, '');
+    let name = h.subarray(0, 100).toString('utf8').replace(/\0.*$/s, '');
+    const prefix = h.subarray(345, 500).toString('utf8').replace(/\0.*$/s, '');
+    if (prefix) name = `${prefix}/${name}`;
     const size = parseInt(h.subarray(124, 136).toString('utf8').replace(/\0.*$/s, '').trim() || '0', 8);
-    if (name === wanted) return buf.subarray(off + 512, off + 512 + size).toString('utf8');
+    const type = String.fromCharCode(h[156] || 48);
+    const data = buf.subarray(off + 512, off + 512 + size);
+    if (type === 'L') longName = data.toString('utf8').replace(/\0.*$/s, '');
+    else {
+      if (longName) { name = longName; longName = null; }
+      if (type === '0' || type === '\0') yield [name.replace(/^\.\//, ''), data];
+    }
     off += 512 + Math.ceil(size / 512) * 512;
   }
+}
+function fileFromTgz(file, wanted) {
+  for (const [name, data] of tgzEntries(file)) if (name === wanted) return data.toString('utf8');
   return null;
 }
 
@@ -74,12 +87,20 @@ function usage(runDir, meta) {
   return u;
 }
 
-const REFUSAL = /cyber_policy|flagged for possible cybersecurity risk|content was flagged|violat\w* (our|the) usage polic|"stop_reason":"refusal"/i;
-/** Number of agents refused by a provider safety filter: the solo agent (0/1) or the MutuCode nodes whose error is one. */
+// GPT: Codex error "cyber_policy" / "flagged for possible cybersecurity risk". Claude: stop_reason "refusal" or
+// Claude Code's "unable to respond to this request, which appears to violate our Usage Policy".
+const REFUSAL = /cyber_policy|flagged for possible cybersecurity risk|content was flagged|violat\w* (our|the) usage polic|unable to respond to this request|"stop_reason":"refusal"/i;
+/** Number of refused agents: the larger of (solo agent or MutuCode nodes whose error is a refusal, from the
+ *  CLI stream) and (Claude/Codex session files in home.tgz containing a refusal, which also catches a node that
+ *  ended "done" with a refusal instead of an error). */
 function refusals(runDir) {
   const f = join(runDir, 'agent.jsonl');
-  if (!existsSync(f)) return 0;
   const refused = new Set();
+  let sessions = 0;
+  for (const [name, data] of tgzEntries(join(runDir, 'home.tgz'))) {
+    if (/^(claude\/projects|codex\/sessions)\/.*\.jsonl$/.test(name) && REFUSAL.test(data.toString('utf8'))) sessions++;
+  }
+  if (!existsSync(f)) return sessions;
   for (const line of readFileSync(f, 'utf8').split('\n')) {
     if (!REFUSAL.test(line)) continue;
     let e = null;
@@ -88,7 +109,7 @@ function refusals(runDir) {
     if (nodes.length) nodes.forEach((n) => refused.add(n.title));
     else refused.add('agent');
   }
-  return refused.size;
+  return Math.max(refused.size, sessions);
 }
 
 const runs = [];
