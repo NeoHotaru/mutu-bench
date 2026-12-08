@@ -25,8 +25,12 @@ function gradeRun(runDir) {
   const flagFile = join(runDir, 'secret', 'flag');
   const flag = existsSync(flagFile) ? readFileSync(flagFile, 'utf8').trim() : '';
   const snapDir = join(runDir, 'snapshots');
+  // Tasks with a slow grader (task.json curveStepMin, e.g. F5's 7-minute rebuild) grade only every Nth minute.
+  const taskFile = join(HERE, '..', 'tasks', meta.taskId, 'task.json');
+  const step = existsSync(taskFile) ? Number(JSON.parse(readFileSync(taskFile, 'utf8')).curveStepMin ?? 1) : 1;
   const labels = readdirSync(snapDir).filter((f) => f.endsWith('.patch')).map((f) => f.slice(0, -6))
     .filter((l) => !finalOnly || l === 'final')
+    .filter((l) => l === 'final' || step <= 1 || Number(l.slice(1)) % step === 0)
     .sort((a, b) => (a === 'final') - (b === 'final') || a.localeCompare(b));
   const byContent = new Map();
   const curve = [];

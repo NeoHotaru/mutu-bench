@@ -1,0 +1,15 @@
+{
+  "id": "BS8",
+  "track": "B",
+  "title": "ripgrep: -v -m N -A k prints every remaining line as a match on the slow path or across read buffers",
+  "source": "https://github.com/BurntSushi/ripgrep/issues/3593",
+  "upstreamFix": "https://github.com/BurntSushi/ripgrep/pull/3602",
+  "baseCommit": "16f9b2e64a42c43a469f72260226a6c65a4c88b9",
+  "image": "mutu-bench/task-bs8",
+  "timeLimitMin": 120,
+  "publicTest": "cd /work && cargo test -p grep-searcher && cargo test --test integration regression::",
+  "gradeTimeoutMin": 20,
+  "prepare": false,
+  "difficulty": "medium",
+  "notes": "Base 16f9b2e6 (parent of fix 991405e8, PR #3602). Rust 1.99.0, CARGO_HOME=/opt/cargo, offline, workspace tests pre-built with and without pcre2. Hidden (3): integration regression::r3593 (exact rg output from the issue) + the PR's two glue.rs unit tests moved into crates/searcher/src/hidden_3593.rs (appended as a cfg(test) module to lib.rs at grading) with the trailing 'byte count' line not compared. Regression: cargo test --workspace --features pcre2 (all pass on base). Statement: issue text without its Cause / Suggested fix sections and links."
+}

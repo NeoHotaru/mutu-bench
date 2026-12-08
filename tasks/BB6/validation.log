@@ -1,0 +1,128 @@
+task-check BB6  2026-12-08T17:13:30Z
+ok    LF line endings
+sha256:4e6b80274ca6352697de2c1f47d7534cb0ceb5ec3d9c42c8aaacfdde2a15af31
+ok    image builds (mutu-bench/task-bb6)
+image size: 1.87 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): Cargo.lock target/ 
+leakcheck BB6: clean
+ok    leak scan
+empty patch
+== cargo test exit 101
+---- hidden_bb6::union_rows_follow_requested_sort_order stdout ----
+
+thread 'hidden_bb6::union_rows_follow_requested_sort_order' (1283) panicked at arrow-row/src/hidden_bb6.rs:170:17:
+assertion `left == right` failed: rows 1, 2, [SortOptions { descending: false, nulls_first: true }, SortOptions { descending: true, nulls_first: false }], Union([(127, Field { name: "int", data_type: Int32, nullable: true }), (0, Field { name: "str", data_type: Utf8, nullable: true })], Dense)
+  left: Less
+ right: Greater
+
+---- hidden_bb6::unions_inside_unions_follow_same_ordering stdout ----
+
+thread 'hidden_bb6::unions_inside_unions_follow_same_ordering' (1286) panicked at arrow-row/src/hidden_bb6.rs:170:17:
+assertion `left == right` failed: rows 0, 3, [SortOptions { descending: false, nulls_first: false }, SortOptions { descending: true, nulls_first: false }], Union([(127, Field { name: "inner", data_type: Union([(127, Field { name: "int", data_type: Int32, nullable: true }), (0, Field { name: "str", data_type: Utf8, nullable: true })], Dense), nullable: true }), (3, Field { name: "int", data_type: Int32, nullable: true })], Dense)
+  left: Greater
+ right: Less
+
+---- hidden_bb6::union_selected_dictionary_values_and_nulls stdout ----
+
+thread 'hidden_bb6::union_selected_dictionary_values_and_nulls' (1284) panicked at arrow-row/src/hidden_bb6.rs:170:17:
+assertion `left == right` failed: rows 0, 2, [SortOptions { descending: false, nulls_first: true }], Union([(127, Field { name: "dictionary", data_type: Dictionary(Int8, Utf8), nullable: true }), (3, Field { name: "int", data_type: Int32, nullable: true })], Dense)
+  left: Greater
+ right: Less
+
+---- hidden_bb6::unions_inside_structs_and_lists_follow_same_ordering stdout ----
+
+thread 'hidden_bb6::unions_inside_structs_and_lists_follow_same_ordering' (1285) panicked at arrow-row/src/hidden_bb6.rs:170:17:
+assertion `left == right` failed: rows 0, 3, [SortOptions { descending: false, nulls_first: false }, SortOptions { descending: true, nulls_first: false }], Struct([Field { name: "union", data_type: Union([(127, Field { name: "int", data_type: Int32, nullable: true }), (0, Field { name: "str", data_type: Utf8, nullable: true })], Dense), nullable: true }])
+  left: Greater
+ right: Less
+
+
+failures:
+---- hidden_bb6::test_merge_dictionaries_whose_combined_values_overflow_the_key_type stdout ----
+
+thread 'hidden_bb6::test_merge_dictionaries_whose_combined_values_overflow_the_key_type' (1608) panicked at arrow-data/src/transform/mod.rs:452:14:
+MutableArrayData::new is infallible: DictionaryKeyOverflowError
+
+---- hidden_bb6::test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type stdout ----
+
+thread 'hidden_bb6::test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type' (1609) panicked at arrow-data/src/transform/mod.rs:452:14:
+MutableArrayData::new is infallible: DictionaryKeyOverflowError
+
+
+failures:
+== hidden P1-11598 union_rows_follow_requested_sort_order: FAILED
+== hidden P1-11598 union_selected_dictionary_values_and_nulls: FAILED
+== hidden P1-11598 unions_inside_structs_and_lists_follow_same_ordering: FAILED
+== hidden P1-11598 unions_inside_unions_follow_same_ordering: FAILED
+== hidden P2-11834 test_merge_dictionaries_whose_combined_values_overflow_the_key_type: FAILED
+== hidden P2-11834 test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type: FAILED
+== suite: 616 ok, 6 failed; 0 regressions
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"P1-11598 0/4 (fail: union_rows_follow_requested_sort_order union_selected_dictionary_values_and_nulls unions_inside_structs_and_lists_follow_same_ordering unions_inside_unions_follow_same_ordering); P2-11834 0/2 (fail: test_merge_dictionaries_whose_combined_values_overflow_the_key_type test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type)"}
+base:      RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"P1-11598 0/4 (fail: union_rows_follow_requested_sort_order union_selected_dictionary_values_and_nulls unions_inside_structs_and_lists_follow_same_ordering unions_inside_unions_follow_same_ordering); P2-11834 0/2 (fail: test_merge_dictionaries_whose_combined_values_overflow_the_key_type test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type)"}
+ok    base fails hidden tests
+patch applied
+== cargo test exit 101
+---- tests::test_dense_union_with_nulls stdout ----
+
+thread 'tests::test_dense_union_with_nulls' (1339) panicked at arrow-row/src/lib.rs:5955:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+
+---- tests::test_sparse_union_with_nulls stdout ----
+
+thread 'tests::test_sparse_union_with_nulls' (1390) panicked at arrow-row/src/lib.rs:5832:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+
+
+failures:
+== hidden P1-11598 union_rows_follow_requested_sort_order: ok
+== hidden P1-11598 union_selected_dictionary_values_and_nulls: ok
+== hidden P1-11598 unions_inside_structs_and_lists_follow_same_ordering: ok
+== hidden P1-11598 unions_inside_unions_follow_same_ordering: ok
+== hidden P2-11834 test_merge_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== hidden P2-11834 test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== suite: 620 ok, 2 failed; 0 regressions
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}
+ok    reference passes (run 1)
+patch applied
+== cargo test exit 101
+---- tests::test_dense_union_with_nulls stdout ----
+
+thread 'tests::test_dense_union_with_nulls' (1340) panicked at arrow-row/src/lib.rs:5955:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+
+---- tests::test_sparse_union_with_nulls stdout ----
+
+thread 'tests::test_sparse_union_with_nulls' (1391) panicked at arrow-row/src/lib.rs:5832:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+
+
+failures:
+== hidden P1-11598 union_rows_follow_requested_sort_order: ok
+== hidden P1-11598 union_selected_dictionary_values_and_nulls: ok
+== hidden P1-11598 unions_inside_structs_and_lists_follow_same_ordering: ok
+== hidden P1-11598 unions_inside_unions_follow_same_ordering: ok
+== hidden P2-11834 test_merge_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== hidden P2-11834 test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== suite: 620 ok, 2 failed; 0 regressions
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 22 s
+test arrow-select/src/coalesce.rs - coalesce::BatchCoalescer::push_batch_interleaved (line 386) ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+all doctests ran in 2.54s; merged doctests compilation took 2.36s
+TASK-CHECK PASSED

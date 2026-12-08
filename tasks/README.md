@@ -38,6 +38,8 @@ tasks/<ID>/
 
 - `timeLimitMin`: 120 for a single issue, advisory, problem or challenge; 180 for bundles (track A/B) and
   feature tasks (track F). Pilot tasks used 90. Screening runs override it with `--limit-min 30`.
+- `curveStepMin` (optional): grade only every Nth minute of the snapshot curve, for tasks whose grader is slow
+  (F5 rebuilds for about 7 minutes per grade). The time-to-solve resolution becomes N minutes.
 - `publicTest`: a command any arm may run and that arm 4 uses to pick one of its N candidates. It must
   only use what is in the image (the repo's own tests, the problem's sample tests). Never hidden tests.
 - `prepare`: true when `hidden/prepare.sh` exists.

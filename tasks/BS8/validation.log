@@ -1,0 +1,84 @@
+task-check BS8  2026-12-08T17:10:09Z
+ok    LF line endings
+sha256:3a5415a9654040e1ab1aefe22c419c3c4ff1c3e5b9041cea7f3f842e77b0c281
+ok    image builds (mutu-bench/task-bs8)
+image size: 1.46 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck BS8: clean
+ok    leak scan
+empty patch
+== hidden tests: 0/3 pass (failing: r3593 regression_3593_invert_max_count_after_context regression_3593_invert_max_count_after_context_chunks)
+error: test failed, to rerun pass `--test integration`
+---- regression::r3593 stdout ----
+
+thread 'regression::r3593' (640) panicked at tests/regression.rs:1750:5:
+
+printed outputs differ!
+
+expected:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1:a
+2:b
+3-foo
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+got:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1:a
+2:b
+3:foo
+4:c
+5:foo
+6:d
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+error: test failed, to rerun pass `-p grep-searcher --lib`
+---- hidden_3593::regression_3593_invert_max_count_after_context_chunks stdout ----
+
+thread 'hidden_3593::regression_3593_invert_max_count_after_context_chunks' (969) panicked at crates/searcher/src/hidden_3593.rs:100:5:
+assertion `left == right` failed
+  left: "1:0:a\n2:2:NEEDLE\n3:9:b\n4:11:c\n5:13:d\n"
+ right: "1:0:a\n2-2-NEEDLE\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- hidden_3593::regression_3593_invert_max_count_after_context stdout ----
+
+thread 'hidden_3593::regression_3593_invert_max_count_after_context' (968) panicked at crates/searcher/src/hidden_3593.rs:40:5:
+assertion `left == right` failed
+  left: "1:0:a\n2:2:b\n3:4:foo\n4:8:c\n5:10:foo\n6:14:d\n"
+ right: "1:0:a\n2:2:b\n3-4-foo\n"
+
+
+failures:
+== workspace suite: ok (1245 passed)
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":3,"regression":false,"detail":"hidden 0/3 (fail: r3593 regression_3593_invert_max_count_after_context regression_3593_invert_max_count_after_context_chunks)"}
+base:      RESULT {"solved":false,"passed":0,"total":3,"regression":false,"detail":"hidden 0/3 (fail: r3593 regression_3593_invert_max_count_after_context regression_3593_invert_max_count_after_context_chunks)"}
+ok    base fails hidden tests
+patch applied
+== hidden tests: 3/3 pass
+== workspace suite: ok (1245 passed)
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}
+reference: RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}
+ok    reference passes (run 1)
+patch applied
+== hidden tests: 3/3 pass
+== workspace suite: ok (1245 passed)
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}
+reference: RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 25 s
+test regression::r93 ... ok
+test regression::r829_2731 ... ok
+
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 1.92s
+
+TASK-CHECK PASSED

@@ -35,6 +35,10 @@ and for a skip the exact reason with evidence (commands, outputs).
   fixed date), no remotes, no tags, no history, owned by user `agent`. Nothing in the image may reveal the
   fix: no later versions of the package in caches or site-packages, no changelog lines about it, no fixed
   copies of the files anywhere. Check dependency versions too (a dependency must not already carry the fix).
+  `git add -A` skips files the repo's own `.gitignore` matches even when upstream tracks them (k6 vendors two
+  such templates), and grading resets `/work` to the base, so they vanish: after the base commit,
+  `git ls-files -o -i --exclude-standard` must list only build outputs; add anything upstream tracks with
+  `git add -f`. task-check prints these paths as a note.
 - **Offline**: agents run with no network. Everything needed to build the project, run its tests and run
   `publicTest` must be in the image (vendored crates, a populated Maven/Gradle/npm/pip cache, etc.). Prove it
   with `--network none`.

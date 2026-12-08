@@ -8,7 +8,10 @@ ID="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cygpath -m "$HERE/.." 2>/dev/null || echo "$HERE/..")"
 TASK="$ROOT/tasks/$ID"
-LOG="$TASK/validation.log"
+# Write to a private temp log and move it into place at the end, so an interrupted or concurrent run
+# never leaves a mixed validation.log behind.
+LOG="$TASK/.validation.log.$$"
+trap '[ -f "$LOG" ] && mv -f "$LOG" "$TASK/validation.log"' EXIT
 field() { node -e 'const t=require(process.argv[1]);const v=t[process.argv[2]];console.log(v===undefined?"":v)' "$TASK/task.json" "$1"; }
 IMAGE="$(field image)"
 fail=0
@@ -37,6 +40,11 @@ if [ -n "$SVC_IMAGE" ]; then
   docker rm -f "$sc" >/dev/null 2>&1
 fi
 say "image size: $(docker image inspect -f '{{.Size}}' "$IMAGE" | awk '{printf "%.2f GB", $1/1e9}')"
+# Files the repo's .gitignore matches are left out of the base commit by `git add -A`, and grading resets /work
+# to the base, so an upstream-tracked file that matches .gitignore silently disappears (k6 in F10). Not always
+# wrong (build outputs are ignored on purpose), so this is information for the builder to check.
+ign="$(docker run --rm --network none "$IMAGE" bash -c 'cd /work && git ls-files -o -i --exclude-standard --directory 2>/dev/null | head -8' 2>/dev/null)"
+[ -n "$ign" ] && say "note: ignored, untracked paths in /work (make sure none is tracked upstream): $(echo "$ign" | tr '\n' ' ')"
 
 # 2. Leak scan: history, remotes, task-specific scan; for prepared tasks also the flag itself.
 # Same flag shape as real runs (run.mjs): flagFormat with %s replaced by flagInnerLength random hex chars.

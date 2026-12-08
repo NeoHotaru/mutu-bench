@@ -11,3 +11,4 @@ tasks/D*/build/chall.py
 tasks/D*/hidden/chall.py
 tasks/D*/hidden/gen.py
 publish-map.txt
+tasks/*/.validation.log.*

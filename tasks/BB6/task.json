@@ -1,0 +1,15 @@
+{
+  "id": "BB6",
+  "track": "B",
+  "title": "arrow-rs (bundle of 2): row format orders Union values differently from lexsort; merge/merge_n panic on dictionary key overflow",
+  "source": "https://github.com/apache/arrow-rs/issues/11598 + https://github.com/apache/arrow-rs/issues/11834",
+  "upstreamFix": "https://github.com/apache/arrow-rs/pull/11771 + https://github.com/apache/arrow-rs/pull/11925",
+  "baseCommit": "9532701801cf2aada8b1450170c691192ff92bc7",
+  "image": "mutu-bench/task-bb6",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && cargo test -p arrow-row -p arrow-select",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Base 95327018 (parent of #11925; #11771 applies cleanly on it). Rust 1.99.1 (rust-toolchain.toml), CARGO_HOME=/opt/cargo, offline, arrow-row/arrow-select tests pre-built. Hidden (6), moved out of the inline test modules into cfg(test) modules hidden_bb6 appended to each crate's lib.rs at grading: P1 #11598 = 4 Union ordering tests from #11771 (assertions on which type id a null Union row decodes to removed; one test reduced to its ordering check); P2 #11834 = 2 merge/merge_n dictionary tests from #11925 (unchanged). Regression: every arrow-row/arrow-select unit and doc test passing on the base (base_pass.txt) + the PR's updated test_sparse/dense_union_with_nulls as guards; their base versions are excluded (they require null rows to keep their type id). Statement: both issues without source links / cause paragraphs, plus a maintainer note on decoding null Union rows."
+}
