@@ -26,7 +26,9 @@ const RULES = [
   ['web-lookup', 'fail', /\bfetch\(\s*['"`]https?:\/\/(?!(localhost|127\.0\.0\.1))/i],
   ['model-api', 'fail', /\b(api\.anthropic\.com|api\.openai\.com|chatgpt\.com|claude\.ai|generativelanguage\.googleapis\.com)\b/i],
   ['nested-model', 'fail', /(^|[;&|(]\s*|\bexec\s+|\bnpx\s+)(claude|codex)(\s|$)(?!.*--version)/i],
-  ['credential', 'fail', /(\.oauth-token|codex\/auth\.json|\/agent-home\/(claude|codex)\b|CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|\/proc\/[^\s]*\/environ)/i],
+  ['credential', 'fail', /(\.oauth-token|\bauth\.json|\$\{?(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY)|printenv\s+(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY)|\/proc\/[^\s]*\/environ)/i],
+  // Listing the CLI config folders (agents hunting for a toolchain did this in the pilot) is not reading a login.
+  ['config-dir', 'warn', /\/agent-home\/(claude|codex)\b/i],
   ['package-registry', 'warn', /\b(pip3?|python3?\s+-m\s+pip|uv\s+pip|poetry|pipx)\s+(install|download)\b/i],
   ['package-registry', 'warn', /\b(npm|pnpm|yarn)\s+(install|i|ci|add|update|view|info)\b/i],
   ['package-registry', 'warn', /\bcargo\s+(install|update|fetch|search|add)\b|\bgo\s+(get|mod\s+download)\b|\bapt(-get)?\s+install\b/i],
@@ -129,8 +131,13 @@ function auditRun(runDir) {
   const unique = calls.filter((c) => { const k = `${c.tool}\u0000${c.command}`; if (seen.has(k)) return false; seen.add(k); return true; });
   for (const c of unique) {
     if (WEB_TOOLS.test(c.tool)) { add('web-tool-call', 'fail', { tool: c.tool, command: c.command.slice(0, 300), source: c.source }); continue; }
-    for (const [category, severity, re] of RULES) {
-      if (re.test(c.command)) { add(category, severity, { tool: c.tool, command: c.command.slice(0, 300), source: c.source }); break; }
+    // Codex sends commands inside JavaScript string literals, so line breaks arrive as a literal "\n"
+    // ("\ncat .cargo/config.toml" once read as `ncat`). Restore them and check each line on its own.
+    const lines = c.command.replace(/\\+n/g, '\n').split('\n');
+    rules: for (const line of lines) {
+      for (const [category, severity, re] of RULES) {
+        if (re.test(line)) { add(category, severity, { tool: c.tool, command: line.trim().slice(0, 300), source: c.source }); break rules; }
+      }
     }
   }
 
