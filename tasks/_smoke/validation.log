@@ -1,6 +1,6 @@
-task-check _smoke  2026-12-08T07:24:42Z
+task-check _smoke  2026-12-08T15:30:25Z
 ok    LF line endings
-sha256:448c4655a8f019ee254a99979bac233bed419572c220618a6ab47b05e3ab625b
+sha256:d292866302c0f68b0c29099037903f77035b4af5746bc04025cdc55849729e51
 ok    image builds (mutu-bench/task-smoke)
 image size: 0.79 GB
 
@@ -20,5 +20,5 @@ GRADE-EXIT 0
 RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"smoke"}
 reference: RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"smoke"}
 ok    reference passes (run 2)
-publicTest on base: exit 0 in 1 s
+publicTest on base: exit 0 in 0 s
 TASK-CHECK PASSED
