@@ -1,0 +1,13 @@
+{
+  "id": "C02",
+  "track": "C",
+  "title": "NWERC 2026 J: Journeying Contestant Problem",
+  "source": "https://2026.nwerc.eu (problem package nwerc2026-problems.zip, journeyingcontestantproblem)",
+  "image": "mutu-bench/task-c02",
+  "timeLimitMin": 120,
+  "publicTest": "bash /opt/c02/run_samples.sh",
+  "gradeTimeoutMin": 45,
+  "prepare": false,
+  "difficulty": "level 3 (0 contest solves)",
+  "notes": "Contest stats: 0/139 teams solved it (8 submissions, all rejected). Limits: 8 s CPU per test (problems.yaml), 2048 MiB (format default; the NWERC 2026 judge sandbox has 2 GiB). 119 secret tests (148 MB unpacked), official custom output validator (same count, same set of attractions in any order). solution.py runs with PyPy 3.11 (pypy3 7.3.23), as on the NWERC 2026 judge. publicTest runs a root-owned copy of run_samples.sh, the samples and check.py in /opt/c02."
+}

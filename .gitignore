@@ -12,3 +12,5 @@ tasks/D*/hidden/chall.py
 tasks/D*/hidden/gen.py
 publish-map.txt
 tasks/*/.validation.log.*
+# Large official test archives (regenerate from the contest package, see the task VALIDATION.md)
+tasks/C02/hidden/tests.tgz

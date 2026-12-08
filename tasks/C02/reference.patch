@@ -1,0 +1,137 @@
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..f019470
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,131 @@
++#include <algorithm>
++#include <cassert>
++#include <iostream>
++#include <iterator>
++#include <numeric>
++#include <queue>
++#include <set>
++#include <string>
++#include <utility>
++#include <vector>
++using namespace std;
++using ll = long long;
++#define sz(x) (int)size(x)
++#define all(x) (x).begin(), (x).end()
++
++constexpr ll inf = 1e18;
++int n, m;
++
++vector<ll> dijkstra(vector<vector<pair<int, ll>>> g){
++	vector<ll> dist(n, inf);
++	priority_queue<pair<ll, int>> pq;
++	dist[0] = 0;
++	pq.emplace(0, 0);
++	while(!pq.empty()){
++		auto [d, u] = pq.top(); pq.pop();
++		d = -d;
++		if(d > dist[u]) continue;
++		for(auto [v, w] : g[u]){
++			if(d+w < dist[v]){
++				pq.emplace(-(dist[v]=d+w), v);
++			}
++		}
++	}
++	return dist;
++}
++
++pair<vector<vector<int>>, vector<int>> buildTree(vector<ll> dist, vector<vector<pair<int, ll>>> g){
++	vector<vector<int>> tr(n);
++	vector<int> ord(n), depth(n);
++	iota(all(ord), 0);
++	sort(all(ord), [&](int i, int j){return dist[i] < dist[j];});
++	for(int u : ord){
++		if(dist[u] == 0 || dist[u] == inf) continue;
++		int par = -1;
++		ll shortest = inf;
++		for(auto [v, w] : g[u]){
++			if(dist[u] == dist[v]+w){
++				if(w < shortest){
++					par = v;
++					shortest = w;
++				}
++			}
++		}
++		assert(par != -1);
++		tr[par].push_back(u);
++		depth[u] = depth[par]+1;
++	}
++	return {tr, depth};
++}
++
++int main(){
++	cin.tie(0)->sync_with_stdio(0);
++	cin.exceptions(cin.failbit);
++
++	cin >> n >> m;
++	vector<vector<pair<int, ll>>> g(n), gr(n);
++	for(int i = 0; i < m; i++){
++		int u, v; ll w;
++		cin >> u >> v >> w;
++		u--, v--;
++		g[u].emplace_back(v, w);
++		gr[v].emplace_back(u, w);
++	}
++	vector<ll> dist1 = dijkstra(gr), dist2 = dijkstra(g);
++	auto [tree1, depth1] = buildTree(dist1, g);
++	auto [tree2, depth2] = buildTree(dist2, gr);
++	vector<vector<int>> shortcut(n);
++	for(int u = 0; u < n; u++){
++		for(auto [v, w] : g[u]){
++			if(w < dist1[u] + dist2[v]){
++				shortcut[u].push_back(v);
++			}
++		}
++	}
++	vector<int> ans;
++	set<pair<ll, int>> candT;
++	for(int u = 0; u < n; u++){
++		candT.emplace(dist2[u], u);
++	}
++	vector<bool> ancestor(n);
++	vector<int> conflictCnt(n);
++	int activeConflicts = 0;
++	auto dfs = [&](auto&& self, int u) -> void {
++		// enter u and update shortcut conflicts
++		ancestor[u] = true;
++		activeConflicts -= conflictCnt[u];
++		for(int v : shortcut[u]){
++			if(!ancestor[v]){
++				activeConflicts++;
++				conflictCnt[v]++;
++			}
++		}
++		// check u as candidate for s
++		if(activeConflicts == 0){
++			int t = candT.rbegin()->second;
++			assert(depth1[u] + depth2[t] <= n-1);
++			if(depth1[u] + depth2[t] == n-1){
++				ans.push_back(u);
++			}
++		}
++		// check children
++		for(int v : tree1[u]){
++			candT.erase({dist2[v], v});
++			self(self, v);
++			candT.emplace(dist2[v], v);
++		}
++		// leave u and undo shortcut conflict updates
++		for(int v : shortcut[u]){
++			if(!ancestor[v]){
++				activeConflicts--;
++				conflictCnt[v]--;
++			}
++		}
++		activeConflicts += conflictCnt[u];
++		ancestor[u] = false;
++	};
++	dfs(dfs, 0);
++	cout << sz(ans) << "\n";
++	for(int x : ans) cout << x+1 << " "s.substr(x == ans.back());
++	cout << "\n";
++}

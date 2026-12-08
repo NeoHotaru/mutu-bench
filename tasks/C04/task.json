@@ -1,0 +1,13 @@
+{
+  "id": "C04",
+  "track": "C",
+  "title": "NWERC 2026 I: Involuted Interference (multi-pass)",
+  "source": "https://2026.nwerc.eu (problem package nwerc2026-problems.zip, involutedinterference)",
+  "image": "mutu-bench/task-c04",
+  "timeLimitMin": 120,
+  "publicTest": "bash /opt/c04/run_samples.sh",
+  "gradeTimeoutMin": 50,
+  "prepare": false,
+  "difficulty": "level 1 (contest solve rate 5-10 %)",
+  "notes": "Contest stats: 11/139 teams solved it (7.9 %). Multi-pass (3 passes per test: Alice, Bob, Carol), limits 2 s CPU per pass (problems.yaml), 2048 MiB (format default; the NWERC 2026 judge sandbox has 2 GiB). 177 secret tests; the official output validator (multipassInteractor.cpp) drives the passes (nextpass.in, persistent feedback dir with its own state files) and builds the third pass's input adversarially from the first two outputs. Each pass runs in a fresh working dir; the runner fails a test (verdict SV) if the submission keeps state between passes. solution.py runs with PyPy 3.11 (pypy3 7.3.23), as on the NWERC 2026 judge. publicTest = the contest's testing tool on the sample with 5 seeds (root-owned copy in /opt/c04)."
+}

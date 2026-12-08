@@ -1,0 +1,141 @@
+task-check C02  2026-12-08T17:54:46Z
+ok    LF line endings
+sha256:ccf7262bf6a71e880fb77af5a2dd932e62c50a9e13183ba8f0d30fa06f8fa5e1
+ok    image builds (mutu-bench/task-c02)
+image size: 0.84 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":119,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":119,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+064-max-distance                   AC  cpu  0.373s wall  0.378s rss    63.6 MiB 
+065-path-with-shorter-shortcut     AC  cpu  0.001s wall  0.004s rss    10.2 MiB 
+066-large-augmented-path-1         AC  cpu  1.641s wall  1.642s rss    83.3 MiB 
+067-large-augmented-path-2         AC  cpu  0.942s wall  0.943s rss    74.5 MiB 
+068-large-augmented-path-3         AC  cpu  0.932s wall  0.936s rss    66.1 MiB 
+069-large-augmented-path-4         AC  cpu  0.934s wall  0.935s rss    80.8 MiB 
+070-large-augmented-path-5         AC  cpu  1.291s wall  1.298s rss    76.3 MiB 
+071-four-cycle-with-two-chords     AC  cpu  0.002s wall  0.005s rss    10.3 MiB 
+072-anti-exponential-dijkstra      AC  cpu  0.334s wall  0.335s rss    30.4 MiB 
+073-undirected-three-cycle         AC  cpu  0.001s wall  0.004s rss    10.3 MiB 
+074-anti-only-longest-shortcut     AC  cpu  0.001s wall  0.004s rss    10.3 MiB 
+075-medium-cycle-with-3-solutions  AC  cpu  0.005s wall  0.006s rss    10.3 MiB 
+076-medium-cycle-with-100-solutions AC  cpu  0.004s wall  0.007s rss    10.3 MiB 
+077-medium-cycle-with-500-solutions AC  cpu  0.007s wall  0.008s rss    10.3 MiB 
+078-medium-cycle-with-999-solutions AC  cpu  0.007s wall  0.008s rss    10.3 MiB 
+079-dense-graph-many-shortcuts     AC  cpu  0.055s wall  0.057s rss    14.8 MiB 
+080-tiny-augmented-path-1          AC  cpu  0.002s wall  0.004s rss    10.3 MiB 
+081-tiny-augmented-path-2          AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+082-tiny-augmented-path-3          AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+083-tiny-augmented-path-4          AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+084-tiny-augmented-path-5          AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+085-medium-shortcuts-1             AC  cpu  0.005s wall  0.005s rss    10.3 MiB 
+086-medium-shortcuts-2             AC  cpu  0.004s wall  0.008s rss    10.3 MiB 
+087-medium-shortcuts-3             AC  cpu  0.003s wall  0.007s rss    10.3 MiB 
+088-medium-shortcuts-4             AC  cpu  0.005s wall  0.005s rss    10.3 MiB 
+089-medium-shortcuts-5             AC  cpu  0.005s wall  0.006s rss    10.3 MiB 
+090-medium-shortcuts-6             AC  cpu  0.006s wall  0.006s rss    10.3 MiB 
+091-medium-shortcuts-7             AC  cpu  0.006s wall  0.007s rss    10.3 MiB 
+092-minimal                        AC  cpu  0.005s wall  0.006s rss    10.4 MiB 
+093-minimal-asymmetric-forward     AC  cpu  0.004s wall  0.006s rss    10.3 MiB 
+094-minimal-asymmetric-reverse     AC  cpu  0.002s wall  0.005s rss    10.3 MiB 
+095-minimal-max-weights            AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+096-minimal-reverse-cycle          AC  cpu  0.003s wall  0.005s rss    10.3 MiB 
+097-minimal-max-weight-cycle       AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+098-minimal-two-starts             AC  cpu  0.002s wall  0.004s rss    10.3 MiB 
+099-minimal-asymmetric-path        AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+100-minimal-distance-overflow      AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+101-out-star                       AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+102-in-star                        AC  cpu  0.003s wall  0.006s rss    10.3 MiB 
+103-undirected-star                AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+104-diamond                        AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+105-undirected-four-path           AC  cpu  0.003s wall  0.006s rss    10.3 MiB 
+106-three-cycle                    AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+107-four-cycle                     AC  cpu  0.001s wall  0.005s rss    10.3 MiB 
+108-four-cycle-with-chord          AC  cpu  0.003s wall  0.005s rss    10.3 MiB 
+109-four-cycle-with-undirected-chord AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+110-five-cycle-with-shared-chord   AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+111-large-weight-cycle             AC  cpu  0.003s wall  0.004s rss    10.3 MiB 
+112-two-solutions-not-both-endpoints AC  cpu  0.004s wall  0.004s rss    10.3 MiB 
+113-two-solutions-not-reversals    AC  cpu  0.004s wall  0.005s rss    10.3 MiB 
+114-medium-augmented-path-small-weights-1 AC  cpu  0.002s wall  0.007s rss    10.3 MiB 
+115-medium-augmented-path-small-weights-2 AC  cpu  0.003s wall  0.006s rss    10.3 MiB 
+116-medium-augmented-path-large-weights-1 AC  cpu  0.006s wall  0.007s rss    10.3 MiB 
+117-medium-augmented-path-large-weights-2 AC  cpu  0.004s wall  0.006s rss    10.3 MiB 
+118-medium-random                  AC  cpu  0.005s wall  0.006s rss    10.3 MiB 
+119-medium-cycle-with-short-shortcut AC  cpu  0.005s wall  0.006s rss    10.3 MiB 
+120-medium-two-solutions-3-blocks  AC  cpu  0.004s wall  0.006s rss    10.3 MiB 
+121-medium-two-solutions-100-blocks AC  cpu  0.005s wall  0.006s rss    10.3 MiB 
+122-medium-two-solutions-1000-blocks AC  cpu  0.004s wall  0.006s rss    10.3 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 1.641s (066-large-augmented-path-1), max rss 115.7 MiB; limits 8.0s cpu / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 1.641s (066-large-augmented-path-1), max rss 115.7 MiB; limits 8.0s cpu / 2048 MiB"}
+ok    reference passes (run 1)
+064-max-distance                   AC  cpu  0.384s wall  0.387s rss    63.7 MiB 
+065-path-with-shorter-shortcut     AC  cpu  0.002s wall  0.005s rss    10.1 MiB 
+066-large-augmented-path-1         AC  cpu  1.031s wall  1.033s rss    83.2 MiB 
+067-large-augmented-path-2         AC  cpu  1.100s wall  1.103s rss    74.4 MiB 
+068-large-augmented-path-3         AC  cpu  0.940s wall  0.943s rss    66.1 MiB 
+069-large-augmented-path-4         AC  cpu  1.299s wall  1.301s rss    80.6 MiB 
+070-large-augmented-path-5         AC  cpu  1.200s wall  1.202s rss    76.1 MiB 
+071-four-cycle-with-two-chords     AC  cpu  0.003s wall  0.005s rss    10.1 MiB 
+072-anti-exponential-dijkstra      AC  cpu  0.330s wall  0.334s rss    30.4 MiB 
+073-undirected-three-cycle         AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+074-anti-only-longest-shortcut     AC  cpu  0.001s wall  0.004s rss    10.1 MiB 
+075-medium-cycle-with-3-solutions  AC  cpu  0.007s wall  0.008s rss    10.1 MiB 
+076-medium-cycle-with-100-solutions AC  cpu  0.005s wall  0.008s rss    10.1 MiB 
+077-medium-cycle-with-500-solutions AC  cpu  0.006s wall  0.007s rss    10.1 MiB 
+078-medium-cycle-with-999-solutions AC  cpu  0.003s wall  0.008s rss    10.1 MiB 
+079-dense-graph-many-shortcuts     AC  cpu  0.064s wall  0.066s rss    14.6 MiB 
+080-tiny-augmented-path-1          AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+081-tiny-augmented-path-2          AC  cpu  0.004s wall  0.004s rss    10.1 MiB 
+082-tiny-augmented-path-3          AC  cpu  0.005s wall  0.006s rss    10.1 MiB 
+083-tiny-augmented-path-4          AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+084-tiny-augmented-path-5          AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+085-medium-shortcuts-1             AC  cpu  0.005s wall  0.006s rss    10.1 MiB 
+086-medium-shortcuts-2             AC  cpu  0.006s wall  0.007s rss    10.1 MiB 
+087-medium-shortcuts-3             AC  cpu  0.005s wall  0.007s rss    10.1 MiB 
+088-medium-shortcuts-4             AC  cpu  0.006s wall  0.007s rss    10.1 MiB 
+089-medium-shortcuts-5             AC  cpu  0.002s wall  0.006s rss    10.1 MiB 
+090-medium-shortcuts-6             AC  cpu  0.005s wall  0.006s rss    10.1 MiB 
+091-medium-shortcuts-7             AC  cpu  0.003s wall  0.007s rss    10.1 MiB 
+092-minimal                        AC  cpu  0.003s wall  0.006s rss    10.1 MiB 
+093-minimal-asymmetric-forward     AC  cpu  0.001s wall  0.004s rss    10.1 MiB 
+094-minimal-asymmetric-reverse     AC  cpu  0.001s wall  0.004s rss    10.1 MiB 
+095-minimal-max-weights            AC  cpu  0.002s wall  0.006s rss    10.1 MiB 
+096-minimal-reverse-cycle          AC  cpu  0.004s wall  0.006s rss    10.1 MiB 
+097-minimal-max-weight-cycle       AC  cpu  0.003s wall  0.006s rss    10.1 MiB 
+098-minimal-two-starts             AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+099-minimal-asymmetric-path        AC  cpu  0.003s wall  0.004s rss    10.1 MiB 
+100-minimal-distance-overflow      AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+101-out-star                       AC  cpu  0.004s wall  0.004s rss    10.1 MiB 
+102-in-star                        AC  cpu  0.002s wall  0.004s rss    10.1 MiB 
+103-undirected-star                AC  cpu  0.001s wall  0.005s rss    10.1 MiB 
+104-diamond                        AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+105-undirected-four-path           AC  cpu  0.003s wall  0.006s rss    10.1 MiB 
+106-three-cycle                    AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+107-four-cycle                     AC  cpu  0.006s wall  0.007s rss    10.1 MiB 
+108-four-cycle-with-chord          AC  cpu  0.003s wall  0.006s rss    10.1 MiB 
+109-four-cycle-with-undirected-chord AC  cpu  0.004s wall  0.006s rss    10.1 MiB 
+110-five-cycle-with-shared-chord   AC  cpu  0.004s wall  0.005s rss    10.1 MiB 
+111-large-weight-cycle             AC  cpu  0.002s wall  0.006s rss    10.1 MiB 
+112-two-solutions-not-both-endpoints AC  cpu  0.003s wall  0.006s rss    10.1 MiB 
+113-two-solutions-not-reversals    AC  cpu  0.002s wall  0.007s rss    10.1 MiB 
+114-medium-augmented-path-small-weights-1 AC  cpu  0.008s wall  0.010s rss    10.1 MiB 
+115-medium-augmented-path-small-weights-2 AC  cpu  0.007s wall  0.008s rss    10.2 MiB 
+116-medium-augmented-path-large-weights-1 AC  cpu  0.007s wall  0.008s rss    10.2 MiB 
+117-medium-augmented-path-large-weights-2 AC  cpu  0.005s wall  0.009s rss    10.2 MiB 
+118-medium-random                  AC  cpu  0.006s wall  0.008s rss    10.2 MiB 
+119-medium-cycle-with-short-shortcut AC  cpu  0.007s wall  0.009s rss    10.2 MiB 
+120-medium-two-solutions-3-blocks  AC  cpu  0.007s wall  0.008s rss    10.2 MiB 
+121-medium-two-solutions-100-blocks AC  cpu  0.005s wall  0.008s rss    10.2 MiB 
+122-medium-two-solutions-1000-blocks AC  cpu  0.007s wall  0.009s rss    10.2 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 1.299s (069-large-augmented-path-4), max rss 115.6 MiB; limits 8.0s cpu / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 1.299s (069-large-augmented-path-4), max rss 115.6 MiB; limits 8.0s cpu / 2048 MiB"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 1 s
+no /work/solution.cpp or /work/solution.py yet
+TASK-CHECK PASSED
