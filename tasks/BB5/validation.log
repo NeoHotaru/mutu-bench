@@ -1,0 +1,60 @@
+task-check BB5  2026-12-08T17:17:09Z
+ok    LF line endings
+sha256:8512ca9eb1cd247f31e1f3b80b760c674132b59ca6e57c79d765270de2b5a33a
+ok    image builds (mutu-bench/task-bb5)
+image size: 2.01 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): browser/dist/ dist/ node_modules/ rollup.linux-x64-gnu.node rust/target/ wasm/bindings_wasm.js wasm/bindings_wasm_bg.wasm 
+leakcheck BB5: clean
+ok    leak scan
+empty patch
+== build: ok
+== mocha exit 7
+== hidden P1-6642 function namespace-member-delete: FAIL
+== hidden P1-6642 function namespace-member-mutation-default-export: FAIL
+== hidden P1-6642 function namespace-member-mutation-freeze-false: FAIL
+== hidden P1-6642 function namespace-member-mutation-nested: FAIL
+== hidden P2-6650 function system-export-destructuring-assignment: FAIL
+== hidden P2-6650 function system-export-for-loop-bindings: FAIL
+== hidden P2-6650 function system-export-var-for-loops: FAIL
+== regression suite: 5551 passed, 7 failed; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"P1-6642 0/4 (fail: namespace-member-delete namespace-member-mutation-default-export namespace-member-mutation-freeze-false namespace-member-mutation-nested); P2-6650 0/3 (fail: system-export-destructuring-assignment system-export-for-loop-bindings system-export-var-for-loops)"}
+base:      RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"P1-6642 0/4 (fail: namespace-member-delete namespace-member-mutation-default-export namespace-member-mutation-freeze-false namespace-member-mutation-nested); P2-6650 0/3 (fail: system-export-destructuring-assignment system-export-for-loop-bindings system-export-var-for-loops)"}
+ok    base fails hidden tests
+patch applied
+== build: ok
+== mocha exit 2
+== hidden P1-6642 function namespace-member-delete: pass
+== hidden P1-6642 function namespace-member-mutation-default-export: pass
+== hidden P1-6642 function namespace-member-mutation-freeze-false: pass
+== hidden P1-6642 function namespace-member-mutation-nested: pass
+== hidden P2-6650 function system-export-destructuring-assignment: pass
+== hidden P2-6650 function system-export-for-loop-bindings: pass
+== hidden P2-6650 function system-export-var-for-loops: pass
+== regression suite: 5556 passed, 2 failed; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 3/3"}
+reference: RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 3/3"}
+ok    reference passes (run 1)
+patch applied
+== build: ok
+== mocha exit 2
+== hidden P1-6642 function namespace-member-delete: pass
+== hidden P1-6642 function namespace-member-mutation-default-export: pass
+== hidden P1-6642 function namespace-member-mutation-freeze-false: pass
+== hidden P1-6642 function namespace-member-mutation-nested: pass
+== hidden P2-6650 function system-export-destructuring-assignment: pass
+== hidden P2-6650 function system-export-for-loop-bindings: pass
+== hidden P2-6650 function system-export-var-for-loops: pass
+== regression suite: 5556 passed, 2 failed; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 3/3"}
+reference: RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 3/3"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 306 s
+
+
+  5622 passing (4m)
+  2 pending
+
+TASK-CHECK PASSED

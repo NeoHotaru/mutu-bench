@@ -1,0 +1,8 @@
+# problem	suite sample (full mocha title starts with "rollup <suite> <sample>: ")
+P1-6642	function namespace-member-delete
+P1-6642	function namespace-member-mutation-default-export
+P1-6642	function namespace-member-mutation-freeze-false
+P1-6642	function namespace-member-mutation-nested
+P2-6650	function system-export-destructuring-assignment
+P2-6650	function system-export-for-loop-bindings
+P2-6650	function system-export-var-for-loops

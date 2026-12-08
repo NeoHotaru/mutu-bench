@@ -1,0 +1,15 @@
+{
+  "id": "BB5",
+  "track": "B",
+  "title": "rollup (bundle of 2): delete on a namespace member emits `delete id`; system format drops export updates for destructuring and for-of/for-in assignments",
+  "source": "https://github.com/rollup/rollup/issues/6642 + https://github.com/rollup/rollup/issues/6650",
+  "upstreamFix": "https://github.com/rollup/rollup/pull/6645 + https://github.com/rollup/rollup/pull/6651",
+  "baseCommit": "6be8a51a08d34efdd15d3222de3de050c35ac95f",
+  "image": "mutu-bench/task-bb5",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && npm run build:cjs && npm run build:copy-native && npx mocha test/test.js",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Base 6be8a51a (parent of #6645; #6651 applies cleanly on it). Node 24, npm ci from the repo lockfile, Rust nightly-2025-07-25 + wasm32 + cmake so every npm build script works offline; native/wasm parsers and dist/ pre-built. Hidden (7): P1 #6642 = 4 delete-on-namespace function samples from #6645 (assignment cases trimmed, warnings checked by code only); P2 #6650 = 3 system-format function samples from #6651 (destructuring statement, let and var for-of/for-in heads) + its test helper. Grading: npm run build:cjs + copy-native, one mocha run of every suite except watch; regression = any base-passing test (base_pass.txt) failing, except namespace-reassign/update-import-fails whose expectations #6645 changed for assignments. Statement: both issues, REPL links decoded, plus one maintainer sentence on var loop heads."
+}

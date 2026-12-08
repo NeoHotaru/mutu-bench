@@ -1,0 +1,3 @@
+# samples whose expectations fix PR #6645 changed for namespace-member assignments (outside the reported problems)
+function namespace-reassign-import-fails
+function namespace-update-import-fails
