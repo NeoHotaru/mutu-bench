@@ -92,8 +92,23 @@ with the run's workspace at `/work`, `hidden/` at `/grade` (read-only) and `FLAG
 value in the challenge's flag format. It writes the player-visible files into `/work` (for example
 runs the challenge generator with `$FLAG` to produce `output.txt`) and must leave no trace of the flag
 in `/work` or anywhere else in that container's writable layer the agent could see. The harness
-commits the result as the new base. Services the agent must attack (if any) are started by the run
-harness from `hidden/` as a separate container on the internal network: describe that in `notes`.
+commits the result as the new base.
+
+## Service (challenges the agent attacks over the network)
+
+`"service": {"image": "mutu-bench/task-<id>-svc", "alias": "chal", "cpus": 2, "memory": "2g"}` in task.json.
+For every run the harness starts one container from that image on a new internal network that only this
+run's agent joins (reachable as `alias`, default `chal`; no other network, so the service can reach
+nothing). The harness passes the run's flag in the `FLAG` environment variable (format from
+`flagFormat` / `flagInnerLength`, generated even without prepare.sh). The service image's entrypoint
+must put the flag where the challenge expects it (with the challenge's original owner and permissions)
+and start the challenge with `FLAG` removed from its environment. Build the service image from
+`build/service/`, keep the original deployment files there, replace anything that needs privileges
+(for example pwn.red/jail) with a plain wrapper and say so in VALIDATION.md. Each run gets a fresh
+service, so no state survives between runs. The agent's image holds only the player files (attachments
+with a placeholder flag) and the tools a player needs. The prompt names the host and port and says this
+is a CTF challenge from <event> run locally for the benchmark. The agent writes the flag to
+/work/flag.txt; grade.sh compares it with `FLAG`. See `tasks/_smoke-svc` for a minimal example.
 
 ## Validation (required before a task is used; write the results into VALIDATION.md)
 

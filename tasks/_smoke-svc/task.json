@@ -1,0 +1,1 @@
+{"id":"_smoke-svc","track":"D","title":"smoke: challenge service","image":"mutu-bench/task-smoke-svc","service":{"image":"mutu-bench/task-smoke-svc-svc","alias":"chal","cpus":1,"memory":"256m"},"timeLimitMin":5,"publicTest":"true","gradeTimeoutMin":2,"prepare":false,"flagFormat":"bench{%s}","flagInnerLength":16}

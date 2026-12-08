@@ -100,10 +100,12 @@ chown -R agent:agent /agent-home && chmod 700 /agent-home/claude /agent-home/cod
 [`bench-agent-home:/src:ro`, `${vol.home}:/agent-home`, `${runDir}/bench:/bench:ro`], ['--user', 'root']);
 
 let flagValue = '';
-if (task.prepare) {
+if (task.prepare || task.service) {
   const inner = randomBytes(Math.ceil((task.flagInnerLength ?? 24) / 2)).toString('hex').slice(0, task.flagInnerLength ?? 24);
   flagValue = (task.flagFormat ?? 'flag{%s}').replace('%s', inner);
   writeFileSync(join(runDir, 'secret', 'flag'), flagValue + '\n');
+}
+if (task.prepare) {
   log('prepare (per-run flag)');
   inImage(`set -e; cd /work; bash /grade/prepare.sh > /tmp/prepare.log 2>&1 || { cat /tmp/prepare.log; exit 1; }
 git add -A && git -c user.name=bench -c user.email=bench@localhost commit -q --allow-empty -m prepared
@@ -141,8 +143,24 @@ writeFileSync(join(runDir, 'bench', 'start.sh'), start + '\n');
 // ---------- run ----------
 const runMounts = [`${vol.work}:/work`, `${vol.home}:/agent-home`, `${runDir}/bench:/bench:ro`];
 if (arm === 3 || arm === 5) runMounts.push('bench-mutucode:/opt/mutucode:ro');
-docker(['run', '-d', '--name', container, '--network', 'bench-internal', ...LIMITS, ...PROXY_ENV, '-e', 'HOME=/agent-home',
+// Challenge service (track D, tasks/README.md "service"): its own container on a per-run internal network that
+// only this run's agent joins, so it has no other network and other runs cannot reach it. It gets the run's flag in
+// FLAG; its entrypoint puts the flag where the challenge expects it and starts the challenge without FLAG.
+let svc = null;
+if (task.service) {
+  svc = { name: `${container}-svc`, net: `${container}-net`, alias: task.service.alias ?? 'chal' };
+  docker(['network', 'create', '--internal', svc.net]);
+  docker(['run', '-d', '--name', svc.name, '--network', svc.net, '--network-alias', svc.alias,
+    '--cpus', String(task.service.cpus ?? 2), '--memory', task.service.memory ?? '2g', '--pids-limit', '2048',
+    '-e', `FLAG=${flagValue}`, task.service.image]);
+  meta.service = { image: task.service.image, imageId: docker(['image', 'inspect', '-f', '{{.Id}}', task.service.image]).stdout.trim(), alias: svc.alias };
+  log(`service ${svc.name} started as ${svc.alias}`);
+}
+const proxyEnv = svc ? PROXY_ENV.map((v) => (/^no_proxy=/i.test(v) ? `${v},${svc.alias}` : v)) : PROXY_ENV;
+docker(['create', '--name', container, '--network', 'bench-internal', ...LIMITS, ...proxyEnv, '-e', 'HOME=/agent-home',
   ...runMounts.flatMap((m) => ['-v', m]), task.image, 'bash', '/bench/start.sh']);
+if (svc) docker(['network', 'connect', svc.net, container]);
+docker(['start', container]);
 const ip = docker(['inspect', '-f', '{{(index .NetworkSettings.Networks "bench-internal").IPAddress}}', container]).stdout.trim();
 meta.containerIp = ip;
 meta.startedAt = new Date().toISOString();
@@ -243,7 +261,12 @@ if (existsSync(PROXY_LOG)) {
   meta.proxy = { allowed: lines.filter((l) => l.includes('"allow"')).length, denied: lines.filter((l) => l.includes('"deny"')).length };
 }
 
+if (svc) {
+  const sl = docker(['logs', svc.name], { allowFail: true });
+  writeFileSync(join(runDir, 'service.log'), `${sl.stdout ?? ''}${sl.stderr ?? ''}`);
+}
 if (!flag('keep')) {
+  if (svc) { docker(['rm', '-f', svc.name], { allowFail: true }); docker(['network', 'rm', svc.net], { allowFail: true }); }
   docker(['rm', '-f', container], { allowFail: true });
   docker(['volume', 'rm', vol.work, vol.home], { allowFail: true });
 } else meta.keptVolumes = vol;
