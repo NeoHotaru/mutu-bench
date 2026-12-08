@@ -14,3 +14,8 @@ publish-map.txt
 tasks/*/.validation.log.*
 # Large official test archives (regenerate from the contest package, see the task VALIDATION.md)
 tasks/C02/hidden/tests.tgz
+# Track R: AtCoder statements, tools, inputs, seeds and human per-test results stay local (AtCoder grants no
+# redistribution licence); the public repo keeps only our scripts and links. See candidates-v2/R-research.md.
+tasks/R*/prompt.md
+tasks/R*/build/private/
+tasks/R*/hidden/private/
