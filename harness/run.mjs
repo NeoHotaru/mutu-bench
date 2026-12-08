@@ -119,7 +119,33 @@ meta.base = base;
 const readToken = `export CLAUDE_CODE_OAUTH_TOKEN="$(cat /agent-home/claude/.oauth-token)"; rm -f /agent-home/claude/.oauth-token`;
 const timeoutCmd = `timeout --signal=TERM --kill-after=60 ${limitMin}m`;
 let start;
-if (arm === 1) {
+// Track R (open-ended optimisation, task.json continueUntilTimeLimit): an agent that stops early is resumed in
+// the same session with one fixed message until less than CONTINUE_MIN_LEFT minutes remain. The message is
+// the same for every arm; each resume is marked in agent.jsonl as {"type":"bench_continue",...}.
+const CONTINUE_MIN_LEFT = 3;
+const CONTINUE_MESSAGE = 'You stopped before the time limit. About {MINUTES} minutes remain. Keep working on the task: '
+  + 'improve your solution and test it with the local tools. Whatever is in /work when the time runs out is graded.';
+const keepGoing = !!task.continueUntilTimeLimit;
+if (keepGoing && arm !== 1) throw new Error('continueUntilTimeLimit is implemented for arm 1 only so far');
+if (keepGoing) writeFileSync(join(runDir, 'bench', 'continue.txt'), CONTINUE_MESSAGE + '\n');
+const claudeArgs = `--model ${models.claude.model} --effort ${models.claude.effort} --output-format stream-json --verbose \\
+  --permission-mode bypassPermissions --tools "${CLAUDE_TOOLS}" --strict-mcp-config`;
+if (arm === 1 && keepGoing) {
+  start = `${readToken}
+cd /work
+END=$(( $(date +%s) + ${limitMin} * 60 ))
+timeout --signal=TERM --kill-after=60 ${limitMin}m claude -p ${claudeArgs} < /bench/prompt.txt
+n=0; quick=0
+while :; do
+  left=$(( (END - $(date +%s)) / 60 ))
+  [ "$left" -lt ${CONTINUE_MIN_LEFT} ] && break
+  n=$((n + 1)); echo "{\\"type\\":\\"bench_continue\\",\\"n\\":$n,\\"minutesLeft\\":$left}"
+  s=$(date +%s)
+  timeout --signal=TERM --kill-after=60 "$left"m claude -p --continue ${claudeArgs} "$(sed "s/{MINUTES}/$left/" /bench/continue.txt)"
+  if [ $(( $(date +%s) - s )) -lt 60 ]; then quick=$((quick + 1)); else quick=0; fi
+  [ "$quick" -ge 3 ] && { echo '{"type":"bench_continue_stop","reason":"three resumes in a row ended within a minute"}'; break; }
+done`;
+} else if (arm === 1) {
   start = `${readToken}
 cd /work
 exec ${timeoutCmd} claude -p --model ${models.claude.model} --effort ${models.claude.effort} --output-format stream-json --verbose \\

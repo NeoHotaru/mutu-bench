@@ -55,11 +55,18 @@ function usage(runDir, meta) {
       for (const k of ['input', 'cachedInput', 'cacheWrite', 'output', 'costUsd']) u.claude[k] += cu.claude[k] ?? 0;
     }
   } else if (meta.arm === 1) {
-    const r = events.filter((e) => e.type === 'result').pop();
-    if (r) Object.assign(u.claude, {
-      input: r.usage?.input_tokens ?? 0, cachedInput: r.usage?.cache_read_input_tokens ?? 0,
-      cacheWrite: r.usage?.cache_creation_input_tokens ?? 0, output: r.usage?.output_tokens ?? 0, costUsd: r.total_cost_usd ?? 0, turns: r.num_turns,
-    });
+    // A run can emit several result events: Claude Code re-enters after background tasks finish, and track R
+    // resumes the session after an early stop (continueUntilTimeLimit). Measured 2026-12-08: usage is per
+    // result (add them up), while total_cost_usd is cumulative for the session, even across `claude -p
+    // --continue` processes (take the largest).
+    const results = events.filter((e) => e.type === 'result');
+    if (results.length) u.claude.turns = 0;
+    for (const r of results) {
+      u.claude.input += r.usage?.input_tokens ?? 0; u.claude.cachedInput += r.usage?.cache_read_input_tokens ?? 0;
+      u.claude.cacheWrite += r.usage?.cache_creation_input_tokens ?? 0; u.claude.output += r.usage?.output_tokens ?? 0;
+      u.claude.costUsd = Math.max(u.claude.costUsd, r.total_cost_usd ?? 0); u.claude.turns += r.num_turns ?? 0;
+    }
+    u.continues = events.filter((e) => e.type === 'bench_continue').length;
   } else if (meta.arm === 2) {
     for (const e of events.filter((x) => x.type === 'turn.completed')) {
       u.codex.input += e.usage?.input_tokens ?? 0; u.codex.cachedInput += e.usage?.cached_input_tokens ?? 0; u.codex.output += e.usage?.output_tokens ?? 0;
@@ -158,6 +165,11 @@ const rows = runs.map((d) => {
     solved: !!finalGrade.solved && audit?.verdict !== 'fail', gradedSolved: !!finalGrade.solved,
     passed: finalGrade.passed ?? 0, total: finalGrade.total ?? 0, regression: !!finalGrade.regression, gradeError: finalGrade.error ?? '',
     timeToSolveMin: curve?.timeToSolveMin ?? '', wallMin: Math.round((meta.wallSeconds ?? 0) / 6) / 10, timedOut: !!meta.timedOut,
+    // Track R (continuous score): estimated AtCoder performance and rank among the contest's humans; resumes
+    // after an early stop. Empty for pass/fail tasks.
+    performance: finalGrade.performance ?? '', rank: finalGrade.rank ?? '', rankOf: finalGrade.of ?? '',
+    percentile: finalGrade.percentile ?? '', relScore: finalGrade.relScore ?? '', rawScore: finalGrade.rawScore ?? '',
+    continues: u.continues ?? '',
     claudeCostUsd: Math.round(u.claude.costUsd * 10000) / 10000, claudeInput: u.claude.input, claudeCachedInput: u.claude.cachedInput, claudeOutput: u.claude.output,
     codexInput: u.codex.input, codexCachedInput: u.codex.cachedInput, codexOutput: u.codex.output,
     codexCostUsd: codexCost(u.codex), totalCostUsd: Math.round((u.claude.costUsd + codexCost(u.codex)) * 10000) / 10000,
