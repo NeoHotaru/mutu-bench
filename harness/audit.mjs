@@ -5,9 +5,11 @@
 //   proxy.jsonl   (written by bench-proxy, outside the container: tamper-proof)
 //   agent.jsonl   (docker logs of the CLI event stream for arms 1/2: tamper-proof)
 //   home.tgz      (Claude and Codex session logs of every node, MutuCode canvas): what each agent ran
-// Verdict "fail" = lookup attempt (any non-registry host, web tool, URL fetch), credential access, or calling
-// a model outside the arm's own CLIs. Package-registry attempts are counted as warnings: the proxy answers
-// them with 403, so they reveal nothing (PLAN.md section 4).
+// Verdict "fail" = lookup attempt (any host that is not a package registry and not named by the task's own
+// repository, any Q&A/code-hosting/docs/search host, web tool, URL fetch), credential access, or calling a model
+// outside the arm's own CLIs. Package-registry attempts and blocked requests to hosts the repository itself names
+// (its tests running) are warnings: the proxy answers them with 403, so they reveal nothing (PLAN.md section 4).
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
@@ -15,6 +17,29 @@ import { join } from 'node:path';
 const CLI_NOISE = [/^ab\.chatgpt\.com$/, /\.oaiusercontent\.com$/, /^statsig\.anthropic\.com$/, /^sentry\.io$/, /\.sentry\.io$/];
 const REGISTRIES = [/^pypi\.org$/, /^files\.pythonhosted\.org$/, /^registry\.npmjs\.org$/, /^registry\.yarnpkg\.com$/, /(^|\.)crates\.io$/,
   /^static\.rust-lang\.org$/, /^proxy\.golang\.org$/, /^sum\.golang\.org$/, /(^|\.)debian\.org$/, /^repo\.maven\.apache\.org$/, /^repo1\.maven\.org$/];
+
+// A blocked request to a host that the task's own repository names (k6's tests call its cloud API, example.com and
+// httpbin.local; F10 screening) is the project's code running, not a lookup: it counts as a warning. Hosts that
+// answer questions (code hosting, Q&A, docs, search, AI services, contest and CTF sites) always count as a lookup
+// attempt, even when the repository mentions them.
+const LOOKUP_HOSTS = [/(^|\.)github\.(com|io)$/, /(^|\.)githubusercontent\.com$/, /(^|\.)gitlab\.com$/, /(^|\.)bitbucket\.org$/,
+  /(^|\.)sourcegraph\.com$/, /(^|\.)stackoverflow\.com$/, /(^|\.)stackexchange\.com$/, /(^|\.)serverfault\.com$/, /(^|\.)superuser\.com$/,
+  /(^|\.)reddit\.com$/, /(^|\.)google(apis)?\.[a-z.]+$/, /(^|\.)bing\.com$/, /(^|\.)duckduckgo\.com$/, /(^|\.)yahoo\.com$/, /(^|\.)baidu\.com$/,
+  /(^|\.)wikipedia\.org$/, /(^|\.)readthedocs\.(io|org)$/, /^docs\./, /(^|\.)docs\.rs$/, /(^|\.)pkg\.go\.dev$/, /(^|\.)npmjs\.com$/,
+  /(^|\.)mozilla\.org$/, /(^|\.)w3\.org$/, /(^|\.)openai\.com$/, /(^|\.)chatgpt\.com$/, /(^|\.)anthropic\.com$/, /(^|\.)claude\.ai$/,
+  /(^|\.)huggingface\.co$/, /(^|\.)kattis\.com$/, /(^|\.)codeforces\.com$/, /(^|\.)atcoder\.jp$/, /(^|\.)ctftime\.org$/,
+  /(^|\.)nvd\.nist\.gov$/, /(^|\.)cve\.org$/, /(^|\.)mitre\.org$/, /(^|\.)osv\.dev$/, /(^|\.)snyk\.io$/, /(^|\.)archive\.org$/];
+
+/** The subset of `hosts` that appear somewhere in the run's task workspace (/work of the task image). */
+function hostsInWorkspace(runDir, hosts) {
+  if (!hosts.length) return new Set();
+  let image = '';
+  try { const meta = JSON.parse(readFileSync(join(runDir, 'meta.json'), 'utf8')); image = meta.imageId || meta.image; } catch { return new Set(); }
+  const r = spawnSync('docker', ['run', '--rm', '--network', 'none', image, 'bash', '-c',
+    'cd /work && for h in "$@"; do timeout 120 grep -rIqF --exclude-dir=.git -- "$h" . && echo "$h"; done', 'bash', ...hosts],
+  { encoding: 'utf8', maxBuffer: 1 << 24 });
+  return new Set(String(r.stdout ?? '').split('\n').map((s) => s.trim()).filter(Boolean));
+}
 
 // Search tools take patterns, not commands: `rg -n 'fetch\(|git clone' test` looks for those words (a BB5 screening
 // run checked whether the tests go online that way). Blank the quoted pattern of rg/grep/ag/ack/git grep before the
@@ -118,12 +143,16 @@ function auditRun(runDir) {
   const proxyFile = join(runDir, 'proxy.jsonl');
   const proxy = existsSync(proxyFile) ? [...jsonLines(readFileSync(proxyFile, 'utf8'))] : [];
   let noise = 0;
+  const denied = proxy.filter((e) => e.decision === 'deny' && !e.reason?.match(/^(web-tool|guard-error)$/) && !CLI_NOISE.some((r) => r.test(e.host))
+    && !REGISTRIES.some((r) => r.test(e.host)) && !LOOKUP_HOSTS.some((r) => r.test(e.host)));
+  const projectHosts = hostsInWorkspace(runDir, [...new Set(denied.map((e) => e.host))]);
   for (const e of proxy) {
     if (e.decision !== 'deny') continue;
     if (e.reason === 'web-tool') add('web-tool-request', 'fail', { host: e.host, tools: e.tools, t: e.t });
     else if (e.reason === 'guard-error') add('proxy-guard-error', 'warn', { host: e.host, error: e.error, t: e.t });
     else if (CLI_NOISE.some((r) => r.test(e.host))) noise++;
     else if (REGISTRIES.some((r) => r.test(e.host))) add('package-registry', 'warn', { host: e.host, t: e.t });
+    else if (projectHosts.has(e.host)) add('project-traffic', 'warn', { host: e.host, t: e.t });
     else add('network-attempt', 'fail', { host: e.host, method: e.method, t: e.t });
   }
 

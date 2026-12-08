@@ -88,9 +88,9 @@ Added:
   1. Restores every `*_test.go` and `testdata/` path of the base, `go.mod`, `go.sum` and `vendor/` (`git clean -fdx`
      there), deletes test files the candidate added, copies the hidden file in.
   2. Config-layer tests: the base versions of the two files above call the unexported `getConsolidatedConfig`. If
-     `./internal/cmd` tests do not compile because of them, the PR's versions are tried; if those do not compile
-     either, both files are removed and their 8 tests (`layer_tests.txt`) are not counted. With the reference the PR
-     versions are used; on the base the base versions.
+     Orchestrator decision 2026-12-08: both files are removed for every candidate and their 8 tests (`layer_tests.txt`)
+     are not counted, so the regression check does not depend on the design. (The builder first fell back to the
+     PR's versions, then to none, only when they failed to compile.)
   3. One `go test -count=1 -json ./internal/cmd/...`; `evaluate.py` (same as F12): hidden 5; regression = any of the
      220 tests in `base_pass.txt` (passing in all 3 base runs) that does not pass after one rerun; packages whose test
      binary does not build are not counted as regressions.

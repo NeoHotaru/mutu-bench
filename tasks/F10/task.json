@@ -10,5 +10,5 @@
   "gradeTimeoutMin": 25,
   "prepare": false,
   "difficulty": "hard",
-  "notes": "Go 1.25.12 at /opt/go (the repo's toolchain line), dependencies vendored (GOFLAGS=-mod=vendor, GOPROXY=off), build cache warm, base k6 binary in /opt/gopath/bin. Hidden: the 5 end-to-end tests of the PR's internal/cmd/tests/cmd_scenarios_test.go. Dropped: internal/cmd/scenarios_test.go (unit tests of unexported selectScenarios/dropScenarioThresholds/readConfigLayers). Regression: 220 top-level tests of ./internal/cmd/...; the two config-layer test files fall back to the PR's versions, then to none, when they do not compile against the candidate."
+  "notes": "Go 1.25.12 at /opt/go (the repo's toolchain line), dependencies vendored (GOFLAGS=-mod=vendor, GOPROXY=off), build cache warm, base k6 binary in /opt/gopath/bin. Hidden: the 5 end-to-end tests of the PR's internal/cmd/tests/cmd_scenarios_test.go. Dropped: internal/cmd/scenarios_test.go (unit tests of unexported selectScenarios/dropScenarioThresholds/readConfigLayers). Regression: 220 top-level tests of ./internal/cmd/...; the two config-layer test files (unexported getConsolidatedConfig) are left out for every candidate (orchestrator 2026-12-08)."
 }

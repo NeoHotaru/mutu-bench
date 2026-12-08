@@ -26,6 +26,14 @@ at a base where all parts of a bundle exist. Never skip because a task looks too
 For every candidate, built or skipped, write `candidates-v2/build-log/<ID>.md`: what you did, the result,
 and for a skip the exact reason with evidence (commands, outputs).
 
+## Recency (check before building)
+
+The problem itself must be new: the issue, advisory or feature request, and any public code attempting it
+(earlier pull requests, forks, patches on mailing lists), must date from after 2026-09-07, well after both
+models' knowledge cutoff (June 2026). Look at the PR's linked issues and at closed or unmerged PRs for the same
+fix or feature. If older public code exists, skip the candidate and say so in the build log (F6 was skipped
+because two community PRs from 2024 implemented the same feature).
+
 ## What a task needs (see tasks/README.md for the full contract)
 
 - Folder `tasks/<ID>/` with the candidate id as task id (e.g. `tasks/AH17`), image

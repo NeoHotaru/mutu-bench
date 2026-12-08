@@ -10,5 +10,5 @@
   "gradeTimeoutMin": 25,
   "prepare": false,
   "difficulty": "hard",
-  "notes": "Go 1.26.11 at /opt/go, module cache /opt/gopath/pkg/mod, GOPROXY=off, build cache warm. Hidden: 12 tests from the PR (client and proxy public behaviour); the PR's tests on unexported names it introduced (internal/crosshost unit tests, client core/transport tests on redirectOptions, one client subtest on redirectOptionsFor) are dropped, and with them the PR's two ride-along client fixes, which the prompt leaves out. Regression: 617 top-level tests of ./client/... ./middleware/proxy/... ./internal/... (base transport/core client tests left out when they do not compile against the candidate's unexported transport interface)."
+  "notes": "Go 1.26.11 at /opt/go, module cache /opt/gopath/pkg/mod, GOPROXY=off, build cache warm. Hidden: 12 tests from the PR (client and proxy public behaviour); the PR's tests on unexported names it introduced (internal/crosshost unit tests, client core/transport tests on redirectOptions, one client subtest on redirectOptionsFor) are dropped, and with them the PR's two ride-along client fixes, which the prompt leaves out. Regression: 617 top-level tests of ./client/... ./middleware/proxy/... ./internal/... (base transport/core client tests, which mock the unexported transport interface, are left out for every candidate; orchestrator 2026-12-08)."
 }

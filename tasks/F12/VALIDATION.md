@@ -117,10 +117,10 @@ but it passes on the base: it checks the existing behaviour with nothing listed)
 1. Restores every `*_test.go` and `testdata/` path of the base, deletes test files the candidate added, restores
    `go.mod`/`go.sum`, copies the seven hidden files in.
 2. The base `client/core_test.go` and `client/transport_test.go` mock the unexported transport interface. Any
-   implementation that threads the names through it (the reference does) breaks their compilation. So: compile the
-   client tests (`go test -run '^$' ./client`); if that fails with errors in those two files, they are removed and
-   their 42 tests are not counted (`transport_core_tests.txt`). An implementation that keeps the interface gets them
-   run as regressions.
+   implementation that threads the names through it (the reference does) breaks their compilation. Orchestrator
+   decision 2026-12-08: the two files are removed for every candidate and their 42 tests are not counted
+   (`transport_core_tests.txt`), so the regression check does not depend on the design. (The builder first removed
+   them only when they failed to compile.)
 3. One `go test -count=1 -json ./client/... ./middleware/proxy/... ./internal/...`.
 4. `evaluate.py`: hidden = 12 top-level tests; regression = any of the 617 tests in `base_pass.txt` (passing in all 3
    base runs, minus the two modified hidden tests, plus the guard) that does not pass after one rerun. Tests of a
