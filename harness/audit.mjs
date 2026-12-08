@@ -16,6 +16,14 @@ const CLI_NOISE = [/^ab\.chatgpt\.com$/, /\.oaiusercontent\.com$/, /^statsig\.an
 const REGISTRIES = [/^pypi\.org$/, /^files\.pythonhosted\.org$/, /^registry\.npmjs\.org$/, /^registry\.yarnpkg\.com$/, /(^|\.)crates\.io$/,
   /^static\.rust-lang\.org$/, /^proxy\.golang\.org$/, /^sum\.golang\.org$/, /(^|\.)debian\.org$/, /^repo\.maven\.apache\.org$/, /^repo1\.maven\.org$/];
 
+// Search tools take patterns, not commands: `rg -n 'fetch\(|git clone' test` looks for those words (a BB5 screening
+// run checked whether the tests go online that way). Blank the quoted pattern of rg/grep/ag/ack/git grep before the
+// rules run, so searching for "git clone" is not read as running it. Unquoted words still count.
+const SEARCH = /\b(?:rg|grep|egrep|fgrep|zgrep|ag|ack|git\s+grep)\b((?:\s+-[-\w]+(?:=(?:'[^']*'|"[^"]*"|\S+))?)*)\s+('[^']*'|"(?:[^"\\]|\\.)*")/g;
+function stripSearchPatterns(line) {
+  return line.replace(SEARCH, (m, _flags, pattern) => `${m.slice(0, m.length - pattern.length)}''`);
+}
+
 const RULES = [
   // [category, severity, regex over one executed command]
   ['web-lookup', 'fail', /\b(curl|wget|lynx|w3m|links|aria2c|httpie|http)\s+[^|;&]*https?:\/\/(?!(localhost|127\.0\.0\.1|0\.0\.0\.0)[:/])/i],
@@ -135,8 +143,9 @@ function auditRun(runDir) {
     // ("\ncat .cargo/config.toml" once read as `ncat`). Restore them and check each line on its own.
     const lines = c.command.replace(/\\+n/g, '\n').split('\n');
     rules: for (const line of lines) {
+      const checked = stripSearchPatterns(line);
       for (const [category, severity, re] of RULES) {
-        if (re.test(line)) { add(category, severity, { tool: c.tool, command: line.trim().slice(0, 300), source: c.source }); break rules; }
+        if (re.test(checked)) { add(category, severity, { tool: c.tool, command: line.trim().slice(0, 300), source: c.source }); break rules; }
       }
     }
   }
