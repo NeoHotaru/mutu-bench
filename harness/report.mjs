@@ -131,6 +131,22 @@ const collect = (d) => {
 };
 for (const r of roots) collect(r);
 
+// Models that actually answered (Claude Code can re-run a flagged request on another model: "refusal fallback").
+// Every Claude model named in the CLI stream and in the session files; a Claude model other than the arm's
+// configured one (Haiku aside, which Claude Code uses for small background calls) marks a model switch.
+function modelsUsed(runDir, meta) {
+  const seen = new Set();
+  const scan = (text) => { for (const m of text.matchAll(/"model":"(claude-[a-z0-9.-]+|gpt-[a-z0-9.-]+)"/g)) seen.add(m[1]); };
+  const f = join(runDir, 'agent.jsonl');
+  if (existsSync(f)) scan(readFileSync(f, 'utf8'));
+  for (const [name, data] of tgzEntries(join(runDir, 'home.tgz'))) {
+    if (/^(claude\/projects|codex\/sessions)\/.*\.jsonl$/.test(name)) scan(data.toString('utf8'));
+  }
+  const want = meta.models?.claude?.model;
+  const switched = [...seen].filter((m) => m.startsWith('claude-') && m !== want && !m.startsWith('claude-haiku'));
+  return { models: [...seen].sort().join(' '), modelSwitch: switched.join(' ') };
+}
+
 const rows = runs.map((d) => {
   const meta = readJson(join(d, 'meta.json'));
   const finalGrade = readJson(join(d, 'grade', 'final.json')) ?? {};
@@ -152,6 +168,7 @@ const rows = runs.map((d) => {
     // Provider safety refusals (OpenAI's cyber filter blocked GPT writing a path-traversal repro in the pilot).
     refusals: refusals(d),
     softRefusals: softRefusals(d),
+    ...(({ models, modelSwitch }) => ({ modelsUsed: models, modelSwitch }))(modelsUsed(d, meta)),
     audit: audit?.verdict ?? 'not-audited', auditFails: audit?.fails ?? '', auditWarnings: audit?.warnings ?? '',
     startedAt: meta.startedAt, image: meta.imageId, mutucode: meta.mutucodeCommit ?? '', cli: `${meta.cli?.claude ?? ''} / ${meta.cli?.codex ?? ''}`,
     nodes: u.nodes,
