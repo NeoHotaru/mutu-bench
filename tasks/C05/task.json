@@ -1,0 +1,13 @@
+{
+  "id": "C05",
+  "track": "C",
+  "title": "NWERC 2026 F: Fighting Food Waste",
+  "source": "https://2026.nwerc.eu (problem package nwerc2026-problems.zip, fightingfoodwaste)",
+  "image": "mutu-bench/task-c05",
+  "timeLimitMin": 120,
+  "publicTest": "bash /opt/c05/run_samples.sh",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "level 1 (contest solve rate 5-10 %)",
+  "notes": "Contest stats: 12/139 teams solved it (8.6 %). Limits: 3 s CPU per test (problems.yaml), 2048 MiB (format default; the NWERC 2026 judge sandbox has 2 GiB). 96 secret tests (answers possible/impossible), default output validator (Kattis problemtools default_validator.cc, no flags). solution.py runs with PyPy 3.11 (pypy3 7.3.23), as on the NWERC 2026 judge. publicTest runs a root-owned copy of run_samples.sh, the samples and check.py in /opt/c05."
+}

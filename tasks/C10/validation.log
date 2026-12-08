@@ -1,0 +1,43 @@
+task-check C10  2026-12-08T16:45:09Z
+ok    LF line endings
+sha256:782420d5ad92c0083a061a71acca254818a94eece3c62c792e0809c8bc876f43
+ok    image builds (mutu-bench/task-c10)
+image size: 0.84 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 -pipe
+01                                 AC  cpu  0.003s wall  0.004s rss     9.9 MiB 
+02                                 AC  cpu  0.003s wall  0.003s rss     9.9 MiB 
+03                                 AC  cpu  0.003s wall  0.004s rss     9.9 MiB 
+04                                 AC  cpu  0.003s wall  0.004s rss     9.9 MiB 
+05                                 AC  cpu  0.001s wall  0.004s rss     9.9 MiB 
+06                                 AC  cpu  0.003s wall  0.003s rss     9.9 MiB 
+07                                 AC  cpu  0.001s wall  0.004s rss     9.9 MiB 
+08                                 AC  cpu  0.001s wall  0.004s rss     9.9 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"AC 8; max cpu 0.003s (04), max rss 9.9 MiB; limits 1.0s cpu / 1024 MiB"}
+reference: RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"AC 8; max cpu 0.003s (04), max rss 9.9 MiB; limits 1.0s cpu / 1024 MiB"}
+ok    reference passes (run 1)
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 -pipe
+01                                 AC  cpu  0.003s wall  0.004s rss    10.0 MiB 
+02                                 AC  cpu  0.001s wall  0.003s rss    10.2 MiB 
+03                                 AC  cpu  0.003s wall  0.004s rss    10.2 MiB 
+04                                 AC  cpu  0.004s wall  0.004s rss    10.2 MiB 
+05                                 AC  cpu  0.002s wall  0.005s rss    10.2 MiB 
+06                                 AC  cpu  0.004s wall  0.005s rss    10.2 MiB 
+07                                 AC  cpu  0.004s wall  0.005s rss    10.2 MiB 
+08                                 AC  cpu  0.004s wall  0.005s rss    10.2 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"AC 8; max cpu 0.004s (07), max rss 10.2 MiB; limits 1.0s cpu / 1024 MiB"}
+reference: RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"AC 8; max cpu 0.004s (07), max rss 10.2 MiB; limits 1.0s cpu / 1024 MiB"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 1 s
+no /work/solution.cpp or /work/solution.py yet
+TASK-CHECK PASSED

@@ -1,0 +1,79 @@
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..2aaf875
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,73 @@
++#include <bits/stdc++.h>
++using namespace std;
++typedef long long ll;
++
++map<int,int> xs,ys,zs;
++
++struct vec2{
++  int a,b;
++};
++
++vector<vector<ll>> draw(
++    vector<vec2> const &p,
++    map<int,int> const &as,
++    map<int,int> const &bs){
++  int const n=as.size();
++  int const m=bs.size();
++
++  vector<vector<ll>> res(n,vector<ll>(m,0ll));
++  for (int i=0,j=p.size()-1; i<p.size(); j=i++){
++    if (p[j].a==p[i].a) continue;
++    int b=bs.find(p[i].b)->second;
++    int ja=as.find(p[j].a)->second;
++    int ia=as.find(p[i].a)->second;
++    ++res[ja][b];
++    --res[ia][b];
++  }
++  for (int i=n; i--;){
++    for (int j=m; j--;){
++      if (i>0) res[i-1][j]+=res[i][j];
++      if (j>0) res[i][j-1]+=res[i][j];
++      if (i>0 and j>0) res[i-1][j-1]-=res[i][j];
++    }
++  }
++  return res;
++}
++
++int main(){
++  // xy, zy, xz
++  vector<vec2> proj[3]={};
++
++  for (int i=0; i<3; i++){
++    int n; cin>>n; proj[i].resize(n);
++    for (vec2 &v: proj[i]) cin>>v.a>>v.b;
++  }
++
++  // coordinate compression
++  for (int i=0; i<proj[0].size(); i++) xs[proj[0][i].a]=ys[proj[0][i].b];
++  for (int i=0; i<proj[1].size(); i++) zs[proj[1][i].a]=ys[proj[1][i].b];
++  for (int i=0; i<proj[2].size(); i++) xs[proj[2][i].a]=zs[proj[2][i].b];
++
++  {int i=0; for (auto &it: xs) it.second=i++;}
++  {int i=0; for (auto &it: ys) it.second=i++;}
++  {int i=0; for (auto &it: zs) it.second=i++;}
++
++  // rasterisation
++  vector<vector<ll>> xy=draw(proj[0],xs,ys),
++                     zy=draw(proj[1],zs,ys),
++                     xz=draw(proj[2],xs,zs);
++
++  // intersection
++  ll res=0;
++  for (auto x2=xs.begin(),x1=xs.begin(); x2!=xs.end(); x1=x2++)
++    for (auto y2=ys.begin(),y1=ys.begin(); y2!=ys.end(); y1=y2++)
++      for (auto z2=zs.begin(),z1=zs.begin(); z2!=zs.end(); z1=z2++){
++        int x=x2->second;
++        int y=y2->second;
++        int z=z2->second;
++        if (xy[x][y]*zy[z][y]*xz[x][z]){
++          res+=(x2->first-x1->first)*(ll)(y2->first-y1->first)*(ll)(z2->first-z1->first);
++        }
++      }
++  cout<<res<<endl;
++}

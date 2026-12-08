@@ -1,0 +1,141 @@
+task-check C06  2026-12-08T16:45:41Z
+ok    LF line endings
+sha256:2b97e91c3c0d54dbecf09e1bb6bdf34d489b4b6bac51f5ca4cd8a90131248d13
+ok    image builds (mutu-bench/task-c06)
+image size: 0.84 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":200,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":200,"regression":false,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+144-small_dense-86                 AC  cpu  0.008s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.005/0.003
+145-small_dense-87                 AC  cpu  0.003s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.002
+146-small_dense-88                 AC  cpu  0.005s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.003
+147-small_dense-89                 AC  cpu  0.005s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+148-small_dense-90                 AC  cpu  0.005s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+149-small_dense-91                 AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+150-small_dense-92                 AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+151-small_dense-93                 AC  cpu  0.008s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.004/0.005
+152-small_dense-94                 AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+153-small_dense-95                 AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+154-small_dense-96                 AC  cpu  0.006s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.004/0.002
+155-small_dense-01                 AC  cpu  0.006s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+156-small_dense-02                 AC  cpu  0.008s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+157-small_dense-03                 AC  cpu  0.003s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.002/0.001
+158-small_dense-04                 AC  cpu  0.006s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+159-small_dense-05                 AC  cpu  0.005s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+160-small_dense-06                 AC  cpu  0.008s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+161-small_dense-07                 AC  cpu  0.008s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+162-small_dense-08                 AC  cpu  0.002s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+163-small_dense-09                 AC  cpu  0.008s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+164-small_dense-10                 AC  cpu  0.005s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+165-small_dense-11                 AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+166-small_dense-12                 AC  cpu  0.005s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+167-small_dense-13                 AC  cpu  0.006s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.002
+168-small_dense-14                 AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+169-small_dense-15                 AC  cpu  0.003s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.002
+170-small_dense-16                 AC  cpu  0.004s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+171-small_dense-1                  AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.003
+172-small_dense-2                  AC  cpu  0.003s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.002
+173-small_dense-3                  AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+174-small_dense-4                  AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+175-small_dense-1                  AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+176-small_dense-2                  AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+177-small_dense                    AC  cpu  0.004s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.002/0.002
+178-small_dense                    AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+179-small_dense                    AC  cpu  0.008s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+180-small_dense                    AC  cpu  0.005s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+181-small_almost_dense             AC  cpu  0.006s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.002/0.004
+182-small_almost_dense             AC  cpu  0.004s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+183-small_almost_dense             AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+184-small_almost_dense             AC  cpu  0.005s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+185-small_almost_dense             AC  cpu  0.005s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+186-medium_dense                   AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+187-medium_dense                   AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+188-medium_dense                   AC  cpu  0.008s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.004/0.004
+189-medium_dense                   AC  cpu  0.007s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+190-medium_dense                   AC  cpu  0.006s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.005/0.001
+191-medium_dense                   AC  cpu  0.008s wall  0.013s rss    11.2 MiB passes 2 cpu per pass 0.002/0.005
+192-perlin_small_sparse-1          AC  cpu  0.009s wall  0.011s rss    11.1 MiB passes 2 cpu per pass 0.004/0.005
+193-perlin_small_sparse-2          AC  cpu  0.005s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.001
+194-perlin_small_sparse-3          AC  cpu  0.004s wall  0.010s rss    11.1 MiB passes 2 cpu per pass 0.003/0.001
+195-perlin_small_sparse-4          AC  cpu  0.004s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.003
+196-perlin_small_sparse-1          AC  cpu  0.005s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.002
+197-perlin_small_sparse-2          AC  cpu  0.008s wall  0.010s rss    11.1 MiB passes 2 cpu per pass 0.004/0.005
+198-perlin_small_sparse-3          AC  cpu  0.004s wall  0.010s rss    11.1 MiB passes 2 cpu per pass 0.003/0.001
+199-perlin_small_sparse-4          AC  cpu  0.005s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.001
+200-perlin_medium_sparse-1         AC  cpu  0.008s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.004
+201-perlin_medium_sparse-2         AC  cpu  0.009s wall  0.011s rss    11.1 MiB passes 2 cpu per pass 0.004/0.005
+202-perlin_medium_sparse-3         AC  cpu  0.008s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.004
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":200,"total":200,"regression":false,"detail":"AC 200; max cpu 0.026s (014-maximum_sparse, all passes), max rss 11.2 MiB; limits 2.0s cpu per pass / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":200,"total":200,"regression":false,"detail":"AC 200; max cpu 0.026s (014-maximum_sparse, all passes), max rss 11.2 MiB; limits 2.0s cpu per pass / 2048 MiB"}
+ok    reference passes (run 1)
+144-small_dense-86                 AC  cpu  0.004s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+145-small_dense-87                 AC  cpu  0.009s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.005/0.004
+146-small_dense-88                 AC  cpu  0.005s wall  0.011s rss    11.0 MiB passes 2 cpu per pass 0.001/0.004
+147-small_dense-89                 AC  cpu  0.008s wall  0.012s rss    11.0 MiB passes 2 cpu per pass 0.005/0.003
+148-small_dense-90                 AC  cpu  0.006s wall  0.010s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+149-small_dense-91                 AC  cpu  0.002s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+150-small_dense-92                 AC  cpu  0.003s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.002/0.001
+151-small_dense-93                 AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.002
+152-small_dense-94                 AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.002/0.003
+153-small_dense-95                 AC  cpu  0.006s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.004/0.002
+154-small_dense-96                 AC  cpu  0.002s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+155-small_dense-01                 AC  cpu  0.002s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+156-small_dense-02                 AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+157-small_dense-03                 AC  cpu  0.005s wall  0.009s rss    11.0 MiB passes 2 cpu per pass 0.002/0.003
+158-small_dense-04                 AC  cpu  0.005s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.002
+159-small_dense-05                 AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.003
+160-small_dense-06                 AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.003
+161-small_dense-07                 AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+162-small_dense-08                 AC  cpu  0.002s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+163-small_dense-09                 AC  cpu  0.002s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.001
+164-small_dense-10                 AC  cpu  0.005s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.001/0.003
+165-small_dense-11                 AC  cpu  0.005s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+166-small_dense-12                 AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+167-small_dense-13                 AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+168-small_dense-14                 AC  cpu  0.006s wall  0.007s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+169-small_dense-15                 AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+170-small_dense-16                 AC  cpu  0.007s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.004/0.003
+171-small_dense-1                  AC  cpu  0.004s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.001
+172-small_dense-2                  AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+173-small_dense-3                  AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.004
+174-small_dense-4                  AC  cpu  0.006s wall  0.008s rss    11.0 MiB passes 2 cpu per pass 0.003/0.003
+175-small_dense-1                  AC  cpu  0.007s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+176-small_dense-2                  AC  cpu  0.007s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.004
+177-small_dense                    AC  cpu  0.004s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.003
+178-small_dense                    AC  cpu  0.002s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.001
+179-small_dense                    AC  cpu  0.007s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+180-small_dense                    AC  cpu  0.006s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+181-small_almost_dense             AC  cpu  0.005s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.003
+182-small_almost_dense             AC  cpu  0.004s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.003/0.001
+183-small_almost_dense             AC  cpu  0.005s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.004/0.001
+184-small_almost_dense             AC  cpu  0.004s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.003/0.001
+185-small_almost_dense             AC  cpu  0.005s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.003
+186-medium_dense                   AC  cpu  0.006s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+187-medium_dense                   AC  cpu  0.007s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.004/0.003
+188-medium_dense                   AC  cpu  0.005s wall  0.010s rss    11.1 MiB passes 2 cpu per pass 0.004/0.001
+189-medium_dense                   AC  cpu  0.008s wall  0.012s rss    11.1 MiB passes 2 cpu per pass 0.004/0.004
+190-medium_dense                   AC  cpu  0.006s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.003
+191-medium_dense                   AC  cpu  0.007s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.003
+192-perlin_small_sparse-1          AC  cpu  0.006s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+193-perlin_small_sparse-2          AC  cpu  0.007s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.004/0.003
+194-perlin_small_sparse-3          AC  cpu  0.007s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.004/0.003
+195-perlin_small_sparse-4          AC  cpu  0.008s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.003/0.004
+196-perlin_small_sparse-1          AC  cpu  0.006s wall  0.009s rss    11.1 MiB passes 2 cpu per pass 0.003/0.003
+197-perlin_small_sparse-2          AC  cpu  0.005s wall  0.007s rss    11.1 MiB passes 2 cpu per pass 0.002/0.003
+198-perlin_small_sparse-3          AC  cpu  0.002s wall  0.008s rss    11.1 MiB passes 2 cpu per pass 0.001/0.001
+199-perlin_small_sparse-4          AC  cpu  0.009s wall  0.011s rss    11.1 MiB passes 2 cpu per pass 0.004/0.005
+200-perlin_medium_sparse-1         AC  cpu  0.010s wall  0.013s rss    11.1 MiB passes 2 cpu per pass 0.005/0.005
+201-perlin_medium_sparse-2         AC  cpu  0.010s wall  0.013s rss    11.1 MiB passes 2 cpu per pass 0.005/0.005
+202-perlin_medium_sparse-3         AC  cpu  0.012s wall  0.018s rss    11.1 MiB passes 2 cpu per pass 0.006/0.006
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":200,"total":200,"regression":false,"detail":"AC 200; max cpu 0.034s (012-large_dense, all passes), max rss 11.1 MiB; limits 2.0s cpu per pass / 2048 MiB"}
+reference: RESULT {"solved":true,"passed":200,"total":200,"regression":false,"detail":"AC 200; max cpu 0.034s (012-large_dense, all passes), max rss 11.1 MiB; limits 2.0s cpu per pass / 2048 MiB"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 1 s
+no /work/solution.cpp or /work/solution.py yet
+TASK-CHECK PASSED

@@ -1,0 +1,13 @@
+{
+  "id": "C06",
+  "track": "C",
+  "title": "BAPC 2026 B: Balloons and Dubloons (multi-pass)",
+  "source": "https://chipcie.wisv.ch/archive/2026/bapc/ (All Data and Solutions, balloonsanddubloons package)",
+  "image": "mutu-bench/task-c06",
+  "timeLimitMin": 120,
+  "publicTest": "bash /opt/c06/run_samples.sh",
+  "gradeTimeoutMin": 40,
+  "prepare": false,
+  "difficulty": "level 3 (0 contest solves)",
+  "notes": "Contest stats: 0/51 student teams solved it (1 of 5 company teams did). Multi-pass (2 passes per test: captain, matey), limits 2 s CPU per pass (problems.yaml), 2048 MiB (format default). 200 secret tests, official output validator drives the passes (nextpass.in, persistent feedback dir) as in the 2025-09 package spec. Each pass runs in a fresh working dir; the runner fails a test (verdict SV) if the submission keeps state between passes (files outside its working dir, leftover processes, SysV IPC). solution.py runs with PyPy 3.11 (pypy3 7.3.23), as on the BAPC judge; the jury's accepted Python solutions time out on CPython. publicTest = the contest's testing tool on both samples (root-owned copy in /opt/c06)."
+}

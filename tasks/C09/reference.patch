@@ -1,0 +1,130 @@
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..d65096c
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,124 @@
++#include <bits/stdc++.h>
++using namespace std;
++
++int main(){
++  int n,ns; cin>>ns; n=ns*ns;
++  int sxi,ir,ic; cin>>ir>>ic; sxi=(--ir)*ns+(--ic);
++
++  int exi=-1;
++
++  // Find all of the parents (reverse edges).
++  vector<int> p(n,-1);
++  for (int i=0; i<ns; i++){
++    string s; cin>>s;
++    for (int j=0; j<ns; j++){
++      int ix=i*ns+j;
++      int pi=i+(s[j]=='u'?-1:s[j]=='d'?+1:0);
++      int pj=j+(s[j]=='l'?-1:s[j]=='r'?+1:0);
++      if (0<=pi and pi<ns and 0<=pj and pj<ns){
++        p[ix]=pi*ns+pj;
++      }else{
++        if (exi==-1){
++          exi=ix;
++        }else{
++          cout<<"impossible"<<endl;
++          return 0;
++        }
++      }
++    }
++  }
++
++  // Confirm exit.
++  if (exi==-1){
++    // Identify safe places to stop.
++    vector<bool> allowed(n);
++    for (int i=n; i--;)
++      if (p[i]-i==p[p[i]]-p[i])
++        allowed[i]=true;
++
++    // Find one in a terminal cycle.
++    vector<bool> visited(n);
++    vector<int> todo={0};
++    for (int i=0; i<todo.size(); i++){
++      int x=todo[i];
++      if (not visited[p[x]]){
++        visited[p[x]]=true;
++        todo.push_back(p[x]);
++      }else{
++        while (visited[p[x]]){
++          if (allowed[todo.back()]){
++            exi=p[todo.back()];
++          }
++          visited[todo.back()]=false;
++          todo.pop_back();
++        }
++        break;
++      }
++    }
++
++    // No safe exit = no solve.
++    if (exi==-1){
++      cout<<"impossible"<<endl;
++      return 0;
++    }
++    p[exi]=-1;
++  }
++
++  // Create forward edges.
++  vector<vector<int>> e(n);
++  for (int i=n; i--;)
++    if (p[i]!=-1)
++      e[p[i]].push_back(i);
++
++  // Check for no other cycles.
++  {
++    vector<bool> visited(n); visited[exi]=0;
++    vector<int> todo={exi};
++    for (int i=0; i<todo.size(); i++){
++      for (int j: e[todo[i]])
++        if (not visited[j]){
++          todo.push_back(j);
++          visited[j]=true;
++        }
++    }
++    if (todo.size()!=n){
++      cout<<"impossible"<<endl;
++    }
++  }
++
++  // Construct the solution.
++  vector<int> sol={sxi};
++
++  // 1. Navigate to the exit.
++  while (sol.back()!=exi){
++    sol.push_back(p[sol.back()]);
++  }
++
++  // 2. Trace all of the paths in reverse.
++  {
++    vector<bool> visited(n);
++    stack<pair<int,int>> todo;
++    todo.push({exi,0});
++    while (not todo.empty()){
++      int x=todo.top().first; int y=todo.top().second; todo.pop();
++      if (x!=sol.back()){
++        sol.push_back(x);
++      }
++      if (y<e[x].size()){
++        todo.push({x,y+1});
++        todo.push({e[x][y],0});
++      }
++    }
++  }
++
++  // 3. Print
++  vector<pair<int,char>> res;
++  for (int i=0,j=0; i+1<sol.size(); i=j){
++    for (j=i+1; j+1<sol.size() and sol[j+1]-sol[j]==sol[i+1]-sol[i]; ++j);
++    int lr=(sol[j]/ns)-(sol[i]/ns);
++    int lc=(sol[j]%ns)-(sol[i]%ns);
++    res.emplace_back(abs(lr)+abs(lc),(lr>0?'d':lr<0?'u':lc>0?'r':lc<0?'l':'?'));
++  }
++  cout<<res.size()<<endl;
++  for (auto const &i: res) cout<<i.first<<" "<<i.second<<endl;
++}

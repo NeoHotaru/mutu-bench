@@ -1,0 +1,74 @@
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..b12959a
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,67 @@
++#include <iostream>
++#include <vector>
++#include <string>
++
++#pragma GCC optimize("O3")
++using namespace std;
++#define rep(i,a,b) for(int i=(a); i<(b); ++i)
++#define all(x) x.begin(),x.end()
++#define sz(x) int(x.size())
++typedef long long ll;
++typedef unsigned long long ull;
++typedef vector<int> vi;
++typedef vector<vi> vvi;
++
++void print_grid(vector<string> grid, ll x, ll y, char c){
++    grid[y][x] = c;
++    for (const string& row : grid) {
++        cout << row << endl;
++    }
++}
++
++int main(){
++    cin.tie(NULL),ios::sync_with_stdio(false);
++    
++    string role; cin >> role;
++
++    ll n, m, k = 0, sm = 0, it = 0, at, X; cin >> n >> m;
++    vector<string> a(n);
++    for(auto& v : a) {
++        cin >> v;
++        for(auto c : v) if (c != '~') {
++            if (c == '#') at = it, X = k;
++            if (c != '.') sm += it, ++k;
++            ++it;
++        } 
++    }
++    X = (X + 2) % (k + 1);
++    
++    if (role[0] == 'c'){
++        it = 0;
++        rep(i,0,n) rep(j,0,m) if (a[i][j] != '~') {
++            ll cur = (X + (it < at) - sm) % (k+1);
++            cur = (cur + (k+1)) % (k+1);
++            if (a[i][j] == '.' and it % (k+1) == cur) {
++                print_grid(a, j, i, 'X');
++                exit(0);
++            }
++            ++it;
++        }
++    }else{
++        it = 0, X = 0;
++        rep(i,0,n) rep(j,0,m) if (a[i][j] != '~') {
++            if (a[i][j] != '.') if (X++%k == (sm+k-2)%k) {
++                print_grid(a, j, i, '#');
++                exit(0);
++            }
++            ++it;
++        } 
++    }
++}
++
++/* 
++
++d
++7 1
++XX..X..
++*/
+\ No newline at end of file

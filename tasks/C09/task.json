@@ -1,0 +1,13 @@
+{
+  "id": "C09",
+  "track": "C",
+  "title": "UKIEPC 2026 L: Lawn Stripes",
+  "source": "https://ukiepc.info/2026 (problem package ukiepc2026packages.zip, lawnstripes; limits from https://open.kattis.com/problems/lawnstripes)",
+  "image": "mutu-bench/task-c09",
+  "timeLimitMin": 120,
+  "publicTest": "bash /opt/c09/run_samples.sh",
+  "gradeTimeoutMin": 10,
+  "prepare": false,
+  "difficulty": "level 2 (contest solve rate 0.5-5 %)",
+  "notes": "Contest stats: 10/360 ICPC teams solved it (2.8 %; 3.8 % of the 261 teams with at least one solve). Limits from the Kattis problem page (the package has none): 1 s CPU per test, 1024 MiB. Only 5 secret test files (one case each), the official package data, unchanged. Official custom output validator (output_validators/validate.cc). solution.py runs with PyPy 3.11 (pypy3 7.3.23), the Python Kattis uses. publicTest runs a root-owned copy of run_samples.sh, the samples and check.py in /opt/c09."
+}
