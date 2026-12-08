@@ -8,11 +8,11 @@
 # the public ones; the publish log maps them.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; ROOT="$(cygpath -m "$ROOT" 2>/dev/null || echo "$ROOT")"
 REMOTE="https://github.com/NeoHotaru/mutu-bench.git"
 NAME="NeoHotaru"
 EMAIL="258753423+NeoHotaru@users.noreply.github.com"
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)"; TMP="$(cygpath -m "$TMP" 2>/dev/null || echo "$TMP")"
 trap 'rm -rf "$TMP"' EXIT
 
 git clone -q --no-local "$ROOT" "$TMP/repo"
