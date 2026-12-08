@@ -27,7 +27,7 @@ tasks/<ID>/
   "title": "nbconvert: path traversal when writing extracted outputs",
   "source": "https://github.com/advisories/GHSA-pjvx-prjx-h659",
   "image": "mutu-bench/task-a1",
-  "timeLimitMin": 90,
+  "timeLimitMin": 120,
   "publicTest": "cd /work && /opt/venv/bin/python -m pytest -q -x tests/test_nbconvertapp.py",
   "gradeTimeoutMin": 20,
   "prepare": false,
@@ -36,6 +36,8 @@ tasks/<ID>/
 }
 ```
 
+- `timeLimitMin`: 120 for a single issue, advisory, problem or challenge; 180 for bundles (track A/B) and
+  feature tasks (track F). Pilot tasks used 90. Screening runs override it with `--limit-min 30`.
 - `publicTest`: a command any arm may run and that arm 4 uses to pick one of its N candidates. It must
   only use what is in the image (the repo's own tests, the problem's sample tests). Never hidden tests.
 - `prepare`: true when `hidden/prepare.sh` exists.
