@@ -12,6 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { diskStatus } from './diskguard.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = (process.env.BENCH_DATA ?? 'F:/mutu-bench-data').replace(/\\/g, '/');
@@ -66,6 +67,9 @@ function expectedUse(arm, provider) {
 
 async function gate(arms) {
   for (;;) {
+    // Disk first: a full drive takes Docker down for everyone (2026-12-08). Wait, and say so, until space is freed.
+    const disk = diskStatus();
+    if (!disk.ok) { log(`disk: ${disk.message}; waiting 10 min (free space, then the batch continues)`); await sleep(10 * 60_000); continue; }
     const q = probe();
     const need = new Map();
     for (const a of arms) for (const p of providers(a)) need.set(p, (need.get(p) ?? 0) + expectedUse(a, p));

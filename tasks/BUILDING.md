@@ -119,9 +119,13 @@ original (the same responses to the same inputs). Writeups and solvers must neve
 - Do not commit; the orchestrator reviews and commits.
 - Never run the `claude` or `codex` CLIs, `harness/run.mjs` or `harness/batch.mjs` (screening runs are the
   orchestrator's job; they cost the owner's quota).
-- Docker: other agents build at the same time on 12 CPUs and drive F: (about 150 GB free). No global
-  `docker system prune` / `builder prune`; remove only your own failed or intermediate images. Keep images
-  lean and report each image's size.
+- Docker: other agents build at the same time on 12 CPUs. Docker's data disk is on drive F:, which also holds
+  the owner's own files; on 2026-12-08 parallel builds filled it to 0 bytes and Docker went down for every
+  agent. Run `node harness/diskguard.mjs` before every long build (task-check refuses to build below 40 GB
+  free); if it fails, stop and report instead of building. Keep images lean: multi-stage builds, no build
+  trees or debug info the agents do not need, caches cleaned in the same layer. An image over 10 GB needs a
+  reason in VALIDATION.md. Remove your own failed or intermediate images as soon as you no longer need
+  them. No global `docker system prune` / `builder prune`.
 - Never print or copy credentials. Use the internet freely for building; the agents being tested have none.
 
 ## Final reply

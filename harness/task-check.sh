@@ -25,6 +25,8 @@ crlf="$(node -e 'const fs=require("fs"),p=require("path");const bad=[];const wal
 [ -z "$crlf" ] && check "LF line endings" ok || check "LF line endings" "CRLF in: $crlf"
 
 # 1. Build.
+# A full drive takes Docker down for every agent (2026-12-08): never build below the minimum free space.
+if ! diskmsg="$(node "$ROOT/harness/diskguard.mjs")"; then check "disk space before build" "$diskmsg; free space first"; exit 1; fi
 if docker build -q -t "$IMAGE" "$TASK/build" >> "$LOG" 2>&1; then check "image builds ($IMAGE)" ok
 else check "image builds" "docker build failed (see log)"; exit 1; fi
 SVC_IMAGE="$(node -e 'const t=require(process.argv[1]);console.log(t.service?.image??"")' "$TASK/task.json")"
