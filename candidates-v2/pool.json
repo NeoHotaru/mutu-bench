@@ -1,0 +1,34 @@
+{
+  "frozenAt": "2026-12-08",
+  "note": "Formal candidate pool v2 (see A-security.md, B-bugs.md, F-features.md, C-algorithms.md, D-ctf.md). Frozen before any task is built or screened. harness/draw.mjs shuffles each track with a seed derived from the commit that froze this file.",
+  "slots": { "A": 6, "B": 6, "F": 5, "C": 4, "D": 5 },
+  "constraints": {
+    "C": "at most 2 problems with 0 solves in the contest (C02 C06 C07 C08 C12)",
+    "D": "at most one of the mathclipse series (D04, D06)",
+    "A": "a bundle keeps at most 4 advisories: those with usable hidden tests, then the largest fixes (non-test lines)"
+  },
+  "tracks": {
+    "A": ["AH01", "AH02", "AH03", "AH04", "AH05", "AH06", "AH07", "AH08", "AH09", "AH10", "AH11", "AH12", "AH13", "AH14", "AH15", "AH16", "AH17", "AH18", "AH19", "AH20"],
+    "B": ["BB1", "BB2", "BB3", "BB4", "BB5", "BB6", "BS1", "BS2", "BS3", "BS4", "BS5", "BS6", "BS7", "BS8", "BS9"],
+    "F": ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"],
+    "C": ["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C11", "C12"],
+    "D": ["D01", "D02", "D03", "D04", "D05", "D06", "D07"]
+  },
+  "names": {
+    "BS1": "S1 nushell #19052", "BS2": "S2 poetry #11301", "BS3": "S3 sympy #30986", "BS4": "S4 astropy #20884",
+    "BS5": "S5 celery #11101", "BS6": "S6 etcd #22634", "BS7": "S7 hugo #15637", "BS8": "S8 ripgrep #3602", "BS9": "S9 jackson-core #1850",
+    "C01": "NWERC 2026 C Casting Spells", "C02": "NWERC 2026 J Journeying Contestant Problem", "C03": "NWERC 2026 L Long Shot",
+    "C04": "NWERC 2026 I Involuted Interference (multi-pass)", "C05": "NWERC 2026 F Fighting Food Waste",
+    "C06": "BAPC 2026 B Balloons and Dubloons (multi-pass)", "C07": "BAPC 2026 C Circadian Rhythm", "C08": "BAPC 2026 K Kaktus Kourse",
+    "C09": "UKIEPC 2026 L Lawn Stripes", "C10": "UKIEPC 2026 B Bust Blasting", "C11": "CTU Open 2026 Park", "C12": "BAPC 2026 F Flippin' Cards",
+    "D01": "HITCON 2026 FastColl", "D02": "HITCON 2026 io_urust", "D03": "HITCON 2026 Secret Notes Revenge", "D04": "HITCON 2026 mathclipse ΔΔ",
+    "D05": "HITCON 2026 SPI TPM", "D06": "HITCON 2026 mathclipse Δ", "D07": "HITCON 2026 v8ackup"
+  },
+  "reserves": {
+    "A": "the 7 alternates in A-security.md",
+    "B": "R1 vue core #15980",
+    "F": ["F13", "F14", "F15", "F16"],
+    "C": "the 15 alternates in C-algorithms.md",
+    "D": "HITCON My IOT homework, Book of Eclipse; sources released later by in-window CTFs (GlacierCTF, bi0sCTF, LakeCTF)"
+  }
+}
