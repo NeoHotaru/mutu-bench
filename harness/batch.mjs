@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Runs a batch of tasks through the arms in a fixed, quota-aware schedule, then audits, grades and reports.
 //   node harness/batch.mjs --name pilot --tasks A1,A7,B6,B16,C3,D1 [--steps 1+2,3,5] [--rotate] [--reps 1]
-//                          [--smoke] [--limit-min M] [--max5h 85] [--max7d 80] [--dry]
+//                          [--smoke] [--limit-min M] [--max5h 85] [--max7d 80] [--stop-at-week] [--dry]
 // Schedule (PLAN.md section 3): arms in one step run in parallel (1+2 use separate quota pools), steps run one
 // after another. --rotate shifts the step order per task so no arm always runs when quota is tight.
 // Before every step it probes both subscriptions' quota (a tiny request each). It waits for the 5-hour window
-// to reset when a run would not fit, and stops when the weekly window is nearly used up. Re-running the same
-// command resumes: finished runs are skipped, runs cut off by quota are repeated.
+// to reset when a run would not fit, and for the weekly reset when the weekly window passes --max7d (or stops
+// there with --stop-at-week), so it can run unattended for days. Runs cut off by quota are repeated in later
+// passes; re-running the same command resumes too (finished runs are skipped).
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -73,8 +74,14 @@ async function gate(arms) {
       const s = q[p];
       if (!s || s.error) { log(`quota probe for ${p} failed: ${s?.error ?? 'no data'}; waiting 10 min`); waitUntil = Math.max(waitUntil, Date.now() + 10 * 60_000); continue; }
       log(`quota ${p}: 5h ${s.fiveHour.toFixed(0)}%, week ${s.week.toFixed(0)}% (this step needs about ${use.toFixed(0)} points of the 5h window)`);
-      if (s.week + use / 5 > max7d) { log(`STOP: ${p} weekly quota at ${s.week.toFixed(0)}% (resets ${new Date(s.weekResetsAt).toISOString()})`); process.exit(3); }
-      if (s.fiveHour + use > max5h) waitUntil = Math.max(waitUntil, s.fiveHourResetsAt + 2 * 60_000);
+      if (s.week + use / 5 > max7d) {
+        if (has('stop-at-week')) { log(`STOP: ${p} weekly quota at ${s.week.toFixed(0)}% (resets ${new Date(s.weekResetsAt).toISOString()})`); process.exit(3); }
+        log(`${p} weekly quota at ${s.week.toFixed(0)}%: waiting for the weekly reset`);
+        waitUntil = Math.max(waitUntil, s.weekResetsAt + 2 * 60_000);
+        continue;
+      }
+      // A run that needs more than a whole window starts as soon as the window is fresh (else it would wait forever).
+      if (s.fiveHour + Math.min(use, max5h - 10) > max5h) waitUntil = Math.max(waitUntil, s.fiveHourResetsAt + 2 * 60_000);
     }
     if (!waitUntil) return q;
     log(`waiting for quota until ${new Date(waitUntil).toISOString()}`);
@@ -157,13 +164,18 @@ const st = spawnSync(BASH, [join(HERE, 'selftest.sh'), join(batchDir, `selftest-
 log(`selftest: ${st.status === 0 ? 'passed' : 'FAILED'}`);
 if (st.status !== 0) { console.log(st.stdout); process.exit(1); }
 
+// Several passes, so runs cut short by a quota limit (QUOTA_HIT) are re-run without anyone restarting the batch.
+for (let pass = 1, ran = true; ran && pass <= 3; pass++) {
+ran = false;
+if (pass > 1) log(`pass ${pass}: re-running unfinished runs`);
 for (let rep = 1; rep <= reps; rep++) {
   for (const [i, task] of tasks.entries()) {
     const order = has('rotate') ? steps.map((_, k) => steps[(k + i) % steps.length]) : steps;
     for (const step of order) {
       const todo = step.filter((arm) => !findRun(task, arm, rep));
-      if (!todo.length) { log(`${task} r${rep} arms ${step.join('+')}: already done`); continue; }
+      if (!todo.length) { if (pass === 1) log(`${task} r${rep} arms ${step.join('+')}: already done`); continue; }
       if (has('dry')) { log(`DRY ${task} r${rep} arms ${todo.join('+')}`); continue; }
+      ran = true;
       if (todo.includes(4)) { await runArm4(task, rep); continue; } // arm 4 always runs alone
       const before = await gate(todo);
       log(`${task} r${rep}: start arms ${todo.join('+')}`);
@@ -176,6 +188,7 @@ for (let rep = 1; rep <= reps; rep++) {
       }
     }
   }
+}
 }
 spawnSync(process.execPath, [join(HERE, 'report.mjs'), batchDir], { stdio: 'inherit' });
 log('batch finished');
