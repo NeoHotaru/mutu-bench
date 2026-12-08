@@ -1,0 +1,15 @@
+{
+  "id": "BB3",
+  "track": "B",
+  "title": "babel (bundle of 3): closures in for-loop test/update share one binding; spread call checks a nullish callee before evaluating arguments; logical assignment and **= evaluate a TS-wrapped member target twice",
+  "source": "https://github.com/babel/babel/issues/18369 + https://github.com/babel/babel/issues/18355 + https://github.com/babel/babel/issues/18512",
+  "upstreamFix": "https://github.com/babel/babel/pull/18371 + https://github.com/babel/babel/pull/18490 + https://github.com/babel/babel/pull/18527",
+  "baseCommit": "2060a762d3cfcc8f436ea464643e2246514c0fd9",
+  "image": "mutu-bench/task-bb3",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && (export BABEL_ENV=development; yarn gulp build-dev && yarn gulp build-no-bundle) > /tmp/build.log 2>&1 && yarn jest packages/babel-plugin-transform-block-scoping packages/babel-plugin-transform-spread packages/babel-plugin-transform-logical-assignment-operators packages/babel-plugin-transform-exponentiation-operator",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Base 2060a762 (parent of #18371; #18490 and #18527 apply cleanly on it). Node 24, Yarn 4.17.0 (repo yarnPath), yarn install --immutable from the repo lockfile with the global cache kept (offline yarn install works), make build done. Hidden (11, exec fixtures only): P1 #18369 = 8 block-scoping exec fixtures from #18371; P2 #18355 = nullish-callee-evaluation-order from #18490; P3 #18512 = the two ts-exec fixtures from #18527. 4 more PR exec fixtures pass on the base and are graded as guards. Grading: yarn install if a manifest changed, incremental gulp build-dev + build-no-bundle, one jest run of the whole suite with OVERWRITE=true (exact-output fixtures rewritten, not compared); regression = any base-passing test failing (base_pass.txt) except 8 babel-cli --watch tests. Statement: the three issues; #18369's wrong expected value for the second snippet corrected (native logs 1, Babel 2), #18512's Possible solution section and links removed."
+}

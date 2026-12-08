@@ -1,0 +1,87 @@
+task-check BB3  2026-12-08T21:47:06Z
+ok    LF line endings
+sha256:f32d6e380f66781d1312c447dfe4087d336439c05722209b2dd99446d3a8a195
+ok    image builds (mutu-bench/task-bb3)
+image size: 0.95 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): .yarn/install-state.gz benchmark/node_modules/ codemods/babel-plugin-codemod-object-assign-to-object-spread/lib/ codemods/babel-plugin-codemod-object-assign-to-object-spread/node_modules/ codemods/babel-plugin-codemod-optional-catch-binding/lib/ codemods/babel-plugin-codemod-optional-catch-binding/node_modules/ dts/ eslint/babel-eslint-parser/lib/ 
+leakcheck BB3: clean
+ok    leak scan
+empty patch
+== build: ok
+== jest exit 1
+== rerun of 4 test files
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for update closure: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure mutation: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure continue: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure shadowed in body: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in switch: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body reassigned: FAIL
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure await in test: FAIL
+== hidden P2-18355 packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > nullish callee evaluation order: FAIL
+== hidden P3-18512 packages/babel-plugin-transform-logical-assignment-operators/test/index.js :: babel-plugin-transform-logical-assignment-operators/transparent expr wrappers > ts exec: FAIL
+== hidden P3-18512 packages/babel-plugin-transform-exponentiation-operator/test/index.js :: babel-plugin-transform-exponentiation-operator/transparent expr wrappers > ts exec: FAIL
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body exec: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure not mutated: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure const: pass
+== guard packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > call spread helper context: pass
+== jest: 38028 passed, 31 failed, 0 files failed to load; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":11,"regression":false,"detail":"P1-18369 0/8 (fail: for-test-closure for-update-closure for-test-update-closure-mutation for-test-update-closure-continue for-test-closure-shadowed-in-body for-test-closure-function-in-switch for-test-closure-function-in-body-reassigned for-test-closure-await-in-test); P2-18355 0/1 (fail: nullish-callee-evaluation-order); P3-18512 0/2 (fail: ts-exec ts-exec)"}
+base:      RESULT {"solved":false,"passed":0,"total":11,"regression":false,"detail":"P1-18369 0/8 (fail: for-test-closure for-update-closure for-test-update-closure-mutation for-test-update-closure-continue for-test-closure-shadowed-in-body for-test-closure-function-in-switch for-test-closure-function-in-body-reassigned for-test-closure-await-in-test); P2-18355 0/1 (fail: nullish-callee-evaluation-order); P3-18512 0/2 (fail: ts-exec ts-exec)"}
+ok    base fails hidden tests
+patch applied
+== manifests changed: yarn install (offline)
+== build: ok
+== jest exit 1
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for update closure: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure mutation: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure continue: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure shadowed in body: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in switch: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body reassigned: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure await in test: pass
+== hidden P2-18355 packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > nullish callee evaluation order: pass
+== hidden P3-18512 packages/babel-plugin-transform-logical-assignment-operators/test/index.js :: babel-plugin-transform-logical-assignment-operators/transparent expr wrappers > ts exec: pass
+== hidden P3-18512 packages/babel-plugin-transform-exponentiation-operator/test/index.js :: babel-plugin-transform-exponentiation-operator/transparent expr wrappers > ts exec: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body exec: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure not mutated: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure const: pass
+== guard packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > call spread helper context: pass
+== jest: 38039 passed, 20 failed, 0 files failed to load; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":11,"total":11,"regression":false,"detail":"P1-18369 8/8; P2-18355 1/1; P3-18512 2/2"}
+reference: RESULT {"solved":true,"passed":11,"total":11,"regression":false,"detail":"P1-18369 8/8; P2-18355 1/1; P3-18512 2/2"}
+ok    reference passes (run 1)
+patch applied
+== manifests changed: yarn install (offline)
+== build: ok
+== jest exit 1
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for update closure: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure mutation: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure continue: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure shadowed in body: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in switch: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body reassigned: pass
+== hidden P1-18369 packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure await in test: pass
+== hidden P2-18355 packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > nullish callee evaluation order: pass
+== hidden P3-18512 packages/babel-plugin-transform-logical-assignment-operators/test/index.js :: babel-plugin-transform-logical-assignment-operators/transparent expr wrappers > ts exec: pass
+== hidden P3-18512 packages/babel-plugin-transform-exponentiation-operator/test/index.js :: babel-plugin-transform-exponentiation-operator/transparent expr wrappers > ts exec: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body exec: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure not mutated: pass
+== guard packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure const: pass
+== guard packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > call spread helper context: pass
+== jest: 38040 passed, 19 failed, 0 files failed to load; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":11,"total":11,"regression":false,"detail":"P1-18369 8/8; P2-18355 1/1; P3-18512 2/2"}
+reference: RESULT {"solved":true,"passed":11,"total":11,"regression":false,"detail":"P1-18369 8/8; P2-18355 1/1; P3-18512 2/2"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 27 s
+Test Suites: 4 passed, 4 total
+Tests:       229 passed, 229 total
+Snapshots:   0 total
+Time:        3.103 s
+Ran all test suites matching packages/babel-plugin-transform-block-scoping|packages/babel-plugin-transform-spread|packages/babel-plugin-transform-logical-assignment-operators|packages/babel-plugin-transform-exponentiation-operator.
+TASK-CHECK PASSED

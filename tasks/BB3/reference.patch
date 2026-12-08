@@ -1,0 +1,519 @@
+diff --git a/packages/babel-helpers/src/helpers-generated.ts b/packages/babel-helpers/src/helpers-generated.ts
+index 1d5d691977..8d014aecd2 100644
+--- a/packages/babel-helpers/src/helpers-generated.ts
++++ b/packages/babel-helpers/src/helpers-generated.ts
+@@ -226,6 +226,19 @@ const helpers: Record<string, Helper> = {
+       internal: false,
+     },
+   ),
++  // size: 48, gzip size: 66
++  callSpread: helper(
++    "8.2.0",
++    "function _callSpread(a,e,l){return a.apply(e,l)}",
++    {
++      globals: [],
++      locals: { _callSpread: ["body.0.id"] },
++      exportBindingAssignments: [],
++      exportName: "_callSpread",
++      dependencies: {},
++      internal: false,
++    },
++  ),
+   // size: 107, gzip size: 109
+   callSuper: helper(
+     "7.23.8",
+diff --git a/packages/babel-helpers/src/helpers/callSpread.ts b/packages/babel-helpers/src/helpers/callSpread.ts
+new file mode 100644
+index 0000000000..b14ddf5e3a
+--- /dev/null
++++ b/packages/babel-helpers/src/helpers/callSpread.ts
+@@ -0,0 +1,8 @@
++/* @minVersion 8.2.0 */
++// TODO: Update minVersion to the version this helper is released in.
++
++// Unlike an inline fn.apply(context, args), this only throws on a nullish fn
++// after fn, context and args have all been evaluated, matching fn(...args).
++export default function _callSpread(fn: Function, context: any, args: any) {
++  return fn.apply(context, args);
++}
+diff --git a/packages/babel-plugin-transform-block-scoping/src/index.ts b/packages/babel-plugin-transform-block-scoping/src/index.ts
+index 53d333d110..0940310db6 100644
+--- a/packages/babel-plugin-transform-block-scoping/src/index.ts
++++ b/packages/babel-plugin-transform-block-scoping/src/index.ts
+@@ -7,6 +7,7 @@ import {
+   getUsageInBody,
+   isVarInLoopHead,
+   isVarInForStatementInit,
++  moveCapturingTestAndUpdateIntoBody,
+   wrapLoopBody,
+ } from "./loop.ts";
+ import { validateUsage } from "./validation.ts";
+@@ -50,6 +51,8 @@ export default declare((api, opts: Options) => {
+           needsBodyWrap = true;
+         };
+ 
++        if (path.isForStatement()) moveCapturingTestAndUpdateIntoBody(path);
++
+         const body = path.get("body");
+         let bodyScope: Scope | null | undefined;
+         if (body.isBlockStatement()) {
+diff --git a/packages/babel-plugin-transform-block-scoping/src/loop.ts b/packages/babel-plugin-transform-block-scoping/src/loop.ts
+index 1790f6e37e..ffcd8e3bf3 100644
+--- a/packages/babel-plugin-transform-block-scoping/src/loop.ts
++++ b/packages/babel-plugin-transform-block-scoping/src/loop.ts
+@@ -121,21 +121,160 @@ export function getUsageInBody(
+   };
+ }
+ 
++export function moveCapturingTestAndUpdateIntoBody(
++  loopPath: NodePath<t.ForStatement>,
++) {
++  const init = loopPath.get("init");
++
++  if (!init.isVariableDeclaration() || init.node.kind !== "let") return;
++
++  let testCaptures = false;
++  let updateCaptures = false;
++
++  for (const name of Object.keys(init.getBindingIdentifiers())) {
++    const binding = loopPath.scope.getOwnBinding(name);
++    if (!binding?.constantViolations.length) continue;
++    for (const ref of [
++      ...binding.referencePaths,
++      ...binding.constantViolations,
++    ]) {
++      const { inTest, inUpdate, inClosure } = relativeLoopLocation(
++        ref,
++        loopPath,
++      );
++      testCaptures ||= inTest && inClosure;
++      updateCaptures ||= inUpdate && inClosure;
++    }
++  }
++  if (!testCaptures && !updateCaptures) return;
++
++  makeAnnexBAssignmentsExplicit(loopPath);
++
++  const { node } = loopPath;
++  const bodyStmts: t.Statement[] = [];
++
++  if (updateCaptures && node.update) {
++    const first = loopPath.scope.generateUid("first");
++    init.node.declarations.push(
++      t.variableDeclarator(t.identifier(first), t.booleanLiteral(true)),
++    );
++    bodyStmts.push(
++      t.ifStatement(
++        t.unaryExpression("!", t.identifier(first)),
++        t.expressionStatement(node.update),
++      ),
++    );
++    node.update = t.assignmentExpression(
++      "=",
++      t.identifier(first),
++      t.booleanLiteral(false),
++    );
++  }
++
++  // The update must run before the test, so if the update has been moved the
++  // test needs to be moved too.
++  if (node.test) {
++    bodyStmts.push(
++      t.ifStatement(t.unaryExpression("!", node.test), t.breakStatement()),
++    );
++    node.test = null;
++  }
++
++  if (!t.isEmptyStatement(node.body)) bodyStmts.push(node.body);
++  node.body = t.blockStatement(bodyStmts);
++
++  loopPath.scope.crawl();
++}
++
++function makeAnnexBAssignmentsExplicit(loopPath: NodePath<t.ForStatement>) {
++  const declarations: NodePath<t.FunctionDeclaration>[] = [];
++  loopPath.get("body").traverse({
++    Function(path) {
++      if (
++        path.isFunctionDeclaration() &&
++        (path.parentPath.isBlockStatement() ||
++          path.parentPath.isSwitchCase()) &&
++        path.node.id &&
++        !path.node.generator &&
++        !path.node.async &&
++        !path.isInStrictMode() &&
++        !hasLexicalConflict(loopPath, path.node.id.name)
++      ) {
++        declarations.push(path);
++      }
++      path.skip();
++    },
++  });
++
++  if (declarations.length === 0) return;
++
++  const names = new Set<string>();
++  const renamed = new Map<Scope, Set<string>>();
++  for (const path of declarations) {
++    const name = path.node.id!.name;
++    names.add(name);
++
++    // The scope of the enclosing block or `switch`
++    const declScope = path.scope.parent!;
++    if (!renamed.has(declScope)) renamed.set(declScope, new Set());
++    if (!renamed.get(declScope)!.has(name)) {
++      renamed.get(declScope)!.add(name);
++      declScope.rename(name);
++    }
++    path.insertAfter(
++      t.expressionStatement(
++        t.assignmentExpression(
++          "=",
++          t.identifier(name),
++          t.cloneNode(path.node.id!),
++        ),
++      ),
++    );
++  }
++
++  const body = t.toBlock(loopPath.node.body);
++  body.body.unshift(
++    t.variableDeclaration(
++      "var",
++      Array.from(names, name => t.variableDeclarator(t.identifier(name))),
++    ),
++  );
++  loopPath.node.body = body;
++}
++
++function hasLexicalConflict(loopPath: NodePath, name: string) {
++  const binding = loopPath.scope.getBinding(name);
++  return !!binding && binding.kind !== "var" && binding.kind !== "hoisted";
++}
++
+ function relativeLoopLocation(path: NodePath, loopPath: NodePath<t.Loop>) {
+   const bodyPath = loopPath.get("body");
+   const headPath = loopPath.isForStatement() ? loopPath.get("init") : null;
++  const testPath = loopPath.isForStatement() ? loopPath.get("test") : null;
++  const updatePath = loopPath.isForStatement() ? loopPath.get("update") : null;
+   let inClosure = false;
+ 
+   for (let currPath = path; currPath; currPath = currPath.parentPath) {
+     if (currPath.isFunction() || currPath.isClass() || currPath.isMethod()) {
+       inClosure = true;
+     }
++    const location = {
++      inBody: false,
++      inHead: false,
++      inTest: false,
++      inUpdate: false,
++      inClosure,
++    };
+     if (currPath === bodyPath) {
+-      return { inBody: true, inHead: false, inClosure };
++      return { ...location, inBody: true };
+     } else if (headPath && currPath === headPath) {
+-      return { inBody: false, inHead: true, inClosure };
++      return { ...location, inHead: true };
++    } else if (testPath?.node && currPath === testPath) {
++      return { ...location, inTest: true };
++    } else if (updatePath?.node && currPath === updatePath) {
++      return { ...location, inUpdate: true };
+     } else if (currPath === loopPath) {
+-      return { inBody: false, inHead: false, inClosure };
++      return location;
+     }
+   }
+ 
+diff --git a/packages/babel-plugin-transform-exponentiation-operator/package.json b/packages/babel-plugin-transform-exponentiation-operator/package.json
+index af5934fd10..0437aab889 100644
+--- a/packages/babel-plugin-transform-exponentiation-operator/package.json
++++ b/packages/babel-plugin-transform-exponentiation-operator/package.json
+@@ -17,7 +17,8 @@
+     "babel-plugin"
+   ],
+   "dependencies": {
+-    "@babel/helper-plugin-utils": "workspace:^"
++    "@babel/helper-plugin-utils": "workspace:^",
++    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+   },
+   "peerDependencies": {
+     "@babel/core": "^8.0.0"
+diff --git a/packages/babel-plugin-transform-exponentiation-operator/src/index.ts b/packages/babel-plugin-transform-exponentiation-operator/src/index.ts
+index a53f05b437..5528f8d955 100644
+--- a/packages/babel-plugin-transform-exponentiation-operator/src/index.ts
++++ b/packages/babel-plugin-transform-exponentiation-operator/src/index.ts
+@@ -1,5 +1,6 @@
+ import { declare } from "@babel/helper-plugin-utils";
+ import type { types as t, Scope } from "@babel/core";
++import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
+ 
+ export default declare(api => {
+   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
+@@ -48,12 +49,19 @@ export default declare(api => {
+         const { node, scope } = path;
+         if (node.operator !== "**=") return;
+ 
+-        if (t.isMemberExpression(node.left)) {
+-          let member1: t.Expression;
+-          let member2: t.Expression;
++        // Look through wrappers such as `!` and `as`, so that the object and key
++        // of a wrapped member expression are memoised and only evaluated once.
++        const left = skipTransparentExprWrapperNodes(node.left) as t.Expression;
+ 
+-          const object = maybeMemoize(node.left.object, scope);
+-          if (!object) {
++        if (t.isMemberExpression(left)) {
++          const { property, computed } = left;
++
++          const object = maybeMemoize(left.object, scope);
++          const prop = computed
++            ? maybeMemoize(property, scope)
++            : { assign: property, ref: t.cloneNode(property) };
++
++          if (!object || !prop) {
+             // We need to inject a temp var, but we are in function parameters
+             // and thus cannot. Wrap the expression in an IIFE. It will be
+             // eventually requeued and transformed.
+@@ -61,36 +69,24 @@ export default declare(api => {
+             return;
+           }
+ 
+-          const { property, computed } = node.left;
+-
+-          if (computed) {
+-            const prop = maybeMemoize(property, scope)!;
+-            member1 = t.memberExpression(object.assign, prop.assign, true);
+-            member2 = t.memberExpression(object.ref, prop.ref, true);
+-          } else {
+-            member1 = t.memberExpression(object.assign, property, false);
+-            member2 = t.memberExpression(
+-              object.ref,
+-              t.cloneNode(property),
+-              false,
+-            );
+-          }
+-
+-          path.replaceWith(
+-            t.assignmentExpression("=", member1, build(member2, node.right)),
+-          );
+-        } else {
+           path.replaceWith(
+             t.assignmentExpression(
+               "=",
+-              node.left,
++              t.memberExpression(object.assign, prop.assign, computed),
+               build(
+-                // todo: it could be a t.AsExpression
+-                t.cloneNode(node.left) as t.Identifier,
++                t.memberExpression(object.ref, prop.ref, computed),
+                 node.right,
+               ),
+             ),
+           );
++        } else {
++          path.replaceWith(
++            t.assignmentExpression(
++              "=",
++              left as t.Identifier,
++              build(t.cloneNode(left) as t.Identifier, node.right),
++            ),
++          );
+         }
+       },
+ 
+diff --git a/packages/babel-plugin-transform-exponentiation-operator/tsconfig.json b/packages/babel-plugin-transform-exponentiation-operator/tsconfig.json
+index a8cc450109..1d1a23d014 100644
+--- a/packages/babel-plugin-transform-exponentiation-operator/tsconfig.json
++++ b/packages/babel-plugin-transform-exponentiation-operator/tsconfig.json
+@@ -14,6 +14,9 @@
+     {
+       "path": "../../packages/babel-helper-plugin-utils"
+     },
++    {
++      "path": "../../packages/babel-helper-skip-transparent-expression-wrappers"
++    },
+     {
+       "path": "../../packages/babel-core"
+     }
+diff --git a/packages/babel-plugin-transform-logical-assignment-operators/package.json b/packages/babel-plugin-transform-logical-assignment-operators/package.json
+index 0ee5a15de2..520bc485eb 100644
+--- a/packages/babel-plugin-transform-logical-assignment-operators/package.json
++++ b/packages/babel-plugin-transform-logical-assignment-operators/package.json
+@@ -16,7 +16,8 @@
+     "babel-plugin"
+   ],
+   "dependencies": {
+-    "@babel/helper-plugin-utils": "workspace:^"
++    "@babel/helper-plugin-utils": "workspace:^",
++    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+   },
+   "peerDependencies": {
+     "@babel/core": "^8.0.0"
+diff --git a/packages/babel-plugin-transform-logical-assignment-operators/src/index.ts b/packages/babel-plugin-transform-logical-assignment-operators/src/index.ts
+index 51c5b96d14..cabe5f83b8 100644
+--- a/packages/babel-plugin-transform-logical-assignment-operators/src/index.ts
++++ b/packages/babel-plugin-transform-logical-assignment-operators/src/index.ts
+@@ -1,5 +1,6 @@
+ import { declare } from "@babel/helper-plugin-utils";
+ import { types as t } from "@babel/core";
++import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
+ 
+ export default declare(api => {
+   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
+@@ -10,12 +11,16 @@ export default declare(api => {
+     visitor: {
+       AssignmentExpression(path) {
+         const { node, scope } = path;
+-        const { operator, left, right } = node;
++        const { operator, right } = node;
+         const operatorTrunc = operator.slice(0, -1);
+         if (!t.LOGICAL_OPERATORS.includes(operatorTrunc)) {
+           return;
+         }
+ 
++        // Look through wrappers such as `!` and `as`, so that the object and key
++        // of a wrapped member expression are memoised and only evaluated once.
++        const left = skipTransparentExprWrapperNodes(node.left) as t.Expression;
++
+         const lhs = t.cloneNode(left) as t.Identifier | t.MemberExpression;
+         if (t.isMemberExpression(left)) {
+           const { object, property, computed } = left;
+@@ -49,7 +54,11 @@ export default declare(api => {
+             // @ts-expect-error operatorTrunc has been tested by t.LOGICAL_OPERATORS
+             operatorTrunc,
+             lhs,
+-            t.assignmentExpression("=", left, right),
++            t.assignmentExpression(
++              "=",
++              left as t.Identifier | t.MemberExpression,
++              right,
++            ),
+           ),
+         );
+       },
+diff --git a/packages/babel-plugin-transform-logical-assignment-operators/tsconfig.json b/packages/babel-plugin-transform-logical-assignment-operators/tsconfig.json
+index a8cc450109..1d1a23d014 100644
+--- a/packages/babel-plugin-transform-logical-assignment-operators/tsconfig.json
++++ b/packages/babel-plugin-transform-logical-assignment-operators/tsconfig.json
+@@ -14,6 +14,9 @@
+     {
+       "path": "../../packages/babel-helper-plugin-utils"
+     },
++    {
++      "path": "../../packages/babel-helper-skip-transparent-expression-wrappers"
++    },
+     {
+       "path": "../../packages/babel-core"
+     }
+diff --git a/packages/babel-plugin-transform-spread/src/index.ts b/packages/babel-plugin-transform-spread/src/index.ts
+index b53e59255b..38617617bc 100644
+--- a/packages/babel-plugin-transform-spread/src/index.ts
++++ b/packages/babel-plugin-transform-spread/src/index.ts
+@@ -209,16 +209,37 @@ export default declare((api, options: Options) => {
+           }
+         }
+ 
+-        // We use the original callee here, to preserve any types/parentheses
+-        node.callee = t.memberExpression(
+-          node.callee as t.Expression,
+-          t.identifier("apply"),
+-        );
+         if (t.isSuper(contextLiteral)) {
+           contextLiteral = t.thisExpression();
+         }
+ 
+-        node.arguments.unshift(t.cloneNode(contextLiteral));
++        // callee.apply(...) reads .apply from a nullish callee before the
++        // arguments are evaluated, while the callSpread helper throws only
++        // after the callee and arguments are evaluated.
++        // The difference is only observed when the arguments have side
++        // effects: the context is either already evaluated as part of the
++        // callee or side-effect-free, so we only need to check the arguments.
++        // We use the original callee here, to preserve any types/parentheses.
++        const isPureArg = (arg: t.Node) =>
++          t.isIdentifier(arg, { name: "arguments" }) || scope.isPure(arg);
++        if (
++          args.every(arg =>
++            t.isSpreadElement(arg) ? isPureArg(arg.argument) : isPureArg(arg!),
++          ) ||
++          !this.availableHelper("callSpread")
++        ) {
++          node.callee = t.memberExpression(
++            node.callee as t.Expression,
++            t.identifier("apply"),
++          );
++          node.arguments.unshift(t.cloneNode(contextLiteral));
++        } else {
++          node.arguments.unshift(
++            node.callee as t.Expression,
++            t.cloneNode(contextLiteral),
++          );
++          node.callee = this.addHelper("callSpread");
++        }
+       },
+ 
+       NewExpression(path): void {
+diff --git a/packages/babel-runtime-corejs3/helpers/esm/callSpread.js b/packages/babel-runtime-corejs3/helpers/esm/callSpread.js
+new file mode 100644
+index 0000000000..3e45154558
+--- /dev/null
++++ b/packages/babel-runtime-corejs3/helpers/esm/callSpread.js
+@@ -0,0 +1,4 @@
++function _callSpread(a, e, l) {
++  return a.apply(e, l);
++}
++export { _callSpread as default };
+\ No newline at end of file
+diff --git a/packages/babel-runtime-corejs3/package.json b/packages/babel-runtime-corejs3/package.json
+index 1fdadff463..b8fba68c87 100644
+--- a/packages/babel-runtime-corejs3/package.json
++++ b/packages/babel-runtime-corejs3/package.json
+@@ -77,6 +77,11 @@
+       "import": "./helpers/esm/awaitAsyncGenerator.js",
+       "default": "./helpers/awaitAsyncGenerator.js"
+     },
++    "./helpers/callSpread": {
++      "node": "./helpers/callSpread.js",
++      "import": "./helpers/esm/callSpread.js",
++      "default": "./helpers/callSpread.js"
++    },
+     "./helpers/callSuper": {
+       "node": "./helpers/callSuper.js",
+       "import": "./helpers/esm/callSuper.js",
+diff --git a/packages/babel-runtime/package.json b/packages/babel-runtime/package.json
+index e95970ee5f..2048de65ea 100644
+--- a/packages/babel-runtime/package.json
++++ b/packages/babel-runtime/package.json
+@@ -75,6 +75,11 @@
+       "import": "./helpers/esm/awaitAsyncGenerator.js",
+       "default": "./helpers/awaitAsyncGenerator.js"
+     },
++    "./helpers/callSpread": {
++      "node": "./helpers/callSpread.js",
++      "import": "./helpers/esm/callSpread.js",
++      "default": "./helpers/callSpread.js"
++    },
+     "./helpers/callSuper": {
+       "node": "./helpers/callSuper.js",
+       "import": "./helpers/esm/callSuper.js",
+diff --git a/yarn.lock b/yarn.lock
+index ce24918..c54e6ca 100644
+--- a/yarn.lock
++++ b/yarn.lock
+@@ -2481,6 +2481,7 @@ __metadata:
+     "@babel/core": "workspace:^"
+     "@babel/helper-plugin-test-runner": "workspace:^"
+     "@babel/helper-plugin-utils": "workspace:^"
++    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+   peerDependencies:
+     "@babel/core": ^8.0.0
+   languageName: unknown
+@@ -2700,6 +2701,7 @@ __metadata:
+     "@babel/core": "workspace:^"
+     "@babel/helper-plugin-test-runner": "workspace:^"
+     "@babel/helper-plugin-utils": "workspace:^"
++    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+     "@babel/plugin-transform-nullish-coalescing-operator": "workspace:^"
+   peerDependencies:
+     "@babel/core": ^8.0.0

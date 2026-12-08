@@ -1,0 +1,10 @@
+# babel-cli --watch tests: they wait for file-system events with fixed timeouts and fail at random (one of them
+# failed in 1 of 3 base runs); not regression guards.
+packages/babel-cli/test/batch-test-runner/2.js :: babel-cli [2/8] > babel dir --out-dir --watch --verbose with external dependencies
+packages/babel-cli/test/batch-test-runner/3.js :: babel-cli [3/8] > babel dir --out-dir --watch multiple dir
+packages/babel-cli/test/batch-test-runner/3.js :: babel-cli [3/8] > babel dir --out-dir --watch with external dependencies
+packages/babel-cli/test/batch-test-runner/3.js :: babel-cli [3/8] > babel dir --skip-initial-build no --watch
+packages/babel-cli/test/batch-test-runner/3.js :: babel-cli [3/8] > babel dir --watch no --out-dir no --out-file
+packages/babel-cli/test/batch-test-runner/5.js :: babel-cli [5/8] > babel error --watch
+packages/babel-cli/test/batch-test-runner/5.js :: babel-cli [5/8] > babel error --watch no filename
+packages/babel-cli/test/batch-test-runner/6.js :: babel-cli [6/8] > babel filename --watch no filenames

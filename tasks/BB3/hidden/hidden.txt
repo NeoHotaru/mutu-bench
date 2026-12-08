@@ -1,0 +1,12 @@
+# <problem>TAB<test id>: exec fixtures from the fix PRs that fail on the base
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for update closure
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure mutation
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure continue
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure shadowed in body
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in switch
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body reassigned
+P1-18369	packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure await in test
+P2-18355	packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > nullish callee evaluation order
+P3-18512	packages/babel-plugin-transform-logical-assignment-operators/test/index.js :: babel-plugin-transform-logical-assignment-operators/transparent expr wrappers > ts exec
+P3-18512	packages/babel-plugin-transform-exponentiation-operator/test/index.js :: babel-plugin-transform-exponentiation-operator/transparent expr wrappers > ts exec

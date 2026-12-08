@@ -1,0 +1,5 @@
+# exec fixtures from the fix PRs that already pass on the base: must keep passing
+packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure function in body exec
+packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test closure not mutated
+packages/babel-plugin-transform-block-scoping/test/index.js :: babel-plugin-transform-block-scoping/general > for test update closure const
+packages/babel-plugin-transform-spread/test/index.js :: babel-plugin-transform-spread/spread > call spread helper context
