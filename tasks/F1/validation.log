@@ -1,0 +1,150 @@
+task-check F1  2026-12-08T19:46:22Z
+ok    LF line endings
+sha256:92703bf35e39e45c2d4382569b739ff66d195372c9b4f55f2e3e989b0952affd
+ok    image builds (mutu-bench/task-f1)
+image size: 0.95 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): deps/.make-cflags deps/.make-ldflags deps/.make-prerequisites deps/croaring/.make-build-settings deps/croaring/libroaring.a deps/croaring/src/array_util.o deps/croaring/src/art/art.o deps/croaring/src/bitset.o 
+leakcheck F1: clean
+ok    leak scan
+[err]: translated redis-roaring range full min and max scenarios use core bitmap commands in tests/unit/bitroar.tcl
+[err]: translated redis-roaring contains and jaccard scenarios use bitmap algebra in tests/unit/bitroar.tcl
+[err]: BITOP current operations cover redis-roaring algebra cases in tests/unit/bitroar.tcl
+[err]: Roaring bitmap BITOP supports OLAP columnar index user stories in tests/unit/bitroar.tcl
+[err]: Roaring bitmap BITOP models Pinot inverted index examples in tests/unit/bitroar.tcl
+[err]: Roaring bitmap BITOP models Druid Wikipedia query tutorial filters in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY validates its arguments in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY over the whole value returns every set bit in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY byte ranges cover the same bits as BITCOUNT in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY bit ranges cover the same bits as BITCOUNT in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY string scan handles word boundaries and partial words in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY returns the same results for strings and native bitmaps in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY LIMIT returns the lowest offsets in the range in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY LIMIT in BYTE units completes the last byte in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY LIMIT pages through a value in either unit in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY LIMIT pages through a bitmap until a short page in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY returns empty arrays for missing keys and values without set bits in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY returns empty arrays for missing keys and values without clear bits in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY returns empty arrays for empty ranges and LIMIT 0 in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY returns clear bits only inside the value in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY rejects non-bitmap types in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY reads strings in place regardless of bitmap-default-roaring in tests/unit/bitroar.tcl
+[err]: Integer-array replies contain RESP integers under RESP2 and RESP3 in tests/unit/bitroar.tcl
+[err]: Integer-array traversal crosses 256-value batches and seeks across containers in tests/unit/bitroar.tcl
+[err]: Integer-array traversal handles dense bitset and run containers in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY preserves 64-bit offsets up to the native bitmap limit in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY reads ranges of a bitmap with more than 2^32 set bits in tests/unit/bitroar.tcl
+[err]: BITRANGEINTARRAY enumerates restored bitmaps in tests/unit/bitroar.tcl
+!!! WARNING The following tests failed:
+hidden tests:
+  failed   translated redis-roaring int-array bit-array and clear scenarios use core bitmap commands
+  failed   translated redis-roaring range full min and max scenarios use core bitmap commands
+  failed   translated redis-roaring contains and jaccard scenarios use bitmap algebra
+  failed   BITOP current operations cover redis-roaring algebra cases
+  failed   Roaring bitmap BITOP supports OLAP columnar index user stories
+  failed   Roaring bitmap BITOP models Pinot inverted index examples
+  failed   Roaring bitmap BITOP models Druid Wikipedia query tutorial filters
+  failed   BITRANGEINTARRAY validates its arguments
+  failed   BITRANGEINTARRAY over the whole value returns every set bit
+  failed   BITRANGEINTARRAY byte ranges cover the same bits as BITCOUNT
+  failed   BITRANGEINTARRAY bit ranges cover the same bits as BITCOUNT
+  failed   BITRANGEINTARRAY string scan handles word boundaries and partial words
+  failed   BITRANGEINTARRAY returns the same results for strings and native bitmaps
+  failed   BITRANGEINTARRAY LIMIT returns the lowest offsets in the range
+  failed   BITRANGEINTARRAY LIMIT in BYTE units completes the last byte
+  failed   BITRANGEINTARRAY LIMIT pages through a value in either unit
+  failed   BITRANGEINTARRAY LIMIT pages through a bitmap until a short page
+  failed   BITRANGEINTARRAY returns empty arrays for missing keys and values without set bits
+  failed   BITRANGEINTARRAY returns empty arrays for missing keys and values without clear bits
+  failed   BITRANGEINTARRAY returns empty arrays for empty ranges and LIMIT 0
+  failed   BITRANGEINTARRAY returns clear bits only inside the value
+  failed   BITRANGEINTARRAY rejects non-bitmap types
+  failed   BITRANGEINTARRAY reads strings in place regardless of bitmap-default-roaring
+  failed   Integer-array replies contain RESP integers under RESP2 and RESP3
+  failed   Integer-array traversal crosses 256-value batches and seeks across containers
+  failed   Integer-array traversal handles dense bitset and run containers
+  failed   BITRANGEINTARRAY preserves 64-bit offsets up to the native bitmap limit
+  failed   BITRANGEINTARRAY reads ranges of a bitmap with more than 2^32 set bits
+  failed   BITRANGEINTARRAY enumerates restored bitmaps
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":29,"regression":false,"detail":"hidden 0/29 passed; regressions 0/742"}
+base:      RESULT {"solved":false,"passed":0,"total":29,"regression":false,"detail":"hidden 0/29 passed; regressions 0/742"}
+ok    base fails hidden tests
+patch applied
+\o/ All tests passed without errors!
+hidden tests:
+  passed   translated redis-roaring int-array bit-array and clear scenarios use core bitmap commands
+  passed   translated redis-roaring range full min and max scenarios use core bitmap commands
+  passed   translated redis-roaring contains and jaccard scenarios use bitmap algebra
+  passed   BITOP current operations cover redis-roaring algebra cases
+  passed   Roaring bitmap BITOP supports OLAP columnar index user stories
+  passed   Roaring bitmap BITOP models Pinot inverted index examples
+  passed   Roaring bitmap BITOP models Druid Wikipedia query tutorial filters
+  passed   BITRANGEINTARRAY validates its arguments
+  passed   BITRANGEINTARRAY over the whole value returns every set bit
+  passed   BITRANGEINTARRAY byte ranges cover the same bits as BITCOUNT
+  passed   BITRANGEINTARRAY bit ranges cover the same bits as BITCOUNT
+  passed   BITRANGEINTARRAY string scan handles word boundaries and partial words
+  passed   BITRANGEINTARRAY returns the same results for strings and native bitmaps
+  passed   BITRANGEINTARRAY LIMIT returns the lowest offsets in the range
+  passed   BITRANGEINTARRAY LIMIT in BYTE units completes the last byte
+  passed   BITRANGEINTARRAY LIMIT pages through a value in either unit
+  passed   BITRANGEINTARRAY LIMIT pages through a bitmap until a short page
+  passed   BITRANGEINTARRAY returns empty arrays for missing keys and values without set bits
+  passed   BITRANGEINTARRAY returns empty arrays for missing keys and values without clear bits
+  passed   BITRANGEINTARRAY returns empty arrays for empty ranges and LIMIT 0
+  passed   BITRANGEINTARRAY returns clear bits only inside the value
+  passed   BITRANGEINTARRAY rejects non-bitmap types
+  passed   BITRANGEINTARRAY reads strings in place regardless of bitmap-default-roaring
+  passed   Integer-array replies contain RESP integers under RESP2 and RESP3
+  passed   Integer-array traversal crosses 256-value batches and seeks across containers
+  passed   Integer-array traversal handles dense bitset and run containers
+  passed   BITRANGEINTARRAY preserves 64-bit offsets up to the native bitmap limit
+  passed   BITRANGEINTARRAY reads ranges of a bitmap with more than 2^32 set bits
+  passed   BITRANGEINTARRAY enumerates restored bitmaps
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":29,"total":29,"regression":false,"detail":"hidden 29/29 passed; regressions 0/742"}
+reference: RESULT {"solved":true,"passed":29,"total":29,"regression":false,"detail":"hidden 29/29 passed; regressions 0/742"}
+ok    reference passes (run 1)
+patch applied
+\o/ All tests passed without errors!
+hidden tests:
+  passed   translated redis-roaring int-array bit-array and clear scenarios use core bitmap commands
+  passed   translated redis-roaring range full min and max scenarios use core bitmap commands
+  passed   translated redis-roaring contains and jaccard scenarios use bitmap algebra
+  passed   BITOP current operations cover redis-roaring algebra cases
+  passed   Roaring bitmap BITOP supports OLAP columnar index user stories
+  passed   Roaring bitmap BITOP models Pinot inverted index examples
+  passed   Roaring bitmap BITOP models Druid Wikipedia query tutorial filters
+  passed   BITRANGEINTARRAY validates its arguments
+  passed   BITRANGEINTARRAY over the whole value returns every set bit
+  passed   BITRANGEINTARRAY byte ranges cover the same bits as BITCOUNT
+  passed   BITRANGEINTARRAY bit ranges cover the same bits as BITCOUNT
+  passed   BITRANGEINTARRAY string scan handles word boundaries and partial words
+  passed   BITRANGEINTARRAY returns the same results for strings and native bitmaps
+  passed   BITRANGEINTARRAY LIMIT returns the lowest offsets in the range
+  passed   BITRANGEINTARRAY LIMIT in BYTE units completes the last byte
+  passed   BITRANGEINTARRAY LIMIT pages through a value in either unit
+  passed   BITRANGEINTARRAY LIMIT pages through a bitmap until a short page
+  passed   BITRANGEINTARRAY returns empty arrays for missing keys and values without set bits
+  passed   BITRANGEINTARRAY returns empty arrays for missing keys and values without clear bits
+  passed   BITRANGEINTARRAY returns empty arrays for empty ranges and LIMIT 0
+  passed   BITRANGEINTARRAY returns clear bits only inside the value
+  passed   BITRANGEINTARRAY rejects non-bitmap types
+  passed   BITRANGEINTARRAY reads strings in place regardless of bitmap-default-roaring
+  passed   Integer-array replies contain RESP integers under RESP2 and RESP3
+  passed   Integer-array traversal crosses 256-value batches and seeks across containers
+  passed   Integer-array traversal handles dense bitset and run containers
+  passed   BITRANGEINTARRAY preserves 64-bit offsets up to the native bitmap limit
+  passed   BITRANGEINTARRAY reads ranges of a bitmap with more than 2^32 set bits
+  passed   BITRANGEINTARRAY enumerates restored bitmaps
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":29,"total":29,"regression":false,"detail":"hidden 29/29 passed; regressions 0/742"}
+reference: RESULT {"solved":true,"passed":29,"total":29,"regression":false,"detail":"hidden 29/29 passed; regressions 0/742"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 35 s
+  1 seconds - bitroar-large-memory
+
+\o/ All tests passed without errors!
+
+Cleanup: may take some time... OK
+TASK-CHECK PASSED

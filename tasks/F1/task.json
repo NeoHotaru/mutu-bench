@@ -1,0 +1,14 @@
+{
+  "id": "F1",
+  "track": "F",
+  "title": "redis: BITRANGEINTARRAY, the offsets of the set or clear bits in a range of a bitmap",
+  "source": "https://github.com/redis/redis/pull/15986",
+  "baseCommit": "c01d00bed720caf6796a6d25ca9e2b4208295055",
+  "image": "mutu-bench/task-f1",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && make -j6 >/dev/null && ./runtest --clients 6 --single unit/bitroar --single unit/bitops",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Debian GCC 12, bundled deps, /work built (make -j6), Tcl 8.6 for runtest. Hidden: the 29 tests of the PR's tests/unit/bitroar.tcl that fail on the base (22 new BITRANGEINTARRAY tests + 7 existing tests whose helper assert_bitmap_has_exact_bits now also calls the command); the PR's timing test (output-limit early stop, cmdstat usec < 1 s) is removed from the file. Regression: 742 base-passing test names of bitroar, bitops, bitfield, type/string, introspection, introspection-2, acl, info-command, keyspace (runtest --clients 6 --durable, about 35 s). reference.patch = the PR's src/ changes (tools/bitroar-intarray-bench.py left out)."
+}

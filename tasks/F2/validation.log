@@ -1,0 +1,97 @@
+task-check F2  2026-12-08T19:44:36Z
+ok    LF line endings
+sha256:2f93ad00fe158e66fec30135d5a8b0c3bd3bee5bca61737bccd5bf233b592420
+ok    image builds (mutu-bench/task-f2)
+image size: 1.38 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck F2: clean
+ok    leak scan
+empty patch
+test input::in0_terminated ... FAILED
+test input::in0_unterminated ... FAILED
+test input::arg_stdin_consumed_by_search ... FAILED
+test input::in_unterminated ... FAILED
+test input::input_order ... FAILED
+test input::in_terminated ... FAILED
+test result: FAILED. 375 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+error: test failed, to rerun pass `-p ripgrep --test integration`
+error: 1 target failed:
+test result: ok. 351 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 26 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+test result: ok. 217 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+hidden tests:
+  failed   ripgrep/integration::input::arg_stdin_consumed_by_search
+  failed   ripgrep/integration::input::in0_terminated
+  failed   ripgrep/integration::input::in0_unterminated
+  failed   ripgrep/integration::input::in_terminated
+  failed   ripgrep/integration::input::in_unterminated
+  failed   ripgrep/integration::input::input_order
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed; regressions 0/1233"}
+base:      RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed; regressions 0/1233"}
+ok    base fails hidden tests
+patch applied
+test result: ok. 381 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+test result: ok. 351 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 26 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+test result: ok. 217 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+hidden tests:
+  passed   ripgrep/integration::input::arg_stdin_consumed_by_search
+  passed   ripgrep/integration::input::in0_terminated
+  passed   ripgrep/integration::input::in0_unterminated
+  passed   ripgrep/integration::input::in_terminated
+  passed   ripgrep/integration::input::in_unterminated
+  passed   ripgrep/integration::input::input_order
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1233"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1233"}
+ok    reference passes (run 1)
+patch applied
+test result: ok. 381 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.24s
+test result: ok. 351 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 26 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+test result: ok. 217 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+hidden tests:
+  passed   ripgrep/integration::input::arg_stdin_consumed_by_search
+  passed   ripgrep/integration::input::in0_terminated
+  passed   ripgrep/integration::input::in0_unterminated
+  passed   ripgrep/integration::input::in_terminated
+  passed   ripgrep/integration::input::in_unterminated
+  passed   ripgrep/integration::input::input_order
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1233"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1233"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 7 s
+test regression::r829_2731 ... ok
+test regression::r93 ... ok
+
+test result: ok. 355 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
+
+TASK-CHECK PASSED

@@ -1,0 +1,743 @@
+# Tests of the grading run that passed in 3 identical base runs with the hidden bitroar.tcl in place.
+ACL #5998 regression: memory leaks adding / removing subcommands
+ACL CAT category - list all commands/subcommands that belong to category
+ACL CAT with illegal arguments
+ACL CAT without category - list all categories
+ACL GENPASS command failed test
+ACL GETUSER is able to translate back command permissions
+ACL GETUSER provides correct results
+ACL GETUSER provides reasonable results
+ACL GETUSER returns the password hash instead of the actual password
+ACL HELP should not have unexpected options
+ACL LOAD default user subscriber survives when permissions unchanged
+ACL LOAD disconnects affected subscriber
+ACL LOAD disconnects clients of deleted users
+ACL LOAD handles correctly an internal (NULL-user) connection present
+ACL LOAD kills client when one of multiple provenance users is deleted
+ACL LOAD kills default user subscriber when channel access revoked
+ACL LOAD only disconnects affected clients
+ACL LOAD re-keyed client can create new subscriptions
+ACL LOAD re-keys a stamped provenance user so revocation still targets it
+ACL LOAD re-keys surviving client subscriptions to new user pointers
+ACL LOAD twice in one MULTI/EXEC survives a killed subscriber
+ACL LOAD validates a NULL-user connection's subscriptions stamped with a real user
+ACL LOG RESET is able to flush the entries in the log
+ACL LOG aggregates similar errors together and assigns unique entry-id to new errors
+ACL LOG can accept a numerical argument to show less entries
+ACL LOG can distinguish the transaction context (1)
+ACL LOG can distinguish the transaction context (2)
+ACL LOG can log failed auth attempts
+ACL LOG entries are limited to a maximum amount
+ACL LOG entries are still present on update of max len config
+ACL LOG is able to log channel access violations and channel name
+ACL LOG is able to log keys access violations and key name
+ACL LOG is able to test similar events
+ACL LOG shows failed command executions at toplevel
+ACL LOG shows failed subcommand executions at toplevel
+ACL SETUSER RESET reverting to default newly created user
+ACL can log errors in the context of Lua scripting
+ACL from config file and config rewrite
+ACL key permissions are rechecked at EXEC time
+ACL load and save
+ACL load and save with restricted channels
+ACL load non-existing configured ACL file
+ACL load on replica when connected to replica
+ACL requires explicit permission for scripting for EVAL_RO, EVALSHA_RO and FCALL_RO
+ACL-Metrics invalid channels accesses
+ACL-Metrics invalid command accesses
+ACL-Metrics invalid key accesses
+ACL-Metrics user AUTH failure
+ACLLOG - zero max length is correctly handled
+ACLs can block SELECT of all but a specific DB
+ACLs can block all DEBUG subcommands except one
+ACLs can exclude single commands
+ACLs can exclude single subcommands, case 1
+ACLs can exclude single subcommands, case 2
+ACLs can include or exclude whole classes of commands
+ACLs can include single subcommands
+ACLs cannot exclude or include a container command with two args
+ACLs cannot exclude or include a container commands with a specific arg
+ACLs cannot include a subcommand with a specific arg
+ACLs including of a type includes also subcommands
+ACLs set can exclude subcommands, if already full command exists
+ACLs set can include subcommands, if already full command exists
+AOF replay cannot create Roaring bitmaps the RDB loader rejects
+AOF rewrite preserves Roaring and string bitmap objects
+APPEND modifies the encoding from int to raw
+After CLIENT SETNAME, connection can still be closed
+Alice: can execute all command
+BITCOUNT against non-integer value
+BITCOUNT against test vector #1
+BITCOUNT against test vector #2
+BITCOUNT against test vector #3
+BITCOUNT against test vector #4
+BITCOUNT against test vector #5
+BITCOUNT against wrong type
+BITCOUNT fuzzing with start/end
+BITCOUNT fuzzing without start/end
+BITCOUNT misaligned prefix
+BITCOUNT misaligned prefix + full words + remainder
+BITCOUNT regression test for github issue #582
+BITCOUNT returns 0 against non existing key
+BITCOUNT returns 0 with negative indexes where start > end
+BITCOUNT returns 0 with out of range indexes
+BITCOUNT with illegal arguments
+BITCOUNT with start, end
+BITFIELD #<idx> form
+BITFIELD #<idx> form rejects offsets that overflow when scaled by type width
+BITFIELD OVERFLOW FAIL accounts for string growth
+BITFIELD OVERFLOW FAIL growth is replicated
+BITFIELD basic INCRBY form
+BITFIELD chaining of multiple commands
+BITFIELD command will not be marked with movablekeys
+BITFIELD overflow detection fuzzing
+BITFIELD overflow wrap fuzzing
+BITFIELD regression for #3221
+BITFIELD regression for #3564
+BITFIELD signed INCRBY preserves Roaring bitmap values
+BITFIELD signed SET and GET basics
+BITFIELD signed SET and GET together
+BITFIELD signed i64 SET handles positive values
+BITFIELD signed overflow sat
+BITFIELD signed overflow wrap
+BITFIELD unsigned SET and GET basics
+BITFIELD unsigned overflow sat
+BITFIELD unsigned overflow wrap
+BITFIELD unsigned with SET, GET and INCRBY arguments
+BITFIELD uses the same offset limit for string and Roaring bitmaps
+BITFIELD with only key as argument
+BITFIELD writes Roaring bitmap values through the direct write path
+BITFIELD: setup slave
+BITFIELD: write on master, read on slave
+BITFIELD_RO fails when write option is used
+BITFIELD_RO fails when write option is used on read-only replica
+BITFIELD_RO with only key as argument
+BITFIELD_RO with only key as argument on read-only replica
+BITOP AND|OR|XOR|ONE don't change the string with single input key
+BITOP DIFF|DIFF1|ANDOR with one source key
+BITOP NOT (empty string)
+BITOP NOT (known string)
+BITOP NOT allows Roaring bitmap sources larger than proto-max-bulk-len
+BITOP NOT allows oversized string sources when destination would be roaring
+BITOP NOT allows string inputs longer than proto-max-bulk-len
+BITOP NOT avoids RUN churn for fragmented ARRAY containers
+BITOP NOT bounds missing Roaring chunk amplification
+BITOP NOT complements Roaring values BITFIELD extends past proto-max-bulk-len
+BITOP NOT complements every Roaring container type and a partial tail
+BITOP NOT fuzzing
+BITOP NOT keeps sparse per-chunk complements compact while building
+BITOP NOT missing-chunk budget follows proto-max-bulk-len
+BITOP NOT with multiple source keys
+BITOP Roaring bitmap sources match string bitmap results for all operations
+BITOP Roaring path reads repeated and interleaved string sources
+BITOP and fuzzing
+BITOP and with large values (AVX-512 path)
+BITOP andor fuzzing
+BITOP andor with large values (AVX-512 path)
+BITOP current operation syntax errors are preserved on roaring paths
+BITOP destination follows the source types with bitmap-default-roaring no
+BITOP destinations replicate deterministically across modes
+BITOP diff fuzzing
+BITOP diff with large values (AVX-512 path)
+BITOP diff1 fuzzing
+BITOP diff1 with large values (AVX-512 path)
+BITOP duplicate sources match string results on the Roaring path
+BITOP frees an aliased Roaring destination without touching stale sources
+BITOP handles Roaring bitmap empty sources and destination aliasing
+BITOP missing key is considered a stream of zero
+BITOP mixed AVX512-shaped operands and scalar tails match string results
+BITOP mixed benchmark-shaped dense operands match string results
+BITOP mixed dense string chunks match string results
+BITOP mixed roaring and missing-key sources match string results
+BITOP mixed roaring and string sources match string results for all operations
+BITOP mixed roaring fuzz matches bitmap-default-roaring no strings
+BITOP mixed roaring source destination aliasing matches string results
+BITOP multi-container Roaring fuzz matches bitmap-default-roaring no strings
+BITOP one fuzzing
+BITOP one with large values (AVX-512 path)
+BITOP or fuzzing
+BITOP or with large values (AVX-512 path)
+BITOP preserves a destination key named ROARING and fixed key specs
+BITOP rejects non-string non-bitmap sources mixed with Roaring bitmaps
+BITOP shorter keys are zero-padded to the key with max length
+BITOP stores roaring destinations when sources include Roaring bitmaps
+BITOP uses Roaring for nonempty results with bitmap-default-roaring yes
+BITOP where dest and target are the same key
+BITOP with a missing first source matches string results on the Roaring path
+BITOP with empty string after non empty string (issue #529)
+BITOP with integer encoded source objects
+BITOP with non string source key
+BITOP with sparse Roaring sources computes in Roaring space
+BITOP xor fuzzing
+BITOP xor with large values (AVX-512 path)
+BITPOS against non-integer value
+BITPOS against wrong type
+BITPOS bit=0 changes behavior if end is given
+BITPOS bit=0 fuzzy testing using SETBIT
+BITPOS bit=0 starting at unaligned address
+BITPOS bit=0 unaligned+full word+reminder
+BITPOS bit=0 with empty key returns 0
+BITPOS bit=0 with string less than 1 word works
+BITPOS bit=0 works with intervals
+BITPOS bit=1 fuzzy testing using SETBIT
+BITPOS bit=1 returns -1 if string is all 0 bits
+BITPOS bit=1 starting at unaligned address
+BITPOS bit=1 unaligned+full word+reminder
+BITPOS bit=1 with empty key returns -1
+BITPOS bit=1 with string less than 1 word works
+BITPOS bit=1 works with intervals
+BITPOS will illegal arguments
+BITPOS/BITCOUNT fuzzy testing using SETBIT
+BLPOP command will not be marked with movablekeys
+Bitmap transition primitives honor Lua selective propagation targets
+Bitmap transitions use deterministic transactional commands in the incremental AOF
+Bob: just execute @set and acl command
+By default users are not able to access any command
+By default users are not able to access any key
+By default, only default user is able to publish to any channel
+By default, only default user is able to subscribe to any channel
+By default, only default user is able to subscribe to any pattern
+By default, only default user is able to subscribe to any shard channel
+By default, only default user is not able to publish to any shard channel
+CLIENT GETNAME check if name set correctly
+CLIENT GETNAME should return NIL if name is not assigned
+CLIENT INFO
+CLIENT INFO cmds-processed stats for recursive command
+CLIENT INFO input/output/cmds-processed stats
+CLIENT INFO input/output/cmds-processed stats for blocking command
+CLIENT INFO pipeline-length stats for pipelined commands
+CLIENT INFO read-events and pipeline-length stats
+CLIENT KILL SKIPME YES/NO will kill all clients
+CLIENT KILL close the client connection during bgsave
+CLIENT KILL maxAGE will kill old clients
+CLIENT KILL with illegal arguments
+CLIENT LIST
+CLIENT LIST shows empty fields for unassigned names
+CLIENT LIST with IDs
+CLIENT REPLY OFF/ON: disable all commands reply
+CLIENT REPLY ON: unset SKIP flag
+CLIENT REPLY SKIP: skip the next command reply
+CLIENT SETINFO can clear library name
+CLIENT SETINFO can set a library name to this connection
+CLIENT SETINFO invalid args
+CLIENT SETNAME can assign a name to this connection
+CLIENT SETNAME can change the name of an existing connection
+CLIENT SETNAME does not accept spaces
+CLIENT command unhappy path coverage
+COMMAND COUNT get total number of Redis commands
+COMMAND GETKEYS EVAL with keys
+COMMAND GETKEYS EVAL without keys
+COMMAND GETKEYS GET
+COMMAND GETKEYS LCS
+COMMAND GETKEYS MEMORY USAGE
+COMMAND GETKEYS MORE THAN 256 KEYS
+COMMAND GETKEYS PFMERGE with and without source keys
+COMMAND GETKEYS XGROUP
+COMMAND GETKEYSANDFLAGS
+COMMAND GETKEYSANDFLAGS MSETEX
+COMMAND GETKEYSANDFLAGS invalid args
+COMMAND INFO of invalid subcommands
+COMMAND LIST FILTERBY ACLCAT - list all commands/subcommands
+COMMAND LIST FILTERBY ACLCAT against non existing category
+COMMAND LIST FILTERBY MODULE against non existing module
+COMMAND LIST FILTERBY PATTERN - list all commands/subcommands
+COMMAND LIST WITHOUT FILTERBY
+COMMAND LIST syntax error
+CONFIG GET hidden configs
+CONFIG GET multiple args
+CONFIG REWRITE handles alias config properly
+CONFIG REWRITE handles rename-command properly
+CONFIG REWRITE handles save and shutdown properly
+CONFIG REWRITE sanity
+CONFIG SET duplicate configs
+CONFIG SET of TLS options must not crash the server
+CONFIG SET rollback on apply error
+CONFIG SET rollback on set error
+CONFIG SET set immutable
+CONFIG SET with multiple args
+CONFIG sanity
+CONFIG save params special case handled properly
+COPY basic usage for btree sorted set
+COPY basic usage for hashtable hash
+COPY basic usage for hashtable set
+COPY basic usage for intset set
+COPY basic usage for list - listpack
+COPY basic usage for list - quicklist
+COPY basic usage for listpack hash
+COPY basic usage for listpack set
+COPY basic usage for listpack sorted set
+COPY basic usage for stream
+COPY basic usage for stream-cgroups
+COPY basic usage for string
+COPY can copy key expire metadata as well
+COPY does not create an expire if it does not exist
+COPY duplicates all btree pages while its member table grows
+COPY for string can replace an existing key with REPLACE option
+COPY for string does not copy data to no-integer DB
+COPY for string does not replace an existing key without REPLACE option
+COPY for string ensures that copied data is independent of copying data
+Check MEMORY USAGE for embedded key strings with jemalloc
+Clients are evenly distributed among io threads
+Commands pipelining
+Connections start with the default user
+Coverage: ACL USERS
+Coverage: SUBSTR
+Coverage: SWAPDB and FLUSHDB
+Coverage: basic SWAPDB test and unhappy path
+DBSIZE
+DBSIZE should be 10000 now
+DEBUG DIGEST for Roaring bitmaps ignores roaring container encoding
+DEBUG DIGEST for Roaring bitmaps includes trailing zero length
+DEBUG DIGEST for fragmented Roaring bitmaps is history independent
+DEBUG DIGEST visits Roaring set-bit ranges with half-open endpoints
+DEL against a single item
+DEL against expired key
+DEL all keys
+DEL all keys again (DB 0)
+DEL all keys again (DB 1)
+DELEX against wrong type
+DELEX basic usage with IFDEQ
+DELEX basic usage with IFDNE
+DELEX basic usage with IFEQ
+DELEX basic usage with IFNE
+DELEX basic usage without conditions
+DELEX digest consistency with same content
+DELEX digest with different content
+DELEX does not propagate when condition not met
+DELEX invalid condition
+DELEX propagate as DEL command to replica
+DELEX with binary data
+DELEX with empty string value
+DELEX with integer that looks like string
+DELEX with integer-encoded value
+DELEX with negative integer
+DELEX with non-existing key
+DELEX with special characters and whitespace
+DELEX with unicode characters
+DELEX with very long string
+DELEX wrong number of arguments
+DIGEST against non-existing key
+DIGEST against wrong type (hash)
+DIGEST against wrong type (list)
+DIGEST against wrong type (set)
+DIGEST against wrong type (zset)
+DIGEST always returns exactly 16 hex characters with leading zeros
+DIGEST basic usage with plain string
+DIGEST consistency across SET operations
+DIGEST returns consistent hash for same value
+DIGEST returns different hash for different values
+DIGEST returns same hash for same content in different keys
+DIGEST with binary data
+DIGEST with empty string
+DIGEST with integer-encoded value
+DIGEST with negative integer
+DIGEST with special characters and whitespace
+DIGEST with unicode characters
+DIGEST with very long string
+DIGEST wrong number of arguments
+Default user can not be removed
+Default user has access to all channels irrespective of flag
+Delete a user that the client doesn't use
+Delete a user that the client is using
+EVAL command is marked with movablekeys
+EXISTS
+Enabling the user allows the login
+Extended SET - mutually exclusive flags
+Extended SET EX option
+Extended SET EXAT option
+Extended SET GET option
+Extended SET GET option accepts repeated GET tokens
+Extended SET GET option with NX
+Extended SET GET option with NX and previous value
+Extended SET GET option with XX
+Extended SET GET option with XX and no previous value
+Extended SET GET option with a past expiration time and no previous value
+Extended SET GET option with no previous value
+Extended SET GET with incorrect type should result in wrong type error
+Extended SET NX option
+Extended SET PX option
+Extended SET PX option with a TTL that overflows when added to the current time
+Extended SET PXAT option
+Extended SET PXAT option with a past expiration time
+Extended SET XX option
+Extended SET can detect syntax errors
+Extended SET case insensitive conditions
+Extended SET digest consistency with same content
+Extended SET digest with different content
+Extended SET using multiple options at once
+Extended SET with IFDEQ - key doesn't exist
+Extended SET with IFDEQ - key exists and digest matches
+Extended SET with IFDEQ - key exists but digest doesn't match
+Extended SET with IFDEQ against wrong type
+Extended SET with IFDEQ and GET - key doesn't exist
+Extended SET with IFDEQ and GET - key exists and digest matches
+Extended SET with IFDEQ and GET - key exists but digest doesn't match
+Extended SET with IFDEQ and expiration
+Extended SET with IFDNE - key doesn't exist
+Extended SET with IFDNE - key exists and digest doesn't match
+Extended SET with IFDNE - key exists and digest matches
+Extended SET with IFDNE against wrong type
+Extended SET with IFDNE and GET - key doesn't exist
+Extended SET with IFDNE and GET - key exists and digest doesn't match
+Extended SET with IFDNE and GET - key exists and digest matches
+Extended SET with IFDNE and expiration
+Extended SET with IFEQ - key doesn't exist
+Extended SET with IFEQ - key exists and matches
+Extended SET with IFEQ - key exists but doesn't match
+Extended SET with IFEQ against wrong type
+Extended SET with IFEQ and GET - key doesn't exist
+Extended SET with IFEQ and GET - key exists and matches
+Extended SET with IFEQ and GET - key exists but doesn't match
+Extended SET with IFEQ and expiration
+Extended SET with IFNE - key doesn't exist
+Extended SET with IFNE - key exists and doesn't match
+Extended SET with IFNE - key exists and matches
+Extended SET with IFNE against wrong type
+Extended SET with IFNE and GET - key doesn't exist
+Extended SET with IFNE and GET - key exists and doesn't match
+Extended SET with IFNE and GET - key exists and matches
+Extended SET with IFNE and expiration
+Extended SET with binary data and IFEQ
+Extended SET with empty string and IFEQ
+Extended SET with empty string and IFNE
+Extended SET with integer-encoded value and IFEQ
+Extended SET with integer-encoded value and IFNE
+Extended SET with negative digest
+Extended SET with special characters and IFEQ
+Extended SET with unicode characters and IFEQ
+Extended SET with very long string and IFEQ
+First server should have role slave after SLAVEOF
+GEORADIUS command is marked with movablekeys
+GEORADIUS_RO command will not be marked with movablekeys
+GET command will not be marked with movablekeys
+GETBIT against integer-encoded key
+GETBIT against non-existing key
+GETBIT against string-encoded key
+GETBIT past the Roaring bitmap logical length returns 0
+GETDEL command
+GETDEL propagate as DEL command to replica
+GETEX EX option
+GETEX EXAT option
+GETEX PERSIST option
+GETEX PX option
+GETEX PXAT option
+GETEX and GET expired key or not exist
+GETEX no arguments
+GETEX no option
+GETEX syntax errors
+GETEX without argument does not propagate to replica
+GETRANGE against integer-encoded value
+GETRANGE against non-existing key
+GETRANGE against string value
+GETRANGE against wrong key type
+GETRANGE fuzzing
+GETRANGE with huge ranges, Github issue #1844
+GETSET (replace old value)
+GETSET (set new value)
+IFDEQ/IFDNE accepts uppercase hex digits (case-insensitive)
+IFDEQ/IFDNE reject digest with incorrect format
+IO threads client number
+In transaction queue publish/subscribe/psubscribe to unauthorized channel will fail
+Internal BITCONVERT replay primitive has narrow semantics
+Internal BITROAROP replay stores native results independently of config
+Internal bitmap propagation primitives are unreachable from scripts and MULTI
+It is possible to create new users
+It is possible to remove passwords from the set of valid ones
+It's possible to allow publishing to a subset of channels
+It's possible to allow publishing to a subset of shard channels
+It's possible to allow subscribing to a subset of channel patterns
+It's possible to allow subscribing to a subset of channels
+It's possible to allow subscribing to a subset of shard channels
+It's possible to allow the access of a subset of keys
+KEYS * two times with long key, Github issue #1208
+KEYS to get all keys
+KEYS with hashtag
+KEYS with pattern
+LCS basic
+LCS indexes
+LCS indexes with match len
+LCS indexes with match len and minimum match len
+LCS len
+LMOVE command will not be marked with movablekeys
+LPOP command will not be marked with movablekeys
+Lua scripts observe Roaring bitmaps through normal type checks
+MEMORY USAGE - STRINGS
+MEMORY command will not be marked with movablekeys
+MEMORY|USAGE command will not be marked with movablekeys
+MGET
+MGET against non existing key
+MGET against non-string key
+MIGRATE command is marked with movablekeys
+MONITOR can log commands issued by functions
+MONITOR can log commands issued by the scripting engine
+MONITOR can log executed commands
+MONITOR correctly handles multi-exec cases
+MONITOR log blocked command only once
+MONITOR supports redacting command arguments
+MOVE against key existing in the target DB
+MOVE against non-integer DB (#1428)
+MOVE basic usage
+MOVE can move key expire metadata as well
+MOVE does not create an expire if it does not exist
+MSET base case
+MSET command will not be marked with movablekeys
+MSET overwrites expired keys across batch boundary
+MSET spanning multiple prefetch batches (batch size 16)
+MSET with already existing - same key twice
+MSET/MSETNX wrong number of args
+MSETEX - KEEPTTL preserves existing TTL
+MSETEX - NX/XX conditions and return values
+MSETEX - all expiration flags
+MSETEX - error cases
+MSETEX - flexible argument parsing
+MSETEX - mutually exclusive flags
+MSETEX - overflow protection in numkeys
+MSETNX with already existent key
+MSETNX with already existing keys - same key twice
+MSETNX with not existing keys
+MSETNX with not existing keys - same key twice
+Multi-container Roaring BITCOUNT BITPOS and BITFIELD fuzz matches strings
+Native BITOP into a logically expired destination survives AOF replay
+New users start disabled
+No warning shown when password is set
+Non existing command
+Only default user has access to all channels irrespective of flag
+Only the set of correct passwords work
+Operations in no-touch mode TOUCH alters the last access time of a key
+Operations in no-touch mode TOUCH from script alters the last access time of a key
+Operations in no-touch mode do not alter the last access time of a key
+PING
+PING command will not be marked with movablekeys
+Provenance: ACL DELUSER kills client that holds subscriptions from deleted user
+Provenance: PUBSUB NUMPAT stays correct through subscribe, re-auth, and revocation
+Provenance: PUBSUB NUMSUB stays correct through subscribe, re-auth, and revocation
+Provenance: PUNSUBSCRIBE with no args clears all per-user pattern entries
+Provenance: RESET clears all per-user subscription state
+Provenance: UNSUBSCRIBE with no args clears all per-user channel entries
+Provenance: channel subscription is killed when originating user's permissions are revoked
+Provenance: duplicate subscribe after re-auth attributes to first user
+Provenance: many user switches with subscriptions, revoking one kills client
+Provenance: pattern subscription is killed when originating user's permissions are revoked
+Provenance: re-auth as the same user keeps the original owner for later stamping
+Provenance: shard channel subscription is killed when originating user's permissions are revoked
+RANDOMKEY
+RANDOMKEY against empty DB
+RANDOMKEY regression 1
+RENAME against already existing key
+RENAME against non existing source key
+RENAME basic usage
+RENAME command will not be marked with movablekeys
+RENAME source key should no longer exist
+RENAME where source and dest key are the same (existing)
+RENAME where source and dest key are the same (non existing)
+RENAME with volatile key, should move the TTL as well
+RENAME with volatile key, should not inherit TTL of target key
+RENAMENX against already existing key
+RENAMENX against already existing key (2)
+RENAMENX basic usage
+RENAMENX where source and dest key are the same (existing)
+RESET does NOT clean library name
+RESTORE REPLACE preserves explicit string and Roaring bitmap transitions
+RESTORE payloads replicate bitmap and string type transitions
+Regression for pattern matching long nested loops
+Regression for pattern matching very long nested loops
+Roaring BITFIELD offsets above UINT32_MAX follow proto-max-bulk-len
+Roaring BITOP keeps source lengths above 4 GiB
+Roaring BITOP peak memory does not grow with the number of string sources
+Roaring BITSET container words stay in jemalloc's 8 KiB size class
+Roaring SETBIT offsets above UINT32_MAX follow proto-max-bulk-len
+Roaring bitmap BITCOUNT and BITPOS cover redis-roaring integration cases
+Roaring bitmap BITCOUNT and BITPOS handle container edges
+Roaring bitmap BITCOUNT and BITPOS match string edge ranges
+Roaring bitmap BITFIELD direct paths match string edge cases
+Roaring bitmap DUMP stays compact at a 2^40 bit offset
+Roaring bitmap MEMORY USAGE tracks roaring container allocation updates
+Roaring bitmap RDB load is not bounded by current proto-max-bulk-len
+Roaring bitmap RDB rejects invalid portable payloads
+Roaring bitmap RDB reload stays compact at a 2^40 bit offset
+Roaring bitmap RDB round-trip with rdbcompression no
+Roaring bitmap RDB save and reload survive lowering proto-max-bulk-len
+Roaring bitmap RDB save is not bounded by current proto-max-bulk-len
+Roaring bitmap RDB uses compact payload for fragmented bitmaps
+Roaring bitmap RDB uses the canonical little-endian portable format
+Roaring bitmap RESTORE and RDB load compact SETBIT-built runs
+Roaring bitmap RESTORE rejects truncated payloads
+Roaring bitmap creation and conversion emit documented keyspace events in order
+Roaring bitmap dump restore and debug reload preserve bitmap objects
+Roaring bitmap dump restore preserves all-zero logical byte length
+Roaring bitmap helper exposes type encoding and exact raw bytes
+Roaring bitmap lazyfree preserves the container-count threshold
+Roaring bitmap portable RDB payload keeps sparse bitmaps compact
+Roaring bitmap portable RDB payload round-trips across internal shapes
+Roaring bitmap portable RDB restores run containers without capacity bloat
+Roaring bitmap public creation replicates deterministic type transitions
+Roaring bitmap read commands preserve type encoding and bytes
+Roaring bitmap rejects generic string commands without materializing
+Roaring bitmap scan type and copy preserve bitmap objects
+Roaring bitmap stays opaque to additional string read surfaces
+Roaring bitmap survives AOF rewrite as bitmap
+Roaring bitmap whole-object operations keep lazy memory accounting accurate
+Roaring bitmap writes keep the proto-max-bulk-len offset limit
+Roaring bitmap writes use only the bitmap notification class
+Roaring bitmaps survive a full resync as bitmaps
+Roaring portable RDB fields have canonical byte order across container types
+SET 10000 numeric keys and access all them in reverse order
+SET PXAT with a past expiration time will propagate it as DEL or UNLINK
+SET and GET an empty item
+SET and GET an item
+SET command will not be marked with movablekeys
+SET/GET keys in different DBs
+SETBIT against integer-encoded key
+SETBIT against key with wrong type
+SETBIT against non-existing key
+SETBIT against string-encoded key
+SETBIT and GETBIT round trip Roaring bitmap offsets
+SETBIT fuzzing
+SETBIT keeps the proto-max-bulk-len offset limit on Roaring bitmaps
+SETBIT updates Roaring bitmap values and preserves trailing zero length
+SETBIT updates existing Roaring bitmap keys through direct Roaring path
+SETBIT with non-bit argument
+SETBIT with out of range bit offset
+SETBIT/BITFIELD only increase dirty when the value changed
+SETNX against expired volatile key
+SETNX against not-expired volatile key
+SETNX target key exists
+SETNX target key missing
+SETRANGE against integer-encoded key
+SETRANGE against key with wrong type
+SETRANGE against non-existing key
+SETRANGE against string-encoded key
+SETRANGE with huge offset
+SETRANGE with out of range offset
+SORT BY and GET patterns treat Roaring bitmaps as missing values
+SORT command is marked with movablekeys
+SORT_RO command is marked with movablekeys
+STRLEN against integer-encoded value
+STRLEN against non-existing key
+STRLEN against plain string
+Single channel is not valid with allchannels
+Single channel is valid
+Subscribers are killed when revoked of allchannels permission
+Subscribers are killed when revoked of channel permission
+Subscribers are killed when revoked of pattern permission
+Subscribers are killed when revoked of shard channel permission
+Subscribers are pardoned if literal permissions are retained and/or gaining allchannels
+TOUCH alters the last access time of a key
+TOUCH returns the number of existing keys specified
+TTL, TYPE and EXISTS do not alter the last access time of a key
+Test hashed passwords removal
+Test loading an ACL file with comments
+Test loading an ACL file with duplicate default user
+Test loading an ACL file with duplicate users
+Test loading duplicate users in config on startup
+Test password hashes can be added
+Test password hashes validate input
+The microsecond part of the TIME command will not overflow
+Untagged multi-key commands
+Update acl-pubsub-default, existing users shouldn't get affected
+Usernames can not contain spaces or null characters
+Users can be configured to authenticate with any password
+Validate subset of channels is prefixed with resetchannels flag
+Vararg DEL
+Very big payload in GET/SET
+Very big payload random access
+WATCH aborts the transaction when bitmap-default-roaring converts the key
+Warning shown for configured interface when binding specific address
+Warning shown for local clients when protected mode is on
+Warning shown when no auth and binding all interfaces
+When a setname chain is used in the HELLO cmd, the last setname cmd has precedence
+When an authentication chain is used in the HELLO cmd, the last auth cmd has precedence
+When authentication fails in the HELLO cmd, the client setname should not be applied
+When default user has no command permission, hello command still works for other users
+When default user is off, new connections are not authenticated
+XREAD command is marked with movablekeys
+ZUNIONSTORE command is marked with movablekeys
+Zero length value in key. SET/GET/EXISTS
+bitmap commands operate on legacy and Roaring representations with default Roaring creation disabled
+bitmap offset limit follows proto-max-bulk-len config
+bitmap oracle BITFIELD and range reads (legacy-string)
+bitmap oracle BITFIELD and range reads (roaring)
+bitmap oracle BITOP aliasing and missing sources (legacy-string)
+bitmap oracle BITOP aliasing and missing sources (roaring)
+bitmap oracle byte-boundaries offset corpus (legacy-string)
+bitmap oracle byte-boundaries offset corpus (roaring)
+bitmap oracle container-boundaries offset corpus (legacy-string)
+bitmap oracle container-boundaries offset corpus (roaring)
+bitmap oracle converts existing strings according to config (legacy-string)
+bitmap oracle converts existing strings according to config (roaring)
+bitmap oracle deterministic DIFF and ONE alias seed (legacy-string)
+bitmap oracle deterministic DIFF and ONE alias seed (roaring)
+bitmap oracle deterministic adjacent full ranges seed (legacy-string)
+bitmap oracle deterministic adjacent full ranges seed (roaring)
+bitmap oracle deterministic sparse fuzz corpus (legacy-string)
+bitmap oracle deterministic sparse fuzz corpus (roaring)
+bitmap oracle deterministic sparse seed (legacy-string)
+bitmap oracle deterministic sparse seed (roaring)
+bitmap oracle large-sparse offset corpus (legacy-string)
+bitmap oracle large-sparse offset corpus (roaring)
+bitmap oracle reports missing keys and command errors (legacy-string)
+bitmap oracle reports missing keys and command errors (roaring)
+bitmap oracle single-zero offset corpus (legacy-string)
+bitmap oracle single-zero offset corpus (roaring)
+bitmap oracle sparse SETBIT behavior (legacy-string)
+bitmap oracle sparse SETBIT behavior (roaring)
+bitmap oracle string command boundary (legacy-string)
+bitmap oracle string command boundary (roaring)
+bitmap oracle word-boundaries offset corpus (legacy-string)
+bitmap oracle word-boundaries offset corpus (roaring)
+bitmap-default-roaring SETBIT rejects out-of-range offsets without changing keys
+bitmap-default-roaring conversion handles int-encoded strings and wrong types
+bitmap-default-roaring conversion preserves dense raw chunks and boundary bits
+bitmap-default-roaring conversion replicates as BITCONVERT plus SETBIT
+bitmap-default-roaring converts non-empty strings to Roaring bitmaps and keeps TTL
+bitmap-default-roaring defaults to no
+bitmap-default-roaring no: SETBIT keeps creating strings
+bitmap-default-roaring yes: BITFIELD creates and converts Roaring bitmaps
+bitmap-default-roaring yes: SETBIT converts existing string values and keeps TTL
+bitmap-default-roaring yes: SETBIT creates Roaring bitmaps for missing keys
+bitmap-default-roaring yes: conversion preserves existing string content
+bitmap-default-roaring yes: converting SETBIT and BITFIELD count one LFU access
+bitmap-default-roaring yes: scripts replayed from the AOF keep strings
+bitmap-default-roaring yes: zero SETBIT extends Roaring bitmap length
+blocked command gets rejected when reprocessed after permission change
+cannot modify protected configuration - local
+cannot modify protected configuration - no
+command stats for BRPOP
+command stats for EXPIRE
+command stats for GEOADD
+command stats for MULTI
+command stats for scripts
+config during loading
+default: load from config file with all channels permissions
+default: load from config file, without channel permission default user can't access any channels
+default: load from include file, can access any channels
+default: with config acl-pubsub-default allchannels after reset, can access any channels
+default: with config acl-pubsub-default resetchannels after reset, can not access any channels
+empty Roaring bitmap fixtures preserve zero logical byte length
+errors stats for GEOADD
+existence-conditional writes treat Roaring bitmaps as existing keys
+info command with at most one sub command
+info command with multiple sub-sections
+info command with one sub-section
+legacy string bitmaps keep normal string command behavior
+non-NOT Roaring BITOP survives lowering proto-max-bulk-len
+plain SET overwrites a Roaring bitmap key with a string
+plain SETBIT on an existing Roaring bitmap replicates as a command
+public Roaring bitmaps cover the bitmap command surface
+public-created Roaring bitmaps survive AOF rewrite as bitmap
+public-created Roaring bitmaps survive debug reload
+redis-check-rdb reports a truncated Roaring bitmap as an unexpected EOF
+redis-check-rdb validates dumps containing Roaring bitmaps
+redis-server command line arguments - allow option value to use the `--` prefix
+redis-server command line arguments - allow passing option name and option value in the same arg
+redis-server command line arguments - error cases
+redis-server command line arguments - option name and option value in the same arg and `--` prefix
+redis-server command line arguments - save with empty input
+redis-server command line arguments - take one bulk string with spaces for MULTI_ARG configs parsing
+redis-server command line arguments - wrong usage that we support anyway
+replicated BITOP NOT obeys the master's missing-chunk budget
+replicated sparse high offsets remain compact on a lower-limit replica
+scripts replayed from the AOF obey the writer's BITOP NOT missing-chunk budget
+string bitmaps keep the proto-max-bulk-len offset bound
+trim on SET with big value
+writable replica ignores bitmap-default-roaring for local writes

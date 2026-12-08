@@ -1,0 +1,7 @@
+# The 6 tests of ripgrep PR #3462 (tests/input.rs) that fail on the base.
+ripgrep/integration::input::arg_stdin_consumed_by_search
+ripgrep/integration::input::in0_terminated
+ripgrep/integration::input::in0_unterminated
+ripgrep/integration::input::in_terminated
+ripgrep/integration::input::in_unterminated
+ripgrep/integration::input::input_order

@@ -1,0 +1,508 @@
+diff --git a/src/bitops.c b/src/bitops.c
+index 90d0f6173..243246243 100644
+--- a/src/bitops.c
++++ b/src/bitops.c
+@@ -46,6 +46,9 @@
+ #define BITOPS_USE_AVX512_POPCOUNT  0
+ #endif
+ 
++static void normalizeBitRange(long long *start, long long *end, uint64_t *bit_start,
++                              uint64_t *bit_end, unsigned char *first_byte_neg_mask,
++                              unsigned char *last_byte_neg_mask, long long strlen, int isbit);
+ 
+ /* -----------------------------------------------------------------------------
+  * Helpers and low level bit functions.
+@@ -2034,11 +2037,184 @@ void bitroaropCommand(client *c) {
+     bitopCommandGeneric(c, 1);
+ }
+ 
++typedef struct bitroarIntArrayReply {
++    client *c;
++    long long emitted;
++    long long limit; /* LIMIT count, or LLONG_MAX without LIMIT. */
++    int isbit;       /* The range is in BIT units. */
++    uint64_t end;    /* Offsets at or beyond this are not returned. */
++} bitroarIntArrayReply;
++
++/* Add 'offset' to the reply, and return 0 if no more offsets should follow. */
++static int bitrangeintarrayAddOffset(bitroarIntArrayReply *reply, uint64_t offset) {
++    addReplyLongLong(reply->c, (long long)offset);
++    /* Once LIMIT is reached, a BIT range stops at once. A BYTE range goes on
++     * to the end of the byte holding 'offset', returning up to 7 offsets more
++     * than LIMIT, so the next page can start at the following byte without
++     * repeating or skipping offsets. BYTE ranges end on a byte boundary, so
++     * this never extends past the range. */
++    if (++reply->emitted == reply->limit) {
++        if (reply->isbit) return 0;
++        reply->end = (offset | 7) + 1;
++    }
++    return !(reply->c->flags & CLIENT_CLOSE_ASAP);
++}
++
++/* Stream bit offsets into the reply without allocating a second array
++ * proportional to the result. */
++static int bitroarReplyBits(const uint64_t *values, size_t count, void *privdata) {
++    bitroarIntArrayReply *reply = privdata;
++    for (size_t i = 0; i < count; i++) {
++        if (values[i] >= reply->end) return 0;
++        if (!bitrangeintarrayAddOffset(reply, values[i])) return 0;
++    }
++    return 1;
++}
++
++/* Stream the offsets of the bits set to 'bit' in a string, in the half-open
++ * bit interval [start, end). Offsets follow GETBIT: bit 0 is the most
++ * significant bit of the first byte. */
++static void bitrangeintarrayString(const unsigned char *p, int bit, uint64_t start,
++                                   uint64_t end, bitroarIntArrayReply *reply)
++{
++    uint64_t last = (end + 7) >> 3; /* One past the last byte in the range. */
++    uint64_t i = start >> 3;
++    /* XOR with this sets the wanted bits: it inverts the words when looking
++     * for clear bits, so only set bits need to be visited. */
++    uint64_t flip = bit ? 0 : ~0ULL;
++
++    while (i < last) {
++        uint64_t word = 0;
++        /* Skip 64-bit words without wanted bits in a tight loop, kept apart
++         * from the reply calls below so the compiler can keep it in
++         * registers. */
++        while (last - i >= 8) {
++            memcpy(&word, p + i, sizeof(word));
++            word ^= flip;
++            if (word != 0) break;
++            i += 8;
++        }
++        if (word != 0) {
++            /* Big-endian, so the most significant bit is the lowest offset. */
++            word = htonu64(word);
++        } else {
++            /* Fewer than 8 bytes remain: zero-pad them on the right. */
++            for (uint64_t j = 0; i + j < last; j++)
++                word |= (uint64_t)(p[i + j] ^ (unsigned char)flip) << (56 - 8 * j);
++            if (word == 0) break;
++        }
++
++        /* Clear the bits before 'start' and from 'end' within this word. */
++        uint64_t base = i * 8;
++        if (start > base) word &= ~0ULL >> (start - base);
++        if (end < base + 64) word &= ~(~0ULL >> (end - base));
++
++        /* Visit only the set bits, lowest offset first. */
++        while (word) {
++            int pos = __builtin_clzll(word);
++            if (base + pos >= reply->end) return;
++            if (!bitrangeintarrayAddOffset(reply, base + pos)) return;
++            word &= ~((1ULL << 63) >> pos);
++        }
++        /* Reaching LIMIT ends the range within this word. */
++        if (reply->emitted >= reply->limit) return;
++        i += 8;
++    }
++}
++
++/* BITRANGEINTARRAY key start end [BIT|BYTE] [LIMIT count] [ZEROS]
++ * Returns the offsets of the set bits in the range, in ascending order.
++ * Strings are read in place and native bitmaps are iterated directly.
++ *
++ * start end: the inclusive range, interpreted as in BITCOUNT, so both
++ *            commands cover the same bits. It is clamped to the bitmap:
++ *            unlike BITPOS, no clear bits are assumed past its end.
++ * BIT|BYTE:  the unit of 'start' and 'end', BYTE by default.
++ * LIMIT:     return only the lowest 'count' offsets in the range. In BYTE
++ *            units the reply also completes the byte holding the last of
++ *            them, so a page ends on a byte boundary.
++ * ZEROS:     return the offsets of the clear bits instead. */
++void bitrangeintarrayCommand(client *c) {
++    kvobj *o;
++    long long start, end, strlen;
++    long slen;
++    unsigned char *p = NULL;
++    char llbuf[LONG_STR_SIZE];
++    uint64_t bit_start, bit_end;
++    int isbit = 0;
++    int value = 1; /* The value of the bits to return. */
++    long long limit = LLONG_MAX;
++
++    if (getLongLongFromObjectOrReply(c,c->argv[2],&start,NULL) != C_OK)
++        return;
++    if (getLongLongFromObjectOrReply(c,c->argv[3],&end,NULL) != C_OK)
++        return;
++
++    /* Parse the options, in any order. */
++    for (int j = 4; j < c->argc; j++) {
++        int moreargs = (c->argc - 1) - j;
++        if (!strcasecmp(c->argv[j]->ptr,"bit")) {
++            isbit = 1;
++        } else if (!strcasecmp(c->argv[j]->ptr,"byte")) {
++            isbit = 0;
++        } else if (!strcasecmp(c->argv[j]->ptr,"limit") && moreargs) {
++            if (getLongLongFromObjectOrReply(c,c->argv[++j],&limit,NULL) != C_OK)
++                return;
++            if (limit < 0) {
++                addReplyError(c,"LIMIT can't be negative");
++                return;
++            }
++        } else if (!strcasecmp(c->argv[j]->ptr,"zeros")) {
++            value = 0;
++        } else {
++            addReplyErrorObject(c,shared.syntaxerr);
++            return;
++        }
++    }
++
++    /* Lookup, check for type. */
++    o = lookupKeyRead(c->db, c->argv[1]);
++    if (checkStringOrBitmapType(c, o)) return;
++    if (o == NULL) {
++        addReply(c, shared.emptyarray);
++        return;
++    }
++    if (o->type == OBJ_BITMAP) {
++        strlen = (long long)bitroarLen(o);
++    } else {
++        p = getObjectReadOnlyString(o,&slen,llbuf);
++        strlen = slen;
++    }
++
++    /* An empty value has no bits. Like BITCOUNT, a range with both ends
++     * negative and reversed is empty even when both ends would clamp to the
++     * first byte or bit. */
++    if (strlen == 0 || (start < 0 && end < 0 && start > end)) {
++        addReply(c, shared.emptyarray);
++        return;
++    }
++    normalizeBitRange(&start, &end, &bit_start, &bit_end, NULL, NULL, strlen, isbit);
++    if (start > end || limit == 0) {
++        addReply(c, shared.emptyarray);
++        return;
++    }
++
++    void *arraylen = addReplyDeferredLen(c);
++    bitroarIntArrayReply reply = {c, 0, limit, isbit, bit_end};
++    if (o->type == OBJ_BITMAP)
++        bitroarVisitBits(o, value, bit_start, bit_end, bitroarReplyBits, &reply);
++    else
++        bitrangeintarrayString(p, value, bit_start, bit_end, &reply);
++    /* Resolve the placeholder even if an output limit scheduled async close. */
++    setDeferredArrayLen(c, arraylen, reply.emitted);
++}
++
+ /* Normalize the raw START/END arguments against a value of 'strlen' bytes,
+  * clamping 'start'/'end' to byte coordinates, and derive the half-open bit
+  * interval used by Roaring bitmap range operations ('bit_start'/'bit_end')
+  * along with the bits to ignore in the first/last byte of byte-backed values
+- * for bit-addressed ranges. */
++ * for bit-addressed ranges. Callers that only need the bit interval may pass
++ * NULL for 'first_byte_neg_mask' and 'last_byte_neg_mask'. */
+ static void normalizeBitRange(long long *start, long long *end, uint64_t *bit_start,
+                               uint64_t *bit_end, unsigned char *first_byte_neg_mask,
+                               unsigned char *last_byte_neg_mask, long long strlen, int isbit)
+@@ -2054,8 +2230,8 @@ static void normalizeBitRange(long long *start, long long *end, uint64_t *bit_st
+     if (*end < 0) *end = 0;
+     if (*end >= totlen) *end = totlen-1;
+ 
+-    *first_byte_neg_mask = 0;
+-    *last_byte_neg_mask = 0;
++    if (first_byte_neg_mask) *first_byte_neg_mask = 0;
++    if (last_byte_neg_mask) *last_byte_neg_mask = 0;
+     *bit_start = 0;
+     *bit_end = 0;
+     if (*start > *end) return;
+@@ -2063,8 +2239,10 @@ static void normalizeBitRange(long long *start, long long *end, uint64_t *bit_st
+     if (isbit) {
+         *bit_start = (uint64_t)*start;
+         *bit_end = (uint64_t)*end + 1;
+-        *first_byte_neg_mask = ~((1<<(8-(*start&7)))-1) & 0xFF;
+-        *last_byte_neg_mask = (1<<(7-(*end&7)))-1;
++        if (first_byte_neg_mask)
++            *first_byte_neg_mask = ~((1<<(8-(*start&7)))-1) & 0xFF;
++        if (last_byte_neg_mask)
++            *last_byte_neg_mask = (1<<(7-(*end&7)))-1;
+         *start >>= 3;
+         *end >>= 3;
+     } else {
+diff --git a/src/bitroar.c b/src/bitroar.c
+index cdd1b4111..3c7b7c970 100644
+--- a/src/bitroar.c
++++ b/src/bitroar.c
+@@ -864,6 +864,93 @@ void bitroarVisitSetBitRanges(const robj *o,
+     roaring64_iterator_free(it);
+ }
+ 
++/* Visit the set bits in the half-open bit interval [start, end), in ascending
++ * offset order. The iterator seeks directly to 'start' and uses a fixed
++ * buffer instead of allocating an array proportional to the result size. */
++static void bitroarVisitSetBits(bitroar *bitmap, uint64_t start, uint64_t end,
++                                bitroarValuesCallback *callback, void *privdata)
++{
++    roaring64_iterator_t *it = roaring64_iterator_create(bitmap->roaring);
++    if (!roaring64_iterator_move_equalorlarger(it, start)) {
++        roaring64_iterator_free(it);
++        return;
++    }
++
++    uint64_t values[256];
++    const uint64_t requested = sizeof(values) / sizeof(values[0]);
++    while (1) {
++        uint64_t read = roaring64_iterator_read(it, values, requested);
++        /* Drop the values at or beyond 'end' from the last batch. */
++        uint64_t inrange = read;
++        while (inrange != 0 && values[inrange - 1] >= end) inrange--;
++        if (inrange == 0 || !callback(values, (size_t)inrange, privdata)) break;
++        if (inrange < requested) break;
++    }
++
++    roaring64_iterator_free(it);
++}
++
++/* Pass the offsets in [start, end) to 'callback' in batches of up to 256.
++ * Return 0 once the callback asks to stop. */
++static int bitroarVisitInterval(uint64_t start, uint64_t end,
++                                bitroarValuesCallback *callback, void *privdata)
++{
++    uint64_t values[256];
++    const size_t requested = sizeof(values) / sizeof(values[0]);
++    while (start < end) {
++        size_t count = 0;
++        while (count < requested && start < end) values[count++] = start++;
++        if (!callback(values, count, privdata)) return 0;
++    }
++    return 1;
++}
++
++/* Visit the clear bits in the half-open bit interval [start, end), in
++ * ascending offset order. They are the gaps between the runs of set bits, so
++ * reading whole runs skips long runs of set bits at once. */
++static void bitroarVisitClearBits(bitroar *bitmap, uint64_t start, uint64_t end,
++                                  bitroarValuesCallback *callback, void *privdata)
++{
++    roaring64_iterator_t *it = roaring64_iterator_create(bitmap->roaring);
++    roaring64_range_closed_t ranges[128];
++    const size_t requested = sizeof(ranges) / sizeof(ranges[0]);
++    uint64_t next = start; /* The lowest offset not visited yet. */
++    size_t count;
++
++    roaring64_iterator_move_equalorlarger(it, start);
++    do {
++        count = roaring64_iterator_read_ranges(it, ranges, requested);
++        for (size_t i = 0; i < count; i++) {
++            uint64_t gap_end = ranges[i].min < end ? ranges[i].min : end;
++            if (!bitroarVisitInterval(next, gap_end, callback, privdata) ||
++                ranges[i].max >= end - 1)
++            {
++                roaring64_iterator_free(it);
++                return;
++            }
++            next = ranges[i].max + 1;
++        }
++    } while (count == requested);
++    roaring64_iterator_free(it);
++
++    bitroarVisitInterval(next, end, callback, privdata);
++}
++
++/* Visit the bits set to 'bit' (0 or 1) in the half-open bit interval
++ * [start, end), in ascending offset order, passing their offsets to 'callback'
++ * in batches until it returns 0. */
++void bitroarVisitBits(const robj *o, int bit, uint64_t start, uint64_t end,
++                      bitroarValuesCallback *callback, void *privdata)
++{
++    if (start >= end) return;
++
++    bitroar *bitmap = bitroarGet(o);
++    if (bit)
++        bitroarVisitSetBits(bitmap, start, end, callback, privdata);
++    else
++        bitroarVisitClearBits(bitmap, start, end, callback, privdata);
++}
++
+ static long long bitroarFirstSetBit(bitroar *bitmap, uint64_t start, uint64_t end) {
+     roaring64_bitmap_t *r = bitmap->roaring;
+ 
+diff --git a/src/bitroar.h b/src/bitroar.h
+index 828cd4d6e..b3e0fb86a 100644
+--- a/src/bitroar.h
++++ b/src/bitroar.h
+@@ -61,6 +61,11 @@ typedef enum bitroarOp {
+  * Reports one maximal run of set bits as [start, end) bit offsets. */
+ typedef void bitroarRangeCallback(uint64_t start, uint64_t end, void *privdata);
+ 
++/* Visits an ascending batch of set-bit offsets. Return nonzero to continue or
++ * zero to stop. The values are valid only during the callback; the callback
++ * must not modify the bitmap being visited. */
++typedef int bitroarValuesCallback(const uint64_t *values, size_t count, void *privdata);
++
+ /* Initialization (once at server startup: plugs zmalloc into CRoaring) */
+ void bitroarInit(void);
+ 
+@@ -84,6 +89,8 @@ uint64_t bitroarLen(const robj *o);
+ uint64_t bitroarCardinality(const robj *o);
+ uint64_t bitroarRangeCardinality(const robj *o, uint64_t start, uint64_t end);
+ void bitroarVisitSetBitRanges(const robj *o, bitroarRangeCallback *callback, void *privdata);
++void bitroarVisitBits(const robj *o, int bit, uint64_t start, uint64_t end,
++                      bitroarValuesCallback *callback, void *privdata);
+ long long bitroarBitpos(const robj *o, int bit, uint64_t start, uint64_t end, int end_given);
+ int bitroarCanRepresentBit(uint64_t bitoffset);
+ int bitroarGetBit(const robj *o, uint64_t bitoffset);
+diff --git a/src/commands.def b/src/commands.def
+index 4f530007a..4858fe336 100644
+--- a/src/commands.def
++++ b/src/commands.def
+@@ -812,6 +812,41 @@ struct COMMAND_ARG BITPOS_Args[] = {
+ {MAKE_ARG("range",ARG_TYPE_BLOCK,-1,NULL,NULL,NULL,CMD_ARG_OPTIONAL,2,NULL),.subargs=BITPOS_range_Subargs},
+ };
+ 
++/********** BITRANGEINTARRAY ********************/
++
++#ifndef SKIP_CMD_HISTORY_TABLE
++/* BITRANGEINTARRAY history */
++#define BITRANGEINTARRAY_History NULL
++#endif
++
++#ifndef SKIP_CMD_TIPS_TABLE
++/* BITRANGEINTARRAY tips */
++#define BITRANGEINTARRAY_Tips NULL
++#endif
++
++#ifndef SKIP_CMD_KEY_SPECS_TABLE
++/* BITRANGEINTARRAY key specs */
++keySpec BITRANGEINTARRAY_Keyspecs[1] = {
++{NULL,CMD_KEY_RO|CMD_KEY_ACCESS,KSPEC_BS_INDEX,.bs.index={1},KSPEC_FK_RANGE,.fk.range={0,1,0}}
++};
++#endif
++
++/* BITRANGEINTARRAY unit argument table */
++struct COMMAND_ARG BITRANGEINTARRAY_unit_Subargs[] = {
++{MAKE_ARG("byte",ARG_TYPE_PURE_TOKEN,-1,"BYTE",NULL,NULL,CMD_ARG_NONE,0,NULL)},
++{MAKE_ARG("bit",ARG_TYPE_PURE_TOKEN,-1,"BIT",NULL,NULL,CMD_ARG_NONE,0,NULL)},
++};
++
++/* BITRANGEINTARRAY argument table */
++struct COMMAND_ARG BITRANGEINTARRAY_Args[] = {
++{MAKE_ARG("key",ARG_TYPE_KEY,0,NULL,NULL,NULL,CMD_ARG_NONE,0,NULL)},
++{MAKE_ARG("start",ARG_TYPE_INTEGER,-1,NULL,NULL,NULL,CMD_ARG_NONE,0,NULL)},
++{MAKE_ARG("end",ARG_TYPE_INTEGER,-1,NULL,NULL,NULL,CMD_ARG_NONE,0,NULL)},
++{MAKE_ARG("unit",ARG_TYPE_ONEOF,-1,NULL,NULL,NULL,CMD_ARG_OPTIONAL,2,NULL),.subargs=BITRANGEINTARRAY_unit_Subargs},
++{MAKE_ARG("count",ARG_TYPE_INTEGER,-1,"LIMIT",NULL,NULL,CMD_ARG_OPTIONAL,0,NULL)},
++{MAKE_ARG("zeros",ARG_TYPE_PURE_TOKEN,-1,"ZEROS",NULL,NULL,CMD_ARG_OPTIONAL,0,NULL)},
++};
++
+ /********** BITROAROP ********************/
+ 
+ #ifndef SKIP_CMD_HISTORY_TABLE
+@@ -13012,6 +13047,7 @@ struct COMMAND_STRUCT redisCommandTable[] = {
+ {MAKE_CMD("bitfield_ro","Performs arbitrary read-only bitfield integer operations on strings.","O(1) for each subcommand specified","6.0.0",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,BITFIELD_RO_History,0,BITFIELD_RO_Tips,0,bitfieldroCommand,-2,CMD_READONLY|CMD_FAST,ACL_CATEGORY_BITMAP,BITFIELD_RO_Keyspecs,1,NULL,2),.args=BITFIELD_RO_Args},
+ {MAKE_CMD("bitop","Performs bitwise operations on multiple strings, and stores the result.","O(N)","2.6.0",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,BITOP_History,0,BITOP_Tips,0,bitopCommand,-4,CMD_WRITE|CMD_DENYOOM,ACL_CATEGORY_BITMAP,BITOP_Keyspecs,2,NULL,3),.args=BITOP_Args},
+ {MAKE_CMD("bitpos","Finds the first set (1) or clear (0) bit in a string.","O(N)","2.8.7",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,BITPOS_History,1,BITPOS_Tips,0,bitposCommand,-3,CMD_READONLY,ACL_CATEGORY_BITMAP,BITPOS_Keyspecs,1,NULL,3),.args=BITPOS_Args},
++{MAKE_CMD("bitrangeintarray","Returns the offsets of the set or clear bits in a range of a bitmap.","O(N + M) where N is the number of bytes in the range for a string, or the number of bitmap containers in the range (and of runs of set bits in it, with ZEROS), and M is the number of returned integers. With LIMIT, the scan stops after count matches, or after completing their last byte in BYTE units.","8.12.0",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,BITRANGEINTARRAY_History,0,BITRANGEINTARRAY_Tips,0,bitrangeintarrayCommand,-4,CMD_READONLY,ACL_CATEGORY_BITMAP,BITRANGEINTARRAY_Keyspecs,1,NULL,6),.args=BITRANGEINTARRAY_Args},
+ {MAKE_CMD("bitroarop","Performs a bitwise operation and stores a native bitmap result for replication and AOF replay.","O(N)","8.12.0",CMD_DOC_SYSCMD,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,BITROAROP_History,0,BITROAROP_Tips,0,bitroaropCommand,-4,CMD_WRITE|CMD_DENYOOM|CMD_NOSCRIPT|CMD_INTERNAL,ACL_CATEGORY_BITMAP,BITROAROP_Keyspecs,2,NULL,3),.args=BITROAROP_Args},
+ {MAKE_CMD("getbit","Returns a bit value by offset.","O(1)","2.2.0",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,GETBIT_History,0,GETBIT_Tips,0,getbitCommand,3,CMD_READONLY|CMD_FAST,ACL_CATEGORY_BITMAP,GETBIT_Keyspecs,1,NULL,2),.args=GETBIT_Args},
+ {MAKE_CMD("setbit","Sets or clears the bit at offset of the string value. Creates the key if it doesn't exist.","O(1)","2.2.0",CMD_DOC_NONE,NULL,NULL,"bitmap",COMMAND_GROUP_BITMAP,SETBIT_History,0,SETBIT_Tips,0,setbitCommand,4,CMD_WRITE|CMD_DENYOOM,ACL_CATEGORY_BITMAP,SETBIT_Keyspecs,1,NULL,3),.args=SETBIT_Args},
+diff --git a/src/commands/bitrangeintarray.json b/src/commands/bitrangeintarray.json
+new file mode 100644
+index 000000000..5d59a6a44
+--- /dev/null
++++ b/src/commands/bitrangeintarray.json
+@@ -0,0 +1,89 @@
++{
++    "BITRANGEINTARRAY": {
++        "summary": "Returns the offsets of the set or clear bits in a range of a bitmap.",
++        "complexity": "O(N + M) where N is the number of bytes in the range for a string, or the number of bitmap containers in the range (and of runs of set bits in it, with ZEROS), and M is the number of returned integers. With LIMIT, the scan stops after count matches, or after completing their last byte in BYTE units.",
++        "group": "bitmap",
++        "since": "8.12.0",
++        "arity": -4,
++        "function": "bitrangeintarrayCommand",
++        "command_flags": [
++            "READONLY"
++        ],
++        "acl_categories": [
++            "BITMAP"
++        ],
++        "key_specs": [
++            {
++                "flags": [
++                    "RO",
++                    "ACCESS"
++                ],
++                "begin_search": {
++                    "index": {
++                        "pos": 1
++                    }
++                },
++                "find_keys": {
++                    "range": {
++                        "lastkey": 0,
++                        "step": 1,
++                        "limit": 0
++                    }
++                }
++            }
++        ],
++        "arguments": [
++            {
++                "name": "key",
++                "type": "key",
++                "key_spec_index": 0
++            },
++            {
++                "name": "start",
++                "type": "integer"
++            },
++            {
++                "name": "end",
++                "type": "integer"
++            },
++            {
++                "name": "unit",
++                "type": "oneof",
++                "optional": true,
++                "arguments": [
++                    {
++                        "name": "byte",
++                        "type": "pure-token",
++                        "token": "BYTE"
++                    },
++                    {
++                        "name": "bit",
++                        "type": "pure-token",
++                        "token": "BIT"
++                    }
++                ]
++            },
++            {
++                "name": "count",
++                "token": "LIMIT",
++                "type": "integer",
++                "optional": true
++            },
++            {
++                "name": "zeros",
++                "token": "ZEROS",
++                "type": "pure-token",
++                "optional": true
++            }
++        ],
++        "reply_schema": {
++            "description": "Offsets of the set bits in the range, or of the clear bits with ZEROS, in ascending order. The range is interpreted as in BITCOUNT: negative indexes count from the end, and the unit defaults to BYTE. Unlike BITPOS, the range never extends past the end of the bitmap, so no clear bits are returned beyond it. With LIMIT, the lowest count offsets in the range are returned. In BYTE units the reply also completes the byte holding the last of them, so it can hold up to 7 more offsets and the next page can start at the following byte. Missing keys and empty ranges return an empty array.",
++            "type": "array",
++            "uniqueItems": true,
++            "items": {
++                "type": "integer",
++                "minimum": 0
++            }
++        }
++    }
++}
+diff --git a/src/server.h b/src/server.h
+index 5b1b7f47d..fec3e59a2 100644
+--- a/src/server.h
++++ b/src/server.h
+@@ -4901,6 +4901,7 @@ void functionDumpCommand(client *c);
+ void timeCommand(client *c);
+ void bitopCommand(client *c);
+ void bitroaropCommand(client *c);
++void bitrangeintarrayCommand(client *c);
+ void bitcountCommand(client *c);
+ void bitposCommand(client *c);
+ void replconfCommand(client *c);

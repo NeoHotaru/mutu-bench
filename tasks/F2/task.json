@@ -1,0 +1,14 @@
+{
+  "id": "F2",
+  "track": "F",
+  "title": "ripgrep: --in / --in0 to read the paths to search from files or stdin",
+  "source": "https://github.com/BurntSushi/ripgrep/pull/3462",
+  "baseCommit": "5302ffaeb2d8b582603f5c88bf352d4c631cf684",
+  "image": "mutu-bench/task-f2",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && cargo test --offline -p ripgrep",
+  "gradeTimeoutMin": 15,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Rust 1.100.0 (rustup, /opt/rustup + CARGO_HOME=/opt/cargo), crates fetched, CARGO_NET_OFFLINE=true, debug build and all test binaries warm in /work/target. Hidden: the 6 tests of the PR's tests/input.rs that fail on the base. Dropped: the PR's inline unit test test_in_in0 in crates/core/flags/defs.rs (private InputSource type). Regression: 1233 base-passing tests = ripgrep's CLI integration tests (incl. the PR's 20 other input.rs tests, which already pass on the base) + the unit/integration tests of the other workspace crates; the rg binary's own unit tests (private flag-parsing types) are left out for every candidate."
+}

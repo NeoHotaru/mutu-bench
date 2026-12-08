@@ -1,0 +1,31 @@
+# The 29 tests of the PR's tests/unit/bitroar.tcl that fail on the base (22 new BITRANGEINTARRAY tests, and 7
+# existing tests whose helper assert_bitmap_has_exact_bits now also checks BITRANGEINTARRAY). One name per line.
+translated redis-roaring int-array bit-array and clear scenarios use core bitmap commands
+translated redis-roaring range full min and max scenarios use core bitmap commands
+translated redis-roaring contains and jaccard scenarios use bitmap algebra
+BITOP current operations cover redis-roaring algebra cases
+Roaring bitmap BITOP supports OLAP columnar index user stories
+Roaring bitmap BITOP models Pinot inverted index examples
+Roaring bitmap BITOP models Druid Wikipedia query tutorial filters
+BITRANGEINTARRAY validates its arguments
+BITRANGEINTARRAY over the whole value returns every set bit
+BITRANGEINTARRAY byte ranges cover the same bits as BITCOUNT
+BITRANGEINTARRAY bit ranges cover the same bits as BITCOUNT
+BITRANGEINTARRAY string scan handles word boundaries and partial words
+BITRANGEINTARRAY returns the same results for strings and native bitmaps
+BITRANGEINTARRAY LIMIT returns the lowest offsets in the range
+BITRANGEINTARRAY LIMIT in BYTE units completes the last byte
+BITRANGEINTARRAY LIMIT pages through a value in either unit
+BITRANGEINTARRAY LIMIT pages through a bitmap until a short page
+BITRANGEINTARRAY returns empty arrays for missing keys and values without set bits
+BITRANGEINTARRAY returns empty arrays for missing keys and values without clear bits
+BITRANGEINTARRAY returns empty arrays for empty ranges and LIMIT 0
+BITRANGEINTARRAY returns clear bits only inside the value
+BITRANGEINTARRAY rejects non-bitmap types
+BITRANGEINTARRAY reads strings in place regardless of bitmap-default-roaring
+Integer-array replies contain RESP integers under RESP2 and RESP3
+Integer-array traversal crosses 256-value batches and seeks across containers
+Integer-array traversal handles dense bitset and run containers
+BITRANGEINTARRAY preserves 64-bit offsets up to the native bitmap limit
+BITRANGEINTARRAY reads ranges of a bitmap with more than 2^32 set bits
+BITRANGEINTARRAY enumerates restored bitmaps
