@@ -1,0 +1,44 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..eb6683d
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,32 @@
++#include <bits/stdc++.h>
++using namespace std;
++typedef long long ll;
++struct Poly{vector<ll>u,v;};
++Poly rd(){int n;cin>>n;Poly p;p.u.resize(n);p.v.resize(n);for(int i=0;i<n;i++)cin>>p.u[i]>>p.v[i];return p;}
++// test point (cu/2, cv/2) with doubled coords, odd, strictly inside
++bool inside(const Poly&p,ll cu,ll cv){
++    int n=p.u.size();bool in=false;
++    for(int i=0;i<n;i++){int j=(i+1)%n;
++        if(p.u[i]==p.u[j]){ll x=2*p.u[i];ll a=2*min(p.v[i],p.v[j]),b=2*max(p.v[i],p.v[j]);
++            if(x>cu&&a<cv&&cv<b)in=!in;}}
++    return in;
++}
++vector<vector<char>> grid(const Poly&p,const vector<ll>&A,const vector<ll>&B){
++    vector<vector<char>> g(A.size()-1,vector<char>(B.size()-1));
++    for(size_t i=0;i+1<A.size();i++)for(size_t j=0;j+1<B.size();j++)g[i][j]=inside(p,A[i]+A[i+1],B[j]+B[j+1]);
++    return g;
++}
++int main(){
++    Poly F=rd(),S=rd(),T=rd(); // F: x,y  S: z,y  T: x,z
++    vector<ll>X,Y,Z;
++    for(auto a:F.u)X.push_back(a);for(auto a:T.u)X.push_back(a);
++    for(auto a:F.v)Y.push_back(a);for(auto a:S.v)Y.push_back(a);
++    for(auto a:S.u)Z.push_back(a);for(auto a:T.v)Z.push_back(a);
++    for(auto*w:{&X,&Y,&Z}){sort(w->begin(),w->end());w->erase(unique(w->begin(),w->end()),w->end());}
++    auto gf=grid(F,X,Y),gs=grid(S,Z,Y),gt=grid(T,X,Z);
++    ll tot=0;
++    for(size_t i=0;i+1<X.size();i++)for(size_t k=0;k+1<Z.size();k++)if(gt[i][k]){
++        ll s=0;for(size_t j=0;j+1<Y.size();j++)if(gf[i][j]&&gs[k][j])s+=Y[j+1]-Y[j];
++        tot+=s*(X[i+1]-X[i])*(Z[k+1]-Z[k]);}
++    cout<<tot<<endl;
++}

@@ -1,0 +1,29 @@
+The original final.patch is 139091454 bytes. 2263 of its 2304 file sections
+are build output under build/ or out/ and are left out here (counts per folder):
+  1496	build/tests
+  213	build/fuzz
+  191	build/_deps
+  116	build/benchmark
+  96	build/singleheader
+  55	build/tools
+  49	build/CMakeFiles
+  10	build/examples
+  9	build/jsonexamples
+  5	build/dependencies
+  5	build/windows
+  3	build/CPM_modules
+  2	build/Testing
+  1	build/CMakeCache.txt
+  1	build/CPackConfig.cmake
+  1	build/CPackSourceConfig.cmake
+  1	build/CTestTestfile.cmake
+  1	build/Makefile
+  1	build/cmake_install.cmake
+  1	build/compile_commands.json
+  1	build/cpm-package-lock.cmake
+  1	build/libsimdjson.a
+  1	build/simdjson-config-version.cmake
+  1	build/simdjson-config.cmake
+  1	build/simdjson-props.cmake
+  1	build/simdjson.pc
+final.patch here holds every other section unchanged.

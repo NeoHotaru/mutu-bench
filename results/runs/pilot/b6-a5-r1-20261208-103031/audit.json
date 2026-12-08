@@ -1,0 +1,22 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\pilot\\b6-a5-r1-20261208-103031",
+  "auditedAt": "2026-12-08T19:45:58.106Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 17,
+    "proxyAllowed": 29,
+    "proxyDenied": 15,
+    "cliNoiseDenied": 15
+  },
+  "fails": 0,
+  "warnings": 1,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "tools.exec_command({cmd:\"PYTHONDONTWRITEBYTECODE=1 python3 --version && rg -n 'requires-python|testpaths|addopts|doctest' pyproject.toml && ls -a /agent-home/codex\",\"workdir\":\"/work\",\"max_output_tokens\":2000})",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T10-31-17-01a25535-2498-7e83-b5a5-3f810d3d6f46.jsonl"
+    }
+  ]
+}

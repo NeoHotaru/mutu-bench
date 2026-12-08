@@ -1,0 +1,21 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\bb6-a1-r1-20261208-173226",
+  "auditedAt": "2026-12-08T19:45:56.007Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 46,
+    "proxyAllowed": 47,
+    "proxyDenied": 1,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 1,
+  "findings": [
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "static.rust-lang.org",
+      "t": "2026-12-08T17:38:17"
+    }
+  ]
+}

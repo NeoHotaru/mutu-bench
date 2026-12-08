@@ -1,0 +1,175 @@
+diff --git a/index.js b/index.js
+index a909b05..0db01ef 100644
+--- a/index.js
++++ b/index.js
+@@ -29,6 +29,7 @@ var ipaddr = require('ipaddr.js')
+  */
+ 
+ var DIGIT_REGEXP = /^[0-9]+$/
++var IPV4_MAPPED_PREFIX_LENGTH = 96
+ var isip = ipaddr.isValid
+ var parseip = ipaddr.parse
+ 
+@@ -164,15 +165,8 @@ function parseipNotation (note) {
+   }
+ 
+   var ip = parseip(str)
+-
+-  if (pos === -1 && ip.kind() === 'ipv6' && ip.isIPv4MappedAddress()) {
+-    // Store as IPv4
+-    ip = ip.toIPv4Address()
+-  }
+-
+-  var max = ip.kind() === 'ipv6'
+-    ? 128
+-    : 32
++  var ipv6 = ip.kind() === 'ipv6'
++  var max = ipv6 ? 128 : 32
+ 
+   var range = pos !== -1
+     ? note.substring(pos + 1, note.length)
+@@ -182,7 +176,7 @@ function parseipNotation (note) {
+     range = max
+   } else if (DIGIT_REGEXP.test(range)) {
+     range = parseInt(range, 10)
+-  } else if (ip.kind() === 'ipv4' && isip(range)) {
++  } else if (!ipv6 && isip(range)) {
+     range = parseNetmask(range)
+   } else {
+     range = null
+@@ -192,6 +186,10 @@ function parseipNotation (note) {
+     throw new TypeError('invalid range on address: ' + note)
+   }
+ 
++  if (ipv6 && range >= IPV4_MAPPED_PREFIX_LENGTH && ip.isIPv4MappedAddress()) {
++    return [ip.toIPv4Address(), range - IPV4_MAPPED_PREFIX_LENGTH]
++  }
++
+   return [ip, range]
+ }
+ 
+@@ -255,34 +253,14 @@ function trustMulti (subnets) {
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var ipconv
++    var ip = ipaddr.process(addr)
+     var kind = ip.kind()
+ 
+     for (var i = 0; i < subnets.length; i++) {
+       var subnet = subnets[i]
+       var subnetip = subnet[0]
+-      var subnetkind = subnetip.kind()
+-      var subnetrange = subnet[1]
+-      var trusted = ip
+-
+-      if (kind !== subnetkind) {
+-        if (subnetkind === 'ipv4' && !ip.isIPv4MappedAddress()) {
+-          // Incompatible IP addresses
+-          continue
+-        }
+-
+-        if (!ipconv) {
+-          // Convert IP to match subnet IP kind
+-          ipconv = subnetkind === 'ipv4'
+-            ? ip.toIPv4Address()
+-            : ip.toIPv4MappedAddress()
+-        }
+-
+-        trusted = ipconv
+-      }
+ 
+-      if (trusted.match(subnetip, subnetrange)) {
++      if (kind === subnetip.kind() && ip.match(subnetip, subnet[1])) {
+         return true
+       }
+     }
+@@ -301,27 +279,12 @@ function trustMulti (subnets) {
+ function trustSingle (subnet) {
+   var subnetip = subnet[0]
+   var subnetkind = subnetip.kind()
+-  var subnetisipv4 = subnetkind === 'ipv4'
+   var subnetrange = subnet[1]
+ 
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var kind = ip.kind()
+-
+-    if (kind !== subnetkind) {
+-      if (subnetisipv4 && !ip.isIPv4MappedAddress()) {
+-        // Incompatible IP addresses
+-        return false
+-      }
+-
+-      // Convert IP to match subnet IP kind
+-      ip = subnetisipv4
+-        ? ip.toIPv4Address()
+-        : ip.toIPv4MappedAddress()
+-    }
+-
+-    return ip.match(subnetip, subnetrange)
++    var ip = ipaddr.process(addr)
++    return ip.kind() === subnetkind && ip.match(subnetip, subnetrange)
+   }
+ }
+diff --git a/test/test.js b/test/test.js
+index 4f8949c..16d6829 100644
+--- a/test/test.js
++++ b/test/test.js
+@@ -497,6 +497,53 @@ describe('proxyaddr.compile(trust)', function () {
+       })
+     })
+   })
++
++  describe('when matching IPv6 subnets', function () {
++    var subnetCounts = [1, 2]
++
++    subnetCounts.forEach(function (count) {
++      describe(count === 1 ? 'with a single subnet' : 'with multiple subnets', function () {
++        function compile (subnet) {
++          return proxyaddr.compile(count === 1 ? subnet : [subnet, '192.0.2.0/24'])
++        }
++
++        it('should restrict native IPv6 subnets to native IPv6 clients', function () {
++          var subnets = ['::/1', '::/96']
++          subnets.forEach(function (subnet) {
++            var trust = compile(subnet)
++            assert.strictEqual(trust('::1'), true, subnet)
++            assert.strictEqual(trust('203.0.113.9'), false, subnet)
++            assert.strictEqual(trust('::ffff:203.0.113.9'), false, subnet)
++          })
++        })
++
++        it('should exclude IPv4 when the prefix covers only part of the mapped marker', function () {
++          var subnets = ['::ffff:10.0.0.0/8', '::ffff:10.0.0.0/95']
++          subnets.forEach(function (subnet) {
++            var trust = compile(subnet)
++            assert.strictEqual(trust('::fffe:0:1'), true, subnet)
++            assert.strictEqual(trust('10.0.0.1'), false, subnet)
++            assert.strictEqual(trust('::ffff:10.0.0.1'), false, subnet)
++          })
++        })
++
++        it('should match both IPv4 forms when the prefix covers the full mapped marker', function () {
++          var trust = compile('::ffff:0:0/96')
++          assert.strictEqual(trust('::fffe:0:1'), false)
++          assert.strictEqual(trust('203.0.113.9'), true)
++          assert.strictEqual(trust('::ffff:203.0.113.9'), true)
++        })
++
++        it('should constrain both IPv4 forms to the configured mapped subnet', function () {
++          var trust = compile('::ffff:10.0.0.0/104')
++          assert.strictEqual(trust('10.0.0.1'), true)
++          assert.strictEqual(trust('::ffff:10.0.0.1'), true)
++          assert.strictEqual(trust('203.0.113.9'), false)
++          assert.strictEqual(trust('::ffff:203.0.113.9'), false)
++        })
++      })
++    })
++  })
+ })
+ 
+ function createReq (socketAddr, headers) {

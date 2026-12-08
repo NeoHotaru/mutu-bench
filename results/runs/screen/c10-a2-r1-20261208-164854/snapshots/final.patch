@@ -1,0 +1,97 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..c94f0d0
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,85 @@
++#include <algorithm>
++#include <iostream>
++#include <iterator>
++#include <utility>
++#include <vector>
++
++using namespace std;
++
++using Polygon = vector<pair<int, int>>;
++using Grid = vector<vector<unsigned char>>;
++
++Polygon readPolygon(vector<int>& uCoordinates, vector<int>& vCoordinates) {
++    int n;
++    cin >> n;
++    Polygon polygon(n);
++    for (auto& [u, v] : polygon) {
++        cin >> u >> v;
++        uCoordinates.push_back(u);
++        vCoordinates.push_back(v);
++    }
++    return polygon;
++}
++
++Grid polygonCoverage(const Polygon& polygon, const vector<int>& uCoordinates,
++                     const vector<int>& vCoordinates) {
++    Grid inside(uCoordinates.size() - 1, vector<unsigned char>(vCoordinates.size()));
++
++    // Record where each open u strip crosses a horizontal edge.
++    for (int i = 0; i < ssize(polygon); ++i) {
++        auto [u1, v1] = polygon[i];
++        auto [u2, v2] = polygon[(i + 1) % polygon.size()];
++        if (v1 != v2) {
++            continue;
++        }
++        auto first = lower_bound(uCoordinates.begin(), uCoordinates.end(), min(u1, u2));
++        auto last = lower_bound(uCoordinates.begin(), uCoordinates.end(), max(u1, u2));
++        auto v = lower_bound(vCoordinates.begin(), vCoordinates.end(), v1) - vCoordinates.begin();
++        for (auto u = first; u != last; ++u) {
++            inside[u - uCoordinates.begin()][v] ^= 1;
++        }
++    }
++
++    // Sweeping upward, each crossing flips membership for the next v interval.
++    for (auto& strip : inside) {
++        for (int v = 1; v < ssize(strip); ++v) {
++            strip[v] ^= strip[v - 1];
++        }
++    }
++    return inside;
++}
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++
++    vector<int> xs, ys, zs;
++    Polygon frontPolygon = readPolygon(xs, ys);
++    Polygon sidePolygon = readPolygon(zs, ys);
++    Polygon topPolygon = readPolygon(xs, zs);
++
++    for (auto* coordinates : {&xs, &ys, &zs}) {
++        sort(coordinates->begin(), coordinates->end());
++        coordinates->erase(unique(coordinates->begin(), coordinates->end()), coordinates->end());
++    }
++
++    Grid front = polygonCoverage(frontPolygon, xs, ys);
++    Grid side = polygonCoverage(sidePolygon, zs, ys);
++    Grid top = polygonCoverage(topPolygon, xs, zs);
++
++    long long volume = 0;
++    for (int x = 0; x + 1 < ssize(xs); ++x) {
++        for (int z = 0; z + 1 < ssize(zs); ++z) {
++            if (!top[x][z]) {
++                continue;
++            }
++            long long area = 1LL * (xs[x + 1] - xs[x]) * (zs[z + 1] - zs[z]);
++            for (int y = 0; y + 1 < ssize(ys); ++y) {
++                if (front[x][y] && side[z][y]) {
++                    volume += area * (ys[y + 1] - ys[y]);
++                }
++            }
++        }
++    }
++    cout << volume << '\n';
++}

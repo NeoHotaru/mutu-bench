@@ -1,0 +1,2 @@
+2026-12-08T17:36:14.306368Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in /work/arrow-row/src/lib.rs:
+///                           └──── type_id

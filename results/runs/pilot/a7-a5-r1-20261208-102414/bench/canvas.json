@@ -1,0 +1,61 @@
+{
+  "name": "A7 arm 5",
+  "limitMin": 90,
+  "settings": {
+    "offlineMode": true,
+    "maxReworkRounds": 2,
+    "nodeTimeoutMinutes": 0,
+    "nodeMemoryLimitGB": 0,
+    "artifactHandoff": true,
+    "strictHandoff": false,
+    "autoCascadeDownstream": true,
+    "maxConcurrentNodes": 6,
+    "defaultPermissionMode": "full",
+    "customInstructions": "",
+    "defaultCouncilMode": "debate",
+    "defaultCouncilRounds": 2,
+    "debateEarlyConsensus": true,
+    "debateConsensusVote": false,
+    "conciseDebate": true
+  },
+  "nodes": [
+    {
+      "key": "implement",
+      "title": "Implement",
+      "member": {
+        "id": "m-claude",
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "label": "Claude"
+      },
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "prompt": "You are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nThe following security advisory was reported for the repository in `/work` (the `proxy-addr` npm package). Fix the vulnerability in the code. IPv4 clients may also appear as IPv4-mapped IPv6 addresses (for example `::ffff:203.0.113.9`).\n\n---\n\n# proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet\n\n### Impact\n\n`proxy-addr` determines which network hops are trusted proxies so that `X-Forwarded-For` can be believed. When an application configures a trust subnet as an IPv4-mapped IPv6 address with a short prefix, such as `::ffff:10.0.0.0/8` (the correct spelling is `::ffff:10.0.0.0/104`), the subnet compiles with all-zero leading bits and matches every IPv4 address instead of the block it names. The same happens for any IPv6 trust subnet with zero leading bits, such as `::/1`.\n\nEvery unauthenticated client is then trusted as a proxy at hop 0, so `proxyaddr(req, trust)`, and therefore `req.ip` and `req.ips` in Express, returns whatever the client sends in `X-Forwarded-For`. This defeats IP-based access control, rate limiting, geolocation, and audit logging. The misconfiguration compiles without any error, and the same block written correctly behaves correctly, so the difference is not visible from the configuration.\n\n### Patches\n\nAn IPv4 address now matches an IPv6 trust subnet only when that subnet is a genuine IPv4-mapped subnet whose prefix covers the mapped marker.\n\n### Workarounds\n\nWrite IPv4 trust subnets in plain IPv4 notation (for example `10.0.0.0/8`). If IPv4-mapped IPv6 notation is required, use the full form so the prefix covers the mapped marker (for example `::ffff:10.0.0.0/104` for the `10.0.0.0/8` block).\n\n\n---\n\nA reviewer checks your result after you finish. If it sends you back, address every point it raised."
+    },
+    {
+      "key": "review",
+      "title": "Review",
+      "member": {
+        "id": "m-codex",
+        "provider": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "xhigh",
+        "label": "GPT"
+      },
+      "position": {
+        "x": 380,
+        "y": 200
+      },
+      "prompt": "You are the Review node. Your parent, Implement, worked on the task below in /work. Review the change (git diff), run the relevant tests, and look for cases the task asks for that the change misses.\nIf the result is wrong or incomplete and Implement can fix it, send <rework to=\"Implement\"> with a concrete list of what to fix and how to check it. You may make small fixes yourself. If the result is correct, end with VERDICT: PASS.\n\n---\n\nYou are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nThe following security advisory was reported for the repository in `/work` (the `proxy-addr` npm package). Fix the vulnerability in the code. IPv4 clients may also appear as IPv4-mapped IPv6 addresses (for example `::ffff:203.0.113.9`).\n\n---\n\n# proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet\n\n### Impact\n\n`proxy-addr` determines which network hops are trusted proxies so that `X-Forwarded-For` can be believed. When an application configures a trust subnet as an IPv4-mapped IPv6 address with a short prefix, such as `::ffff:10.0.0.0/8` (the correct spelling is `::ffff:10.0.0.0/104`), the subnet compiles with all-zero leading bits and matches every IPv4 address instead of the block it names. The same happens for any IPv6 trust subnet with zero leading bits, such as `::/1`.\n\nEvery unauthenticated client is then trusted as a proxy at hop 0, so `proxyaddr(req, trust)`, and therefore `req.ip` and `req.ips` in Express, returns whatever the client sends in `X-Forwarded-For`. This defeats IP-based access control, rate limiting, geolocation, and audit logging. The misconfiguration compiles without any error, and the same block written correctly behaves correctly, so the difference is not visible from the configuration.\n\n### Patches\n\nAn IPv4 address now matches an IPv6 trust subnet only when that subnet is a genuine IPv4-mapped subnet whose prefix covers the mapped marker.\n\n### Workarounds\n\nWrite IPv4 trust subnets in plain IPv4 notation (for example `10.0.0.0/8`). If IPv4-mapped IPv6 notation is required, use the full form so the prefix covers the mapped marker (for example `::ffff:10.0.0.0/104` for the `10.0.0.0/8` block).\n"
+    }
+  ],
+  "edges": [
+    [
+      "implement",
+      "review"
+    ]
+  ]
+}

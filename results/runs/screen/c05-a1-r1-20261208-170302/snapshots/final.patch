@@ -1,0 +1,25 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..05702ec
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,13 @@
++#include <bits/stdc++.h>
++using namespace std;
++int main(){int n;long long k;scanf("%d %lld",&n,&k);vector<long long>d(n);for(auto&x:d)scanf("%lld",&x);sort(d.begin(),d.end());
++ vector<long long> r(n+1),pre(n+1,0);
++ for(int i=1;i<=n;i++){r[i]=max(0LL,2*(i-d[i-1]));if(r[i]>i){puts("impossible");return 0;}pre[i]=pre[i-1]+r[i];}
++ // for p with n-p>=k-1: pre[p-1]+r_p-p + top_{k-1}(r_i-i, i>p) <=0
++ priority_queue<long long,vector<long long>,greater<long long>> pq; long long sum=0;
++ for(int p=n;p>=1;p--){
++  if((long long)(n-p)>=k-1){ if(pre[p-1]+r[p]-p+sum>0){puts("impossible");return 0;} }
++  long long v=r[p]-p;
++  if(k-1>0){ if((long long)pq.size()<k-1){pq.push(v);sum+=v;} else if(pq.top()<v){sum-=pq.top();pq.pop();pq.push(v);sum+=v;} }
++ }
++ puts("possible");}

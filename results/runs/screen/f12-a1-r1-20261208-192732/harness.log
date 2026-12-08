@@ -1,0 +1,13 @@
+[19:27:33] f12-a1-r1-20261208-192732 create volumes, logins for arm 1
+[19:27:36] f12-a1-r1-20261208-192732 started bench-run-f12-a1-r1-20261208-192732 (172.22.0.3), limit 30 min
+[19:28:39] f12-a1-r1-20261208-192732 snapshot t001: 6431 bytes
+[19:29:42] f12-a1-r1-20261208-192732 snapshot t002: 21515 bytes
+[19:30:46] f12-a1-r1-20261208-192732 snapshot t003: 29092 bytes
+[19:31:39] f12-a1-r1-20261208-192732 snapshot t004: 36327 bytes
+[19:32:43] f12-a1-r1-20261208-192732 snapshot t005: 51000 bytes
+[19:33:46] f12-a1-r1-20261208-192732 snapshot t006: 52159 bytes
+[19:34:43] f12-a1-r1-20261208-192732 snapshot t007: 52159 bytes (unchanged)
+[19:35:48] f12-a1-r1-20261208-192732 snapshot t008: 52159 bytes (unchanged)
+[19:36:42] f12-a1-r1-20261208-192732 snapshot t009: 52208 bytes
+[19:37:16] f12-a1-r1-20261208-192732 finished: exit 0, 568 s, final patch 52208 bytes
+[19:37:52] f12-a1-r1-20261208-192732 grade: {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}

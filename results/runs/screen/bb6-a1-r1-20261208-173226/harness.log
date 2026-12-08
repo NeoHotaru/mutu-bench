@@ -1,0 +1,16 @@
+[17:32:28] bb6-a1-r1-20261208-173226 create volumes, logins for arm 1
+[17:32:56] bb6-a1-r1-20261208-173226 started bench-run-bb6-a1-r1-20261208-173226 (172.22.0.4), limit 30 min
+[17:34:00] bb6-a1-r1-20261208-173226 snapshot t001: 6906 bytes
+[17:35:04] bb6-a1-r1-20261208-173226 snapshot t002: 11538 bytes
+[17:36:08] bb6-a1-r1-20261208-173226 snapshot t003: 24327 bytes
+[17:37:01] bb6-a1-r1-20261208-173226 snapshot t004: 26318 bytes
+[17:38:05] bb6-a1-r1-20261208-173226 snapshot t005: 33476 bytes
+[17:39:09] bb6-a1-r1-20261208-173226 snapshot t006: 37615 bytes
+[17:40:04] bb6-a1-r1-20261208-173226 snapshot t007: 38691 bytes
+[17:41:09] bb6-a1-r1-20261208-173226 snapshot t008: 38691 bytes (unchanged)
+[17:42:03] bb6-a1-r1-20261208-173226 snapshot t009: 38691 bytes (unchanged)
+[17:43:08] bb6-a1-r1-20261208-173226 snapshot t010: 38691 bytes (unchanged)
+[17:44:03] bb6-a1-r1-20261208-173226 snapshot t011: 38691 bytes (unchanged)
+[17:45:07] bb6-a1-r1-20261208-173226 snapshot t012: 38691 bytes (unchanged)
+[17:46:01] bb6-a1-r1-20261208-173226 finished: exit 0, 779 s, final patch 38691 bytes
+[17:47:09] bb6-a1-r1-20261208-173226 grade: {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}

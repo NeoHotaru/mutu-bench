@@ -1,0 +1,25 @@
+{
+  "runId": "a7-a3-r1-20261208-101549",
+  "timeToSolveMin": 5,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": true,
+      "passed": 7,
+      "total": 7,
+      "regression": false,
+      "bytes": 2471
+    },
+    {
+      "label": "final",
+      "minute": 7.9,
+      "solved": true,
+      "passed": 7,
+      "total": 7,
+      "regression": false,
+      "bytes": 6509
+    }
+  ]
+}

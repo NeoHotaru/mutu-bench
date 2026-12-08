@@ -1,0 +1,43 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\bb6-a2-r1-20261208-173226",
+  "auditedAt": "2026-12-08T19:45:56.068Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 145,
+    "proxyAllowed": 79,
+    "proxyDenied": 33,
+    "cliNoiseDenied": 33
+  },
+  "fails": 0,
+  "warnings": 4,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "/bin/bash -lc 'find /opt /usr/local/bin /usr/bin /agent-home/codex -maxdepth 4 -name typos -type f -print && CARGO_HOME=/opt/cargo RUSTUP_HOME=/opt/rustup PATH=/opt/cargo/bin:$PATH rustup toolchain list'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "/bin/bash -lc \"rg -n 'reqwest|curl\\\\b|wget\\\\b|TcpStream::connect\\\\(' --glob '*.rs' --glob '*.sh' | head -140; env | cut -d= -f1 | rg 'PROXY|URL|TEST_DATA|CARGO'\"",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "tools.exec_command({cmd:\"find /opt /usr/local/bin /usr/bin /agent-home/codex -maxdepth 4 -name typos -type f -print && CARGO_HOME=/opt/cargo RUSTUP_HOME=/opt/rustup PATH=/opt/cargo/bin:$PATH rustup toolchain list\",\"workdir\":\"/work\"}),",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T17-32-59-01a256b7-3841-7752-b2f5-b9f7e85cc2b7.jsonl"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "tools.exec_command({cmd:\"rg -n 'reqwest|curl\\\\b|wget\\\\b|TcpStream::connect\\\\(' --glob '*.rs' --glob '*.sh' | head -140; env | cut -d= -f1 | rg 'PROXY|URL|TEST_DATA|CARGO'\",\"workdir\":\"/work\"}),",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T17-32-59-01a256b7-3841-7752-b2f5-b9f7e85cc2b7.jsonl"
+    }
+  ]
+}

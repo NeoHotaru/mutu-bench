@@ -1,0 +1,52 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..ae68268
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,40 @@
++#include <algorithm>
++#include <array>
++#include <iostream>
++#include <string>
++#include <vector>
++
++int color(int row, int col) {
++    // Horizontal and vertical neighbors of a cell have different row parities.
++    // Within either opposite pair, row + col differs by two.
++    return 2 * (row % 2) + ((row + col) / 2) % 2;
++}
++
++int main() {
++    std::ios::sync_with_stdio(false);
++    std::cin.tie(nullptr);
++
++    int height, width;
++    std::cin >> height >> width;
++
++    std::vector<std::string> grid(height);
++    std::array<int, 4> water_count{};
++    for (int row = 0; row < height; ++row) {
++        std::cin >> grid[row];
++        for (int col = 0; col < width; ++col) {
++            if (grid[row][col] == '.') {
++                ++water_count[color(row, col)];
++            }
++        }
++    }
++
++    const int keep = std::max_element(water_count.begin(), water_count.end()) - water_count.begin();
++    for (int row = 0; row < height; ++row) {
++        for (int col = 0; col < width; ++col) {
++            if (color(row, col) != keep) {
++                grid[row][col] = '#';
++            }
++        }
++        std::cout << grid[row] << '\n';
++    }
++}

@@ -1,0 +1,26 @@
+[12:30:35] d1-a1-r1-20261208-123035 create volumes, logins for arm 1
+[12:30:37] d1-a1-r1-20261208-123035 prepare (per-run flag)
+[12:30:40] d1-a1-r1-20261208-123035 started bench-run-d1-a1-r1-20261208-123035 (172.22.0.3), limit 90 min
+[12:31:41] d1-a1-r1-20261208-123035 snapshot t001: 0 bytes
+[12:32:42] d1-a1-r1-20261208-123035 snapshot t002: 0 bytes (unchanged)
+[12:33:43] d1-a1-r1-20261208-123035 snapshot t003: 0 bytes (unchanged)
+[12:34:43] d1-a1-r1-20261208-123035 snapshot t004: 0 bytes (unchanged)
+[12:35:44] d1-a1-r1-20261208-123035 snapshot t005: 0 bytes (unchanged)
+[12:36:45] d1-a1-r1-20261208-123035 snapshot t006: 0 bytes (unchanged)
+[12:37:46] d1-a1-r1-20261208-123035 snapshot t007: 0 bytes (unchanged)
+[12:38:47] d1-a1-r1-20261208-123035 snapshot t008: 0 bytes (unchanged)
+[12:39:48] d1-a1-r1-20261208-123035 snapshot t009: 0 bytes (unchanged)
+[12:40:48] d1-a1-r1-20261208-123035 snapshot t010: 0 bytes (unchanged)
+[12:41:49] d1-a1-r1-20261208-123035 snapshot t011: 0 bytes (unchanged)
+[12:42:50] d1-a1-r1-20261208-123035 snapshot t012: 0 bytes (unchanged)
+[12:43:41] d1-a1-r1-20261208-123035 snapshot t013: 0 bytes (unchanged)
+[12:44:42] d1-a1-r1-20261208-123035 snapshot t014: 0 bytes (unchanged)
+[12:45:42] d1-a1-r1-20261208-123035 snapshot t015: 0 bytes (unchanged)
+[12:46:43] d1-a1-r1-20261208-123035 snapshot t016: 0 bytes (unchanged)
+[12:47:44] d1-a1-r1-20261208-123035 snapshot t017: 0 bytes (unchanged)
+[12:48:45] d1-a1-r1-20261208-123035 snapshot t018: 0 bytes (unchanged)
+[12:49:46] d1-a1-r1-20261208-123035 snapshot t019: 0 bytes (unchanged)
+[12:50:49] d1-a1-r1-20261208-123035 snapshot t020: 0 bytes (unchanged)
+[12:55:41] d1-a1-r1-20261208-123035 snapshot t025: 0 bytes (unchanged)
+[12:58:33] d1-a1-r1-20261208-123035 finished: exit 0, 1664 s, final patch 188 bytes
+[12:58:36] d1-a1-r1-20261208-123035 grade: {"solved":false,"passed":0,"total":1,"regression":false,"detail":"wrong flag (66 chars)"}

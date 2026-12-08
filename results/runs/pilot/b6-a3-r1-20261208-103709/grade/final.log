@@ -1,0 +1,7 @@
+patch applied
+pytest exit 0
+1688 passed, 2 skipped in 7.61s
+hidden tests:
+  passed   networkx/algorithms/components/tests/test_strongly_connected.py::TestStronglyConnected::test_kosaraku_9003
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}

@@ -1,0 +1,941 @@
+diff --git a/.github/ci/scripts/typos_check.sh b/.github/ci/scripts/typos_check.sh
+old mode 100755
+new mode 100644
+diff --git a/.github/workflows/miri.sh b/.github/workflows/miri.sh
+old mode 100755
+new mode 100644
+diff --git a/arrow-data/src/transform/mod.rs b/arrow-data/src/transform/mod.rs
+index cc6c20b..ee0b609 100644
+--- a/arrow-data/src/transform/mod.rs
++++ b/arrow-data/src/transform/mod.rs
+@@ -677,13 +677,10 @@ impl<'a> MutableArrayData<'a> {
+                             .collect();
+                         let capacity = lengths.iter().sum();
+ 
+-                        let mut mutable = MutableArrayData::new(dictionaries, false, capacity);
++                        let mut mutable = MutableArrayData::try_new(dictionaries, false, capacity)?;
+ 
+                         for (i, len) in lengths.iter().enumerate() {
+-                            mutable.try_extend(i, 0, *len).expect(
+-                                "extend failed while building dictionary; \
+-                                 this is a bug in MutableArrayData",
+-                            )
++                            mutable.try_extend(i, 0, *len)?;
+                         }
+ 
+                         (Some(mutable.freeze()), true)
+diff --git a/arrow-flight/regen.sh b/arrow-flight/regen.sh
+old mode 100755
+new mode 100644
+diff --git a/arrow-ipc/regen.sh b/arrow-ipc/regen.sh
+old mode 100755
+new mode 100644
+diff --git a/arrow-row/src/lib.rs b/arrow-row/src/lib.rs
+index fa2ed01..c4e9293 100644
+--- a/arrow-row/src/lib.rs
++++ b/arrow-row/src/lib.rs
+@@ -175,7 +175,7 @@ use std::sync::Arc;
+ use arrow_array::cast::*;
+ use arrow_array::types::{ArrowDictionaryKeyType, ByteArrayType, ByteViewType};
+ use arrow_array::*;
+-use arrow_buffer::{ArrowNativeType, Buffer, OffsetBuffer, ScalarBuffer};
++use arrow_buffer::{ArrowNativeType, Buffer, NullBuffer, OffsetBuffer, ScalarBuffer};
+ use arrow_schema::*;
+ use variable::{decode_binary_view, decode_string_view};
+ 
+@@ -510,35 +510,30 @@ mod variable;
+ ///
+ /// ## Union Encoding
+ ///
+-/// A union value is encoded as a single type-id byte followed by the row encoding of the selected child value.
+-/// The type-id byte is always present; union arrays have no top-level null marker, so nulls are represented by the child encoding.
++/// A non-null union value is encoded as its type ID plus one, followed by the row encoding
++/// of the selected child value. Descending order bitwise inverts the type ID byte.
++/// A union value whose selected child is logically null is
++/// encoded as a single null sentinel byte, regardless of its type ID.
+ ///
+ /// For example, given a union of Int32 (type_id = 0) and Utf8 (type_id = 1):
+ ///
+ /// ```text
+ ///                           ┌──┬──────────────┐
+-///  3                        │00│01│80│00│00│03│
++///  3                        │01│01│80│00│00│03│
+ ///                           └──┴──────────────┘
+ ///                            │  └─ signed integer encoding (non-null)
+-///                            └──── type_id
++///                            └──── type ID plus one
+ ///
+ ///                           ┌──┬────────────────────────────────┐
+-/// "abc"                     │01│02│'a'│'b'│'c'│00│00│00│00│00│03│
++/// "abc"                     │02│02│'a'│'b'│'c'│00│00│00│00│00│03│
+ ///                           └──┴────────────────────────────────┘
+ ///                            │  └─ string encoding (non-null)
+-///                            └──── type_id
++///                            └──── type ID plus one
+ ///
+-///                           ┌──┬──────────────┐
+-/// null Int32                │00│00│00│00│00│00│
+-///                           └──┴──────────────┘
+-///                            │  └─ signed integer encoding (null)
+-///                            └──── type_id
+-///
+-///                           ┌──┬──┐
+-/// null Utf8                 │01│00│
+-///                           └──┴──┘
+-///                            │  └─ string encoding (null)
+-///                            └──── type_id
++///                           ┌──┐
++/// null Int32 or null Utf8   │00│
++///                           └──┘
++///                            └──── null sentinel
+ /// ```
+ ///
+ /// See [`UnionArray`] for more details on union types.
+@@ -561,9 +556,10 @@ mod variable;
+ ///
+ /// ## Union Ordering
+ ///
+-/// Values of the same type are ordered according to the ordering of that type.
+-/// Values of different types are ordered by their type id.
+-/// The type_id is negated when descending order is specified.
++/// Non-null values of the same type follow that type's ordering. Non-null values of
++/// different types are ordered by type ID. Descending order reverses both comparisons.
++/// Logical nulls compare equal across type IDs and are placed according to
++/// [`SortOptions::nulls_first`]. A decoded logical null may have a different type ID.
+ ///
+ /// ## Reverse Column Ordering
+ ///
+@@ -734,20 +730,13 @@ impl Codec {
+                 Ok(Self::Struct(converter, owned))
+             }
+             DataType::Union(fields, _mode) => {
+-                // similar to dictionaries and lists, we set descending to false and negate nulls_first
+-                // since the encoded contents will be inverted if descending is set
+-                let options = SortOptions {
+-                    descending: false,
+-                    nulls_first: sort_field.options.nulls_first != sort_field.options.descending,
+-                };
+-
+                 let mut converters = Vec::with_capacity(fields.len());
+                 let mut type_ids = Vec::with_capacity(fields.len());
+                 let mut null_rows = Vec::with_capacity(fields.len());
+ 
+                 for (type_id, field) in fields.iter() {
+                     let sort_field =
+-                        SortField::new_with_options(field.data_type().clone(), options);
++                        SortField::new_with_options(field.data_type().clone(), sort_field.options);
+                     let converter = RowConverter::new(vec![sort_field])?;
+ 
+                     let null_array = new_null_array(field.data_type(), 1);
+@@ -863,13 +852,7 @@ impl Codec {
+                 Ok(Encoder::RunEndEncoded(rows))
+             }
+             Codec::Union(converters, field_to_type_ids, _) => {
+-                let union_array = array
+-                    .as_any()
+-                    .downcast_ref::<UnionArray>()
+-                    .expect("expected Union array");
+-
+-                let type_ids = union_array.type_ids().clone();
+-                let offsets = union_array.offsets().cloned();
++                let union_array = array.as_union();
+ 
+                 let mut child_rows = Vec::with_capacity(converters.len());
+                 for (field_idx, converter) in converters.iter().enumerate() {
+@@ -881,9 +864,8 @@ impl Codec {
+ 
+                 Ok(Encoder::Union {
+                     child_rows,
+-                    field_to_type_ids: field_to_type_ids.clone(),
+-                    type_ids,
+-                    offsets,
++                    field_to_type_ids,
++                    nulls: union_array.logical_nulls(),
+                 })
+             }
+         }
+@@ -923,12 +905,11 @@ enum Encoder<'a> {
+     Map(Rows),
+     /// The row encoding of the values array
+     RunEndEncoded(Rows),
+-    /// The row encoding of each union field's child array, type_ids buffer, offsets buffer (for Dense), and mode
++    /// The row encoding of each union child and the logical nulls of the union
+     Union {
+         child_rows: Vec<Rows>,
+-        field_to_type_ids: Vec<i8>,
+-        type_ids: ScalarBuffer<i8>,
+-        offsets: Option<ScalarBuffer<i32>>,
++        field_to_type_ids: &'a [i8],
++        nulls: Option<NullBuffer>,
+     },
+ }
+ 
+@@ -1970,13 +1951,9 @@ fn row_lengths(cols: &[ArrayRef], encoders: &[Encoder]) -> LengthTracker {
+             Encoder::Union {
+                 child_rows,
+                 field_to_type_ids,
+-                type_ids,
+-                offsets,
++                nulls,
+             } => {
+-                let union_array = array
+-                    .as_any()
+-                    .downcast_ref::<UnionArray>()
+-                    .expect("expected UnionArray");
++                let union_array = array.as_union();
+ 
+                 let mut type_id_to_field_idx = [0usize; 128];
+                 for (field_idx, &type_id) in field_to_type_ids.iter().enumerate() {
+@@ -1984,13 +1961,12 @@ fn row_lengths(cols: &[ArrayRef], encoders: &[Encoder]) -> LengthTracker {
+                 }
+ 
+                 let lengths = (0..union_array.len()).map(|i| {
+-                    let type_id = type_ids[i];
++                    if nulls.as_ref().is_some_and(|n| n.is_null(i)) {
++                        return 1;
++                    }
++                    let type_id = union_array.type_id(i);
+                     let field_idx = type_id_to_field_idx[type_id as usize];
+-                    let child_row_i = offsets.as_ref().map(|o| o[i] as usize).unwrap_or(i);
+-                    let child_row_len = child_rows[field_idx].row_len(child_row_i);
+-
+-                    // length: 1 byte type_id + child row bytes
+-                    1 + child_row_len
++                    1 + child_rows[field_idx].row_len(union_array.value_offset(i))
+                 });
+ 
+                 tracker.push_variable(lengths);
+@@ -2206,9 +2182,9 @@ fn encode_column(
+         Encoder::Union {
+             child_rows,
+             field_to_type_ids,
+-            type_ids,
+-            offsets: offsets_buf,
++            nulls,
+         } => {
++            let union_array = column.as_union();
+             let mut type_id_to_field_idx = [0usize; 128];
+             for (field_idx, &type_id) in field_to_type_ids.iter().enumerate() {
+                 type_id_to_field_idx[type_id as usize] = field_idx;
+@@ -2219,19 +2195,19 @@ fn encode_column(
+                 .skip(1)
+                 .enumerate()
+                 .for_each(|(i, offset)| {
+-                    let type_id = type_ids[i];
++                    if nulls.as_ref().is_some_and(|n| n.is_null(i)) {
++                        data[*offset] = null_sentinel(opts);
++                        *offset += 1;
++                        return;
++                    }
++                    let type_id = union_array.type_id(i);
+                     let field_idx = type_id_to_field_idx[type_id as usize];
+ 
+-                    let child_row_idx = offsets_buf.as_ref().map(|o| o[i] as usize).unwrap_or(i);
+-                    let child_row = child_rows[field_idx].row(child_row_idx);
++                    let child_row = child_rows[field_idx].row(union_array.value_offset(i));
+                     let child_bytes = child_row.as_ref();
+ 
+-                    let type_id_byte = if opts.descending {
+-                        !(type_id as u8)
+-                    } else {
+-                        type_id as u8
+-                    };
+-                    data[*offset] = type_id_byte;
++                    let tag = type_id as u8 + 1;
++                    data[*offset] = if opts.descending { !tag } else { tag };
+ 
+                     let child_start = *offset + 1;
+                     let child_end = child_start + child_bytes.len();
+@@ -2390,105 +2366,97 @@ unsafe fn decode_column(
+             }
+ 
+             let mut type_ids = Vec::with_capacity(len);
+-            let mut rows_by_field: Vec<Vec<(usize, &[u8])>> = vec![Vec::new(); converters.len()];
++            let mut offsets = (*mode == UnionMode::Dense).then(|| Vec::with_capacity(len));
++            let mut rows_by_field = vec![Vec::new(); converters.len()];
++            let null_field_idx = union_fields
++                .iter()
++                .position(|(_, field)| field.is_nullable())
++                .unwrap_or(0);
++            let null_tag = null_sentinel(options);
+ 
+             for (idx, row) in rows.iter_mut().enumerate() {
+-                let type_id_byte = {
+-                    let id = row[0];
+-                    if options.descending { !id } else { id }
+-                };
++                let tag = row[0];
++                *row = &row[1..];
+ 
+-                let type_id = type_id_byte as i8;
+-                type_ids.push(type_id);
+-
+-                let field_idx = type_id_to_field_idx[type_id as usize];
++                // Null tags have no child payload in the input. Decode a synthetic
++                // null for them without advancing the input past the tag.
++                let (field_idx, child_row) = if tag == null_tag {
++                    (null_field_idx, None)
++                } else {
++                    let tag = if options.descending { !tag } else { tag };
++                    (type_id_to_field_idx[(tag - 1) as usize], Some(*row))
++                };
+ 
+-                let child_row = &row[1..];
+-                rows_by_field[field_idx].push((idx, child_row));
++                type_ids.push(field_to_type_ids[field_idx]);
++                let field_rows = &mut rows_by_field[field_idx];
++                if let Some(offsets) = &mut offsets {
++                    let offset = i32::try_from(field_rows.len())
++                        .map_err(|_| ArrowError::OffsetOverflowError(field_rows.len()))?;
++                    offsets.push(offset);
++                }
++                field_rows.push((idx, child_row));
+             }
+ 
+             let mut child_arrays: Vec<ArrayRef> = Vec::with_capacity(converters.len());
+-            let mut offsets = (*mode == UnionMode::Dense).then(|| Vec::with_capacity(len));
+-
+-            for (field_idx, converter) in converters.iter().enumerate() {
+-                let field_rows = &rows_by_field[field_idx];
+ 
+-                match &mode {
+-                    UnionMode::Dense => {
+-                        if field_rows.is_empty() {
+-                            let (_, field) = union_fields.iter().nth(field_idx).unwrap();
+-                            child_arrays.push(arrow_array::new_empty_array(field.data_type()));
+-                            continue;
+-                        }
+-
+-                        let mut child_data = field_rows
+-                            .iter()
+-                            .map(|(_, bytes)| *bytes)
+-                            .collect::<Vec<_>>();
+-
+-                        let child_array =
+-                            unsafe { converter.convert_raw(&mut child_data, validate_utf8) }?;
+-
+-                        // advance row slices by the bytes consumed
+-                        for ((row_idx, original_bytes), remaining_bytes) in
+-                            field_rows.iter().zip(child_data)
+-                        {
+-                            let consumed_length = 1 + original_bytes.len() - remaining_bytes.len();
+-                            rows[*row_idx] = &rows[*row_idx][consumed_length..];
+-                        }
+-
+-                        child_arrays.push(child_array.into_iter().next().unwrap());
+-                    }
++            for ((converter, field_rows), null_row) in
++                converters.iter().zip(rows_by_field).zip(null_rows)
++            {
++                let null_bytes = null_row.data.as_ref();
++                let mut child_data = match mode {
++                    UnionMode::Dense => field_rows
++                        .iter()
++                        .map(|(_, bytes)| bytes.unwrap_or(null_bytes))
++                        .collect(),
+                     UnionMode::Sparse => {
+-                        let mut sparse_data: Vec<&[u8]> = Vec::with_capacity(len);
+-                        let mut field_row_iter = field_rows.iter().peekable();
+-                        let null_row_bytes: &[u8] = &null_rows[field_idx].data;
+-
+-                        for idx in 0..len {
+-                            if let Some((next_idx, bytes)) = field_row_iter.peek()
+-                                && *next_idx == idx
+-                            {
+-                                sparse_data.push(*bytes);
+-
+-                                field_row_iter.next();
+-                                continue;
++                        let mut sparse_data = vec![null_bytes; len];
++                        for &(row_idx, bytes) in &field_rows {
++                            if let Some(bytes) = bytes {
++                                sparse_data[row_idx] = bytes;
+                             }
+-                            sparse_data.push(null_row_bytes);
+-                        }
+-
+-                        let child_array =
+-                            unsafe { converter.convert_raw(&mut sparse_data, validate_utf8) }?;
+-
+-                        // advance row slices by the bytes consumed for rows that belong to this field
+-                        for (row_idx, child_row) in field_rows {
+-                            let remaining_len = sparse_data[*row_idx].len();
+-                            let consumed_length = 1 + child_row.len() - remaining_len;
+-                            rows[*row_idx] = &rows[*row_idx][consumed_length..];
+                         }
+-
+-                        child_arrays.push(child_array.into_iter().next().unwrap());
++                        sparse_data
+                     }
+-                }
+-            }
++                };
+ 
+-            // build offsets for dense unions
+-            if let Some(ref mut offsets_vec) = offsets {
+-                let mut count = vec![0i32; converters.len()];
+-                for type_id in &type_ids {
+-                    let field_idx = type_id_to_field_idx[*type_id as usize];
+-                    offsets_vec.push(count[field_idx]);
++                let child_array = unsafe { converter.convert_raw(&mut child_data, validate_utf8) }?;
+ 
+-                    count[field_idx] += 1;
++                for (dense_idx, (row_idx, bytes)) in field_rows.into_iter().enumerate() {
++                    if let Some(bytes) = bytes {
++                        let child_idx = match mode {
++                            UnionMode::Dense => dense_idx,
++                            UnionMode::Sparse => row_idx,
++                        };
++                        let consumed = bytes.len() - child_data[child_idx].len();
++                        rows[row_idx] = &bytes[consumed..];
++                    }
+                 }
++                child_arrays.push(child_array.into_iter().next().unwrap());
+             }
+ 
+-            let type_ids_buffer = ScalarBuffer::from(type_ids);
+-            let offsets_buffer = offsets.map(ScalarBuffer::from);
++            // Dictionary children are decoded to their underlying values.
++            let decoded_fields = union_fields
++                .iter()
++                .zip(&child_arrays)
++                .map(|((id, field), child)| {
++                    let field = if field.data_type() == child.data_type() {
++                        field.clone()
++                    } else {
++                        Arc::new(
++                            field
++                                .as_ref()
++                                .clone()
++                                .with_data_type(child.data_type().clone()),
++                        )
++                    };
++                    (id, field)
++                })
++                .collect();
+ 
+             let union_array = UnionArray::try_new(
+-                union_fields.clone(),
+-                type_ids_buffer,
+-                offsets_buffer,
++                decoded_fields,
++                type_ids.into(),
++                offsets.map(ScalarBuffer::from),
+                 child_arrays,
+             )?;
+ 
+@@ -2508,7 +2476,7 @@ mod tests {
+     use arrow_buffer::{Buffer, OffsetBuffer};
+     use arrow_buffer::{NullBuffer, i256};
+     use arrow_cast::display::{ArrayFormatter, FormatOptions};
+-    use arrow_ord::sort::{LexicographicalComparator, SortColumn};
++    use arrow_ord::sort::{LexicographicalComparator, SortColumn, lexsort_to_indices};
+     use rand::distr::uniform::SampleUniform;
+     use rand::distr::{Distribution, StandardUniform};
+     use rand::prelude::StdRng;
+@@ -5665,9 +5633,11 @@ mod tests {
+         let back_union = back[0].as_any().downcast_ref::<UnionArray>().unwrap();
+ 
+         assert_eq!(union_array.len(), back_union.len());
++        let expected_nulls = union_array.logical_nulls().unwrap();
++        let actual_nulls = back_union.logical_nulls().unwrap();
+         for i in 0..union_array.len() {
+-            let expected_null = union_array.is_null(i);
+-            let actual_null = back_union.is_null(i);
++            let expected_null = expected_nulls.is_null(i);
++            let actual_null = actual_nulls.is_null(i);
+             assert_eq!(expected_null, actual_null, "Null mismatch at index {i}");
+             if !expected_null {
+                 assert_eq!(union_array.type_id(i), back_union.type_id(i));
+@@ -5788,9 +5758,11 @@ mod tests {
+         let back_union = back[0].as_any().downcast_ref::<UnionArray>().unwrap();
+ 
+         assert_eq!(union_array.len(), back_union.len());
++        let expected_nulls = union_array.logical_nulls().unwrap();
++        let actual_nulls = back_union.logical_nulls().unwrap();
+         for i in 0..union_array.len() {
+-            let expected_null = union_array.is_null(i);
+-            let actual_null = back_union.is_null(i);
++            let expected_null = expected_nulls.is_null(i);
++            let actual_null = actual_nulls.is_null(i);
+             assert_eq!(expected_null, actual_null, "Null mismatch at index {i}");
+             if !expected_null {
+                 assert_eq!(union_array.type_id(i), back_union.type_id(i));
+@@ -5854,6 +5826,158 @@ mod tests {
+         assert!(rows.row(3) < rows.row(1));
+     }
+ 
++    #[test]
++    fn test_union_ordering_with_logical_nulls() {
++        let fields = UnionFields::try_new(
++            [127, 0],
++            [
++                Field::new("str", DataType::Utf8, true),
++                Field::new("int", DataType::Int32, true),
++            ],
++        )
++        .unwrap();
++        let type_ids = vec![0, 127, 0, 127, 0, 127];
++        let sparse = UnionArray::try_new(
++            fields.clone(),
++            type_ids.clone().into(),
++            None,
++            vec![
++                Arc::new(StringArray::from(vec![
++                    None,
++                    Some("z"),
++                    None,
++                    None,
++                    None,
++                    Some("aa"),
++                ])),
++                Arc::new(Int32Array::from(vec![
++                    Some(2),
++                    None,
++                    None,
++                    None,
++                    Some(1),
++                    None,
++                ])),
++            ],
++        )
++        .unwrap();
++        let dense = UnionArray::try_new(
++            fields,
++            type_ids.into(),
++            Some(vec![1, 1, 2, 2, 0, 0].into()),
++            vec![
++                Arc::new(StringArray::from(vec![Some("aa"), Some("z"), None])),
++                Arc::new(Int32Array::from(vec![Some(1), Some(2), None])),
++            ],
++        )
++        .unwrap();
++        let tie_breaker: ArrayRef = Arc::new(Int32Array::from(vec![0, 1, 5, 2, 4, 3]));
++
++        for union in [sparse, dense] {
++            let union: ArrayRef = Arc::new(union);
++            let nulls = union.logical_nulls().unwrap();
++            for options in all_sort_options() {
++                let union_field = SortField::new_with_options(union.data_type().clone(), options);
++                let converter = RowConverter::new(vec![union_field.clone()]).unwrap();
++                let rows = converter
++                    .convert_columns(std::slice::from_ref(&union))
++                    .unwrap();
++                assert_eq!(rows.row(2), rows.row(3));
++
++                let converter =
++                    RowConverter::new(vec![union_field, SortField::new(DataType::Int32)]).unwrap();
++                let rows = converter
++                    .convert_columns(&[union.clone(), tie_breaker.clone()])
++                    .unwrap();
++                let expected = lexsort_to_indices(
++                    &[
++                        SortColumn {
++                            values: union.clone(),
++                            options: Some(options),
++                        },
++                        SortColumn {
++                            values: tie_breaker.clone(),
++                            options: None,
++                        },
++                    ],
++                    None,
++                )
++                .unwrap();
++                let mut indices = (0..union.len() as u32).collect::<Vec<_>>();
++                indices.sort_by_key(|&i| rows.row(i as usize));
++                assert_eq!(&indices, expected.values());
++
++                let sorted = indices.iter().map(|&i| rows.row(i as usize));
++                let decoded = converter.convert_rows(sorted.clone()).unwrap();
++                decoded[0].to_data().validate_full().unwrap();
++                let decoded_union = decoded[0].as_union();
++                let decoded_nulls = decoded_union.logical_nulls().unwrap();
++                let original = union.as_union();
++                for (out_idx, &in_idx) in indices.iter().enumerate() {
++                    let in_idx = in_idx as usize;
++                    assert_eq!(decoded_nulls.is_null(out_idx), nulls.is_null(in_idx));
++                    if nulls.is_valid(in_idx) {
++                        assert_eq!(decoded_union.type_id(out_idx), original.type_id(in_idx));
++                        assert_eq!(&decoded_union.value(out_idx), &original.value(in_idx));
++                    }
++                }
++                assert!(
++                    converter
++                        .convert_columns(&decoded)
++                        .unwrap()
++                        .iter()
++                        .eq(sorted)
++                );
++            }
++        }
++    }
++
++    #[test]
++    fn test_union_with_null_dictionary_value() {
++        let dictionary = DictionaryArray::<Int8Type>::new(
++            Int8Array::from(vec![0, 1]),
++            Arc::new(StringArray::from(vec![None, Some("value")])),
++        );
++        let fields = UnionFields::try_new(
++            [3, 9],
++            [
++                Field::new("int", DataType::Int32, true),
++                Field::new("dict", dictionary.data_type().clone(), true),
++            ],
++        )
++        .unwrap();
++        let union: ArrayRef = Arc::new(
++            UnionArray::try_new(
++                fields,
++                vec![9, 3, 9].into(),
++                Some(vec![0, 0, 1].into()),
++                vec![Arc::new(Int32Array::from(vec![None])), Arc::new(dictionary)],
++            )
++            .unwrap(),
++        );
++        let converter = RowConverter::new(vec![SortField::new(union.data_type().clone())]).unwrap();
++        let rows = converter.convert_columns(&[union]).unwrap();
++        assert_eq!(rows.row(0), rows.row(1));
++        assert!(rows.row(1) < rows.row(2));
++
++        let decoded = converter.convert_rows(&rows).unwrap();
++        decoded[0].to_data().validate_full().unwrap();
++        let union = decoded[0].as_union();
++        assert_eq!(union.logical_nulls().unwrap().null_count(), 2);
++        assert_eq!(union.type_id(2), 9);
++        assert_eq!(union.value(2).as_string::<i32>().value(0), "value");
++
++        let hydrated_converter =
++            RowConverter::new(vec![SortField::new(union.data_type().clone())]).unwrap();
++        let encoded = hydrated_converter.convert_columns(&decoded).unwrap();
++        assert!(
++            encoded
++                .iter()
++                .map(|r| r.data())
++                .eq(rows.iter().map(|r| r.data()))
++        );
++    }
++
+     #[test]
+     fn test_row_converter_roundtrip_with_many_union_columns() {
+         // col 1: Union(Int32, Utf8) [67, "hello"]
+diff --git a/arrow-select/src/dictionary.rs b/arrow-select/src/dictionary.rs
+index 80a18ab..f286e67 100644
+--- a/arrow-select/src/dictionary.rs
++++ b/arrow-select/src/dictionary.rs
+@@ -17,6 +17,7 @@
+ 
+ //! Dictionary utilities for Arrow arrays
+ 
++use std::collections::{HashMap, hash_map::Entry};
+ use std::sync::Arc;
+ 
+ use crate::filter::filter;
+@@ -220,12 +221,11 @@ pub(crate) fn should_merge_dictionary_values<K: ArrowDictionaryKeyType>(
+ 
+ /// Given an array of dictionaries and an optional key mask compute a values array
+ /// containing referenced values, along with mappings from the [`DictionaryArray`]
+-/// keys to the new keys within this values array. Best-effort will be made to ensure
+-/// that the dictionary values are unique
++/// keys to the new keys within this values array.
+ ///
+-/// This method is meant to be very fast and the output dictionary values
+-/// may not be unique, unlike `GenericByteDictionaryBuilder` which is slower
+-/// but produces unique values
++/// Uses best-effort deduplication when all referenced values fit in the key type.
++/// When the keys could overflow, deduplicates exactly so that hash collisions
++/// cannot cause a spurious overflow.
+ pub(crate) fn merge_dictionary_values<K: ArrowDictionaryKeyType>(
+     dictionaries: &[&DictionaryArray<K>],
+     masks: Option<&[BooleanBuffer]>,
+@@ -257,8 +257,9 @@ pub(crate) fn merge_dictionary_values<K: ArrowDictionaryKeyType>(
+         values_arrays.push(values)
+     }
+ 
+-    // Map from value to new index
+-    let mut interner = Interner::new(num_values);
++    let mut interner =
++        K::Native::from_usize(num_values.saturating_sub(1)).map(|_| Interner::new(num_values));
++    let mut unique_values = HashMap::with_hasher(RandomState::new());
+     // Interleave indices for new values array
+     let mut indices = Vec::with_capacity(num_values);
+ 
+@@ -272,14 +273,20 @@ pub(crate) fn merge_dictionary_values<K: ArrowDictionaryKeyType>(
+             let mut mapping = vec![zero; dictionary.values().len()];
+ 
+             for (value_idx, value) in values {
+-                mapping[value_idx] =
+-                    *interner.intern(value, || match K::Native::from_usize(indices.len()) {
+-                        Some(idx) => {
+-                            indices.push((dictionary_idx, value_idx));
+-                            Ok(idx)
+-                        }
+-                        None => Err(ArrowError::DictionaryKeyOverflowError),
+-                    })?;
++                let mut insert = || -> Result<_, ArrowError> {
++                    let idx = K::Native::from_usize(indices.len())
++                        .ok_or(ArrowError::DictionaryKeyOverflowError)?;
++                    indices.push((dictionary_idx, value_idx));
++                    Ok(idx)
++                };
++                mapping[value_idx] = if let Some(interner) = &mut interner {
++                    *interner.intern(value, insert)?
++                } else {
++                    match unique_values.entry(value) {
++                        Entry::Occupied(entry) => *entry.get(),
++                        Entry::Vacant(entry) => *entry.insert(insert()?),
++                    }
++                };
+             }
+             Ok(mapping)
+         })
+diff --git a/arrow-select/src/merge.rs b/arrow-select/src/merge.rs
+index be69054..9175481 100644
+--- a/arrow-select/src/merge.rs
++++ b/arrow-select/src/merge.rs
+@@ -18,6 +18,7 @@
+ //! [`merge`] and [`merge_n`]: Combine values from two or more arrays
+ 
+ use crate::filter::{SlicesIterator, prep_null_mask_filter};
++use crate::interleave::interleave;
+ use crate::zip::zip;
+ use arrow_array::{Array, ArrayRef, BooleanArray, Datum, make_array, new_empty_array};
+ use arrow_data::ArrayData;
+@@ -144,7 +145,48 @@ pub fn merge_n(values: &[&dyn Array], indices: &[impl MergeIndex]) -> Result<Arr
+     let data: Vec<ArrayData> = values.iter().map(|a| a.to_data()).collect();
+     let data_refs = data.iter().collect();
+ 
+-    let mut mutable = MutableArrayData::new(data_refs, true, indices.len());
++    let mut mutable = match MutableArrayData::try_new(data_refs, true, indices.len()) {
++        Err(ArrowError::DictionaryKeyOverflowError) => {
++            let mut take_offsets = vec![0; values.len()];
++            let mut selections = Vec::with_capacity(indices.len());
++            let mut has_holes = false;
++            for ix in indices {
++                if let Some(index) = ix.index() {
++                    let offset = take_offsets.get_mut(index).ok_or_else(|| {
++                        ArrowError::InvalidArgumentError(format!(
++                            "Source array index {index} is out of bounds: there are {} source arrays",
++                            values.len()
++                        ))
++                    })?;
++                    selections.push((index, *offset));
++                    *offset += 1;
++                } else {
++                    has_holes = true;
++                    selections.push((values.len(), 0));
++                }
++            }
++            for (array, count) in values.iter().zip(take_offsets) {
++                if count > array.len() {
++                    return Err(ArrowError::InvalidArgumentError(format!(
++                        "Cannot take {count} values from an array of length {}",
++                        array.len()
++                    )));
++                }
++            }
++
++            if has_holes {
++                let empty = ArrayData::new_empty(data_type);
++                let mut null = MutableArrayData::try_new(vec![&empty], true, 1)?;
++                null.try_extend_nulls(1)?;
++                let null = make_array(null.freeze());
++                let mut values = values.to_vec();
++                values.push(null.as_ref());
++                return interleave(&values, &selections);
++            }
++            return interleave(values, &selections);
++        }
++        result => result?,
++    };
+ 
+     // This loop extends the mutable array by taking slices from the partial results.
+     //
+@@ -221,7 +263,12 @@ pub fn merge(
+     if truthy_is_scalar && falsy_is_scalar {
+         // When both truthy and falsy are scalars, we can use `zip` since the result is the same
+         // and zip has optimized code for scalars.
+-        return zip(mask, truthy, falsy);
++        return match zip(mask, truthy, falsy) {
++            Err(ArrowError::DictionaryKeyOverflowError) => {
++                merge_with_interleave(mask, [truthy_array, falsy_array], [true, true])
++            }
++            result => result,
++        };
+     }
+ 
+     if truthy_array.data_type() != falsy_array.data_type() {
+@@ -244,7 +291,16 @@ pub fn merge(
+     let falsy = falsy_array.to_data();
+     let truthy = truthy_array.to_data();
+ 
+-    let mut mutable = MutableArrayData::new(vec![&truthy, &falsy], false, mask.len());
++    let mut mutable = match MutableArrayData::try_new(vec![&truthy, &falsy], false, mask.len()) {
++        Err(ArrowError::DictionaryKeyOverflowError) => {
++            return merge_with_interleave(
++                mask,
++                [truthy_array, falsy_array],
++                [truthy_is_scalar, falsy_is_scalar],
++            );
++        }
++        result => result?,
++    };
+ 
+     // the SlicesIterator slices only the true values. So the gaps left by this iterator we need to
+     // fill with falsy values
+@@ -307,12 +363,44 @@ pub fn merge(
+     Ok(make_array(data))
+ }
+ 
++fn merge_with_interleave(
++    mask: &BooleanArray,
++    values: [&dyn Array; 2],
++    is_scalar: [bool; 2],
++) -> Result<ArrayRef, ArrowError> {
++    let mut take_offsets = [0; 2];
++    let selections: Vec<_> = mask
++        .iter()
++        .map(|value| {
++            let index = usize::from(!value.unwrap_or(false));
++            let offset = take_offsets[index];
++            take_offsets[index] += usize::from(!is_scalar[index]);
++            (index, offset)
++        })
++        .collect();
++    for (array, count) in values.iter().zip(take_offsets) {
++        if count > array.len() {
++            return Err(ArrowError::InvalidArgumentError(format!(
++                "Cannot take {count} values from an array of length {}",
++                array.len()
++            )));
++        }
++    }
++    interleave(&values, &selections)
++}
++
+ #[cfg(test)]
+ mod tests {
++    use std::sync::Arc;
++
+     use crate::merge::{MergeIndex, merge, merge_n};
+     use arrow_array::cast::AsArray;
+-    use arrow_array::{Array, BooleanArray, Datum, Int32Array, Scalar, StringArray, UInt64Array};
+-    use arrow_schema::ArrowError::InvalidArgumentError;
++    use arrow_array::types::Int8Type;
++    use arrow_array::{
++        Array, ArrayAccessor, BooleanArray, Datum, DictionaryArray, Int8Array, Int32Array, Scalar,
++        StringArray, UInt64Array,
++    };
++    use arrow_schema::ArrowError::{DictionaryKeyOverflowError, InvalidArgumentError};
+ 
+     #[derive(PartialEq, Eq, Copy, Clone)]
+     struct CompactMergeIndex {
+@@ -353,6 +441,76 @@ mod tests {
+         assert!(!merged.is_valid(5));
+     }
+ 
++    #[test]
++    fn test_merge_dictionary_values_fit_after_deduplication() {
++        let dictionary = || {
++            DictionaryArray::<Int8Type>::new(
++                Int8Array::from_iter_values(0..=i8::MAX),
++                Arc::new(StringArray::from_iter_values(
++                    (0..=i8::MAX).map(|i| format!("v{i}")),
++                )),
++            )
++        };
++        let a = dictionary();
++        let b = dictionary();
++        let mask = BooleanArray::from_iter((0..a.len()).flat_map(|_| [Some(true), None]));
++        let indices: Vec<_> = (0..a.len())
++            .flat_map(|_| [Some(0), None, Some(1)])
++            .collect();
++        let merged = merge(&mask, &a, &b).unwrap();
++        let merged_n = merge_n(&[&a, &b], &indices).unwrap();
++        for (result, stride) in [(merged, 2), (merged_n, 3)] {
++            result.to_data().validate_full().unwrap();
++            let result = result.as_dictionary::<Int8Type>();
++            assert_eq!(result.values().len(), a.len());
++            let result = result.downcast_dict::<StringArray>().unwrap();
++            let expected = a.values().as_string::<i32>();
++            for (i, expected) in expected.iter().enumerate() {
++                assert_eq!(result.value(i * stride), expected.unwrap());
++                assert_eq!(result.value(i * stride + stride - 1), expected.unwrap());
++            }
++            if stride == 3 {
++                assert_eq!(result.null_count(), a.len());
++                assert!((0..a.len()).all(|i| result.is_null(i * stride + 1)));
++            }
++        }
++
++        let truthy = Scalar::new(a.slice(1, 1));
++        let falsy = Scalar::new(b.slice(2, 1));
++        let mask = BooleanArray::from(vec![Some(true), None, Some(true)]);
++        let result = merge(&mask, &truthy, &falsy).unwrap();
++        let result = result.as_dictionary::<Int8Type>();
++        let result = result.downcast_dict::<StringArray>().unwrap();
++        assert_eq!(
++            result.into_iter().collect::<Vec<_>>(),
++            [Some("v1"), Some("v2"), Some("v1")]
++        );
++    }
++
++    #[test]
++    fn test_merge_dictionary_key_overflow() {
++        let dictionary = |prefix| {
++            DictionaryArray::<Int8Type>::new(
++                Int8Array::from_iter_values(0..100),
++                Arc::new(StringArray::from_iter_values(
++                    (0..100).map(|i| format!("{prefix}{i}")),
++                )),
++            )
++        };
++        let a = dictionary("a");
++        let b = dictionary("b");
++        let mask = BooleanArray::from_iter((0..100).flat_map(|_| [true, false]));
++        let indices: Vec<_> = (0..100).flat_map(|_| [0, 1]).collect();
++        assert!(matches!(
++            merge(&mask, &a, &b),
++            Err(DictionaryKeyOverflowError)
++        ));
++        assert!(matches!(
++            merge_n(&[&a, &b], &indices),
++            Err(DictionaryKeyOverflowError)
++        ));
++    }
++
+     #[test]
+     fn test_merge_null_is_false() {
+         let a1 = StringArray::from(vec![Some("A"), Some("B"), Some("E"), None]);
+diff --git a/arrow-select/src/zip.rs b/arrow-select/src/zip.rs
+index a0381ef..391d16d 100644
+--- a/arrow-select/src/zip.rs
++++ b/arrow-select/src/zip.rs
+@@ -192,7 +192,7 @@ fn zip_impl(
+         return interleave_arrays(&mask_buffer, truthy, falsy);
+     }
+ 
+-    let mut mutable = MutableArrayData::new(vec![truthy, falsy], false, truthy.len());
++    let mut mutable = MutableArrayData::try_new(vec![truthy, falsy], false, truthy.len())?;
+ 
+     // the SlicesIterator slices only the true values. So the gaps left by this iterator we need to
+     // fill with falsy values
+diff --git a/dev/release/create-tarball.sh b/dev/release/create-tarball.sh
+old mode 100755
+new mode 100644
+diff --git a/dev/release/release-tarball.sh b/dev/release/release-tarball.sh
+old mode 100755
+new mode 100644
+diff --git a/dev/release/remove-old-artifacts.sh b/dev/release/remove-old-artifacts.sh
+old mode 100755
+new mode 100644
+diff --git a/dev/release/run-rat.sh b/dev/release/run-rat.sh
+old mode 100755
+new mode 100644
+diff --git a/dev/release/verify-release-candidate.sh b/dev/release/verify-release-candidate.sh
+old mode 100755
+new mode 100644
+diff --git a/parquet/pytest/test_parquet_integration.py b/parquet/pytest/test_parquet_integration.py
+old mode 100755
+new mode 100644

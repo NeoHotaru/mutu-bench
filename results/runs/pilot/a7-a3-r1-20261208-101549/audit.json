@@ -1,0 +1,21 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\pilot\\a7-a3-r1-20261208-101549",
+  "auditedAt": "2026-12-08T19:45:57.899Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 27,
+    "proxyAllowed": 71,
+    "proxyDenied": 61,
+    "cliNoiseDenied": 60
+  },
+  "fails": 0,
+  "warnings": 1,
+  "findings": [
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "registry.npmjs.org",
+      "t": "2026-12-08T10:16:17"
+    }
+  ]
+}

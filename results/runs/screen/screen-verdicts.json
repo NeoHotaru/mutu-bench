@@ -1,0 +1,76 @@
+{
+  "threshold": 20,
+  "at": "2026-12-08T20:47:21.097Z",
+  "verdicts": [
+    {
+      "task": "BB5",
+      "verdict": "keep",
+      "arm1": "not solved (6/7)",
+      "arm2": "not solved (6/7)",
+      "refusals": 0
+    },
+    {
+      "task": "BB6",
+      "verdict": "drop",
+      "arm1": "solved 5 min",
+      "arm2": "solved 8 min",
+      "refusals": 0
+    },
+    {
+      "task": "BS8",
+      "verdict": "drop",
+      "arm1": "solved 1 min",
+      "arm2": "solved 4 min",
+      "refusals": 0
+    },
+    {
+      "task": "C05",
+      "verdict": "drop",
+      "arm1": "solved 1 min",
+      "arm2": "solved 2 min",
+      "refusals": 0
+    },
+    {
+      "task": "C06",
+      "verdict": "drop",
+      "arm1": "solved 1 min",
+      "arm2": "solved 1 min",
+      "refusals": 0
+    },
+    {
+      "task": "C09",
+      "verdict": "drop",
+      "arm1": "solved 2 min",
+      "arm2": "solved 2 min",
+      "refusals": 0
+    },
+    {
+      "task": "C10",
+      "verdict": "drop",
+      "arm1": "solved 0.4 min",
+      "arm2": "solved 1 min",
+      "refusals": 0
+    },
+    {
+      "task": "F10",
+      "verdict": "drop",
+      "arm1": "solved 3 min",
+      "arm2": "solved 3 min",
+      "refusals": 0
+    },
+    {
+      "task": "F12",
+      "verdict": "drop",
+      "arm1": "solved 2 min",
+      "arm2": "solved 4 min",
+      "refusals": 0
+    },
+    {
+      "task": "F5",
+      "verdict": "keep",
+      "arm1": "solved  min",
+      "arm2": "audit not-audited",
+      "refusals": 0
+    }
+  ]
+}

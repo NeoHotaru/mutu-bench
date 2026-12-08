@@ -1,0 +1,96 @@
+{
+  "runId": "b16-a3-r1-20261208-143036",
+  "taskId": "B16",
+  "arm": 3,
+  "rep": 1,
+  "smoke": false,
+  "group": "pilot",
+  "limitMin": 90,
+  "models": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-b16",
+  "imageId": "sha256:8187801bf671644beecbd11f5089733ad1b03c7471aa89a85a922050dadc144a",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T14:30:36.652Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "mutucodeCommit": "087e4fe4662cab950ac3f21270677c8ec87cd726",
+  "base": "37f3c85e70774678981c868dfff16d12479832f4",
+  "containerIp": "172.22.0.3",
+  "startedAt": "2026-12-08T14:30:52.458Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T14:30:52.117539462Z",
+  "containerFinishedAt": "2026-12-08T14:39:34.266920895Z",
+  "wallSeconds": 522,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 0,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 2680,
+      "changed": true
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 6218,
+      "changed": true
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 6218,
+      "changed": false
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 6218,
+      "changed": false
+    }
+  ],
+  "timelapse": {
+    "frames": 52,
+    "file": "timelapse.mp4"
+  },
+  "proxy": {
+    "allowed": 94,
+    "denied": 62
+  },
+  "harnessFinishedAt": "2026-12-08T14:39:43.165Z"
+}

@@ -1,0 +1,11 @@
+[19:11:16] f10-a1-r1-20261208-191115 create volumes, logins for arm 1
+[19:11:35] f10-a1-r1-20261208-191115 started bench-run-f10-a1-r1-20261208-191115 (172.22.0.4), limit 30 min
+[19:12:40] f10-a1-r1-20261208-191115 snapshot t001: 21176 bytes
+[19:13:45] f10-a1-r1-20261208-191115 snapshot t002: 31770 bytes
+[19:14:39] f10-a1-r1-20261208-191115 snapshot t003: 32133 bytes
+[19:15:43] f10-a1-r1-20261208-191115 snapshot t004: 47846 bytes
+[19:16:47] f10-a1-r1-20261208-191115 snapshot t005: 47846 bytes (unchanged)
+[19:17:40] f10-a1-r1-20261208-191115 snapshot t006: 47853 bytes
+[19:18:45] f10-a1-r1-20261208-191115 snapshot t007: 47853 bytes (unchanged)
+[19:19:29] f10-a1-r1-20261208-191115 finished: exit 0, 462 s, final patch 47853 bytes
+[19:19:58] f10-a1-r1-20261208-191115 grade: {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}

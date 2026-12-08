@@ -1,0 +1,7 @@
+{
+  "solved": true,
+  "passed": 96,
+  "total": 96,
+  "regression": false,
+  "detail": "AC 96; max cpu 0.064s (22-random_199999_dense_capacity), max rss 10.0 MiB; limits 3.0s cpu / 2048 MiB"
+}

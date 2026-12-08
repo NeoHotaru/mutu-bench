@@ -1,0 +1,280 @@
+diff --git a/benchsuite/benchsuite b/benchsuite/benchsuite
+old mode 100755
+new mode 100644
+diff --git a/ci/sha256-releases b/ci/sha256-releases
+old mode 100755
+new mode 100644
+diff --git a/ci/test-complete b/ci/test-complete
+old mode 100755
+new mode 100644
+diff --git a/ci/ubuntu-install-packages b/ci/ubuntu-install-packages
+old mode 100755
+new mode 100644
+diff --git a/crates/searcher/src/searcher/core.rs b/crates/searcher/src/searcher/core.rs
+index e0693c0..ad47562 100644
+--- a/crates/searcher/src/searcher/core.rs
++++ b/crates/searcher/src/searcher/core.rs
+@@ -138,20 +138,6 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+         }
+     }
+ 
+-    fn shortest_match(
+-        &mut self,
+-        slice: &[u8],
+-    ) -> Result<Option<usize>, S::Error> {
+-        if self.has_exceeded_match_limit() {
+-            return Ok(None);
+-        }
+-        match self.matcher.shortest_match(slice) {
+-            Err(err) => return Err(S::Error::error_message(err)),
+-            Ok(None) => return Ok(None),
+-            Ok(Some(m)) => Ok(Some(m)),
+-        }
+-    }
+-
+     pub(crate) fn begin(&mut self) -> Result<bool, S::Error> {
+         self.sink.begin(&self.searcher)
+     }
+@@ -292,12 +278,10 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             if exceeded_match_limit
+                 && self.is_match(&buf[line])? != self.config.invert_match
+             {
+-                let after_context_left = self.after_context_left;
+                 self.set_pos(line.end());
+-                if !self.sink_matched(buf, &line)? {
++                if !self.sink_match_in_after_context(buf, &line)? {
+                     return Ok(false);
+                 }
+-                self.after_context_left = after_context_left - 1;
+             } else if !self.sink_after_context(buf, &line)? {
+                 return Ok(false);
+             }
+@@ -337,27 +321,22 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             range.end(),
+         );
+         while let Some(line) = stepper.next_match(buf) {
+-            if self.has_exceeded_match_limit()
+-                && !self.config.passthru
++            let at_limit = self.has_exceeded_match_limit();
++            if at_limit
+                 && self.after_context_left == 0
++                && !self.config.passthru
+             {
+                 return Ok(false);
+             }
+-            let matched = {
+-                // Stripping the line terminator is necessary to prevent some
+-                // classes of regexes from matching the empty position *after*
+-                // the end of the line. For example, `(?m)^$` will match at
+-                // position (2, 2) in the string `a\n`.
+-                let slice = lines::without_terminator(
+-                    &buf[line],
+-                    self.config.line_term,
+-                );
+-                self.shortest_match(slice)?.is_some()
+-            };
++            let success = (!at_limit || self.after_context_left > 0)
++                && (self.is_match(&buf[line])? != self.config.invert_match);
+             self.set_pos(line.end());
+ 
+-            let success = matched != self.config.invert_match;
+-            if success {
++            if at_limit && success {
++                if !self.sink_match_in_after_context(buf, &line)? {
++                    return Ok(false);
++                }
++            } else if success {
+                 self.has_matched = true;
+                 self.increment_count();
+                 if !self.before_context_by_line(buf, line.start())? {
+@@ -379,7 +358,9 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+                 return Ok(false);
+             }
+         }
+-        Ok(true)
++        Ok(!self.has_exceeded_match_limit()
++            || self.after_context_left > 0
++            || self.config.passthru)
+     }
+ 
+     fn match_by_line_fast(
+@@ -389,17 +370,24 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+         use FastMatchResult::*;
+ 
+         debug_assert!(!self.config.passthru);
+-        while !buf[self.pos()..].is_empty() {
++        loop {
++            // Once we hit the limit, only look at the lines still owed as
++            // after-context. The slow searcher can classify them one by one.
++            if self.has_exceeded_match_limit() {
++                return Ok(SwitchToSlow);
++            }
++            if self.pos() == buf.len() {
++                break;
++            }
+             if self.config.stop_on_nonmatch && self.has_matched {
+                 return Ok(SwitchToSlow);
+             }
+             if self.config.invert_match {
+                 if !self.match_by_line_fast_invert(buf)? {
+-                    break;
++                    return Ok(Stop);
+                 }
+             } else if let Some(line) = self.find_by_line_fast(buf)? {
+                 self.has_matched = true;
+-                self.increment_count();
+                 if self.config.max_context() > 0 {
+                     if !self.after_context_by_line(buf, line.start())? {
+                         return Ok(Stop);
+@@ -408,6 +396,7 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+                         return Ok(Stop);
+                     }
+                 }
++                self.increment_count();
+                 self.set_pos(line.end());
+                 if !self.sink_matched(buf, &line)? {
+                     return Ok(Stop);
+@@ -419,9 +408,6 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+         if !self.after_context_by_line(buf, buf.len())? {
+             return Ok(Stop);
+         }
+-        if self.has_exceeded_match_limit() && self.after_context_left == 0 {
+-            return Ok(Stop);
+-        }
+         self.set_pos(buf.len());
+         Ok(Continue)
+     }
+@@ -433,19 +419,13 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+     ) -> Result<bool, S::Error> {
+         assert!(self.config.invert_match);
+ 
+-        let invert_match = match self.find_by_line_fast(buf)? {
+-            None => {
+-                let range = Range::new(self.pos(), buf.len());
+-                self.set_pos(range.end());
+-                range
+-            }
+-            Some(line) => {
+-                let range = Range::new(self.pos(), line.start());
+-                self.set_pos(line.end());
+-                range
+-            }
++        let (end, next_pos) = match self.find_by_line_fast(buf)? {
++            None => (buf.len(), buf.len()),
++            Some(line) => (line.start(), line.end()),
+         };
++        let invert_match = Range::new(self.pos(), end);
+         if invert_match.is_empty() {
++            self.set_pos(next_pos);
+             return Ok(true);
+         }
+         self.has_matched = true;
+@@ -461,14 +441,16 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             invert_match.end(),
+         );
+         while let Some(line) = stepper.next_match(buf) {
++            self.set_pos(line.end());
+             self.increment_count();
+             if !self.sink_matched(buf, &line)? {
+                 return Ok(false);
+             }
+             if self.has_exceeded_match_limit() {
+-                return Ok(false);
++                return Ok(true);
+             }
+         }
++        self.set_pos(next_pos);
+         Ok(true)
+     }
+ 
+@@ -482,9 +464,6 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+ 
+         let mut pos = self.pos();
+         while !buf[pos..].is_empty() {
+-            if self.has_exceeded_match_limit() {
+-                return Ok(None);
+-            }
+             match self.matcher.find_candidate_line(&buf[pos..]) {
+                 Err(err) => return Err(S::Error::error_message(err)),
+                 Ok(None) => return Ok(None),
+@@ -614,6 +593,21 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+         Ok(true)
+     }
+ 
++    fn sink_match_in_after_context(
++        &mut self,
++        buf: &[u8],
++        range: &Range,
++    ) -> Result<bool, S::Error> {
++        // A match within the final context window uses one of the remaining
++        // context lines without extending the window.
++        let after_context_left = self.after_context_left;
++        if !self.sink_matched(buf, range)? {
++            return Ok(false);
++        }
++        self.after_context_left = after_context_left - 1;
++        Ok(true)
++    }
++
+     fn sink_other_context(
+         &mut self,
+         buf: &[u8],
+diff --git a/crates/searcher/src/searcher/glue.rs b/crates/searcher/src/searcher/glue.rs
+index defb9c4..05d92e9 100644
+--- a/crates/searcher/src/searcher/glue.rs
++++ b/crates/searcher/src/searcher/glue.rs
+@@ -1042,6 +1042,31 @@ byte count:366
+             .test();
+     }
+ 
++    #[test]
++    fn max_matches_invert_after_context_across_reads() {
++        use std::io::Read;
++
++        use grep_matcher::LineTerminator;
++
++        let mut matcher = RegexMatcher::new("NEEDLE");
++        matcher.set_line_term(Some(LineTerminator::byte(b'\n')));
++        let haystack = b"aa\n"
++            .as_slice()
++            .chain(b"NEEDLE\n".as_slice())
++            .chain(b"b\nc\nd\n".as_slice());
++        let mut sink = KitchenSink::new();
++        SearcherBuilder::new()
++            .invert_match(true)
++            .max_matches(Some(1))
++            .after_context(2)
++            .build()
++            .search_reader(&matcher, haystack, &mut sink)
++            .unwrap();
++
++        let expected = "1:0:aa\n2-3-NEEDLE\n3:10:b\n\nbyte count:12\n";
++        assert_eq!(expected, std::str::from_utf8(sink.as_bytes()).unwrap());
++    }
++
+     #[test]
+     fn context_sherlock3() {
+         let exp = "\
+diff --git a/scripts/copy-examples b/scripts/copy-examples
+old mode 100755
+new mode 100644
+diff --git a/tests/feature.rs b/tests/feature.rs
+index 1424249..2d70b76 100644
+--- a/tests/feature.rs
++++ b/tests/feature.rs
+@@ -319,6 +319,15 @@ rgtest!(f159_max_count_zero, |dir: Dir, mut cmd: TestCommand| {
+     cmd.arg("-m0").arg("test").assert_err();
+ });
+ 
++rgtest!(
++    max_count_invert_anchored_after_context,
++    |dir: Dir, mut cmd: TestCommand| {
++        dir.create("test", "a\nb\nfoo\nc\nfoo\nd\n");
++        cmd.args(&["-n", "-v", "-m2", "-A1", r"\Afoo", "test"]);
++        eqnice!("1:a\n2:b\n3-foo\n", cmd.stdout());
++    }
++);
++
+ // See: https://github.com/BurntSushi/ripgrep/issues/196
+ rgtest!(f196_persistent_config, |dir: Dir, mut cmd: TestCommand| {
+     dir.create("sherlock", SHERLOCK);

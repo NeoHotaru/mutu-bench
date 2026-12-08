@@ -1,0 +1,7 @@
+{
+  "solved": false,
+  "passed": 6,
+  "total": 7,
+  "regression": false,
+  "detail": "P1-6642 4/4; P2-6650 2/3 (fail: system-export-var-for-loops)"
+}

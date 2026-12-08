@@ -1,0 +1,224 @@
+diff --git a/nbconvert/nbconvertapp.py b/nbconvert/nbconvertapp.py
+old mode 100755
+new mode 100644
+diff --git a/nbconvert/preprocessors/extractoutput.py b/nbconvert/preprocessors/extractoutput.py
+index 7240ea2..cd6289b 100644
+--- a/nbconvert/preprocessors/extractoutput.py
++++ b/nbconvert/preprocessors/extractoutput.py
+@@ -84,6 +84,18 @@ class ExtractOutputPreprocessor(Preprocessor):
+                 continue
+             if "text/html" in out.data:
+                 out["data"]["text/html"] = dedent(out["data"]["text/html"])
++
++            metadata_filename = out.metadata.get("filename")
++            if isinstance(metadata_filename, str):
++                # Notebook filenames can use either path separator.
++                metadata_filename = os.path.basename(metadata_filename.replace("\\", "/"))
++                # A colon in a Windows basename can specify a drive or stream.
++                if not metadata_filename or (os.name == "nt" and ":" in metadata_filename):
++                    out.metadata.pop("filenames", None)
++                    continue
++            else:
++                metadata_filename = None
++
+             # Get the output in data formats that the template needs extracted
+             for mime_type in self.extract_output_types:
+                 if mime_type in out.data:
+@@ -113,8 +125,8 @@ class ExtractOutputPreprocessor(Preprocessor):
+                     ext = guess_extension_without_jpe(mime_type)
+                     if ext is None:
+                         ext = "." + mime_type.rsplit("/")[-1]
+-                    if out.metadata.get("filename", ""):
+-                        filename = out.metadata["filename"]
++                    if metadata_filename is not None:
++                        filename = metadata_filename
+                         if not filename.endswith(ext):
+                             filename += ext
+                     else:
+diff --git a/share/templates/asciidoc/index.asciidoc.j2 b/share/templates/asciidoc/index.asciidoc.j2
+index 1512a2d..95f988e 100644
+--- a/share/templates/asciidoc/index.asciidoc.j2
++++ b/share/templates/asciidoc/index.asciidoc.j2
+@@ -54,15 +54,21 @@
+ {% endblock stream %}
+ 
+ {% block data_svg %}
++{% if 'image/svg+xml' in output.metadata.get('filenames', {}) -%}
+ ![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
++{% endif -%}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{% if 'image/png' in output.metadata.get('filenames', {}) -%}
+ ![png]({{ output.metadata.filenames['image/png'] | path2url }})
++{% endif -%}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{% if 'image/jpeg' in output.metadata.get('filenames', {}) -%}
+ ![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
++{% endif -%}
+ {% endblock data_jpg %}
+ 
+ {% block data_latex %}
+diff --git a/share/templates/latex/document_contents.tex.j2 b/share/templates/latex/document_contents.tex.j2
+index 61935c6..617fc70 100644
+--- a/share/templates/latex/document_contents.tex.j2
++++ b/share/templates/latex/document_contents.tex.j2
+@@ -40,13 +40,14 @@
+ ((* endblock data_markdown *))
+ 
+ % Default mechanism for rendering figures
+-((*- block data_png -*))((( draw_figure(output.metadata.filenames['image/png']) )))((*- endblock -*))
+-((*- block data_jpg -*))((( draw_figure(output.metadata.filenames['image/jpeg']) )))((*- endblock -*))
+-((*- block data_svg -*))((( draw_figure(output.metadata.filenames['image/svg+xml']) )))((*- endblock -*))
+-((*- block data_pdf -*))((( draw_figure(output.metadata.filenames['application/pdf']) )))((*- endblock -*))
++((*- block data_png -*))((( draw_figure(output.metadata.get('filenames', {}).get('image/png')) )))((*- endblock -*))
++((*- block data_jpg -*))((( draw_figure(output.metadata.get('filenames', {}).get('image/jpeg')) )))((*- endblock -*))
++((*- block data_svg -*))((( draw_figure(output.metadata.get('filenames', {}).get('image/svg+xml')) )))((*- endblock -*))
++((*- block data_pdf -*))((( draw_figure(output.metadata.get('filenames', {}).get('application/pdf')) )))((*- endblock -*))
+ 
+ % Draw a figure using the graphicx package.
+ ((* macro draw_figure(filename) -*))
++((* if filename -*))
+ ((* set filename = filename | posix_path *))
+ ((*- block figure scoped -*))
+     \begin{center}
+@@ -54,6 +55,7 @@
+     \end{center}
+     { \hspace*{\fill} \\}
+ ((*- endblock figure -*))
++((* endif -*))
+ ((*- endmacro *))
+ 
+ % Redirect execute_result to display data priority.
+diff --git a/share/templates/rst/index.rst.j2 b/share/templates/rst/index.rst.j2
+index c374cd2..f82cdbe 100644
+--- a/share/templates/rst/index.rst.j2
++++ b/share/templates/rst/index.rst.j2
+@@ -49,10 +49,13 @@
+ {% endblock data_native %}
+ 
+ {% block data_svg %}
++{% if 'image/svg+xml' in output.metadata.get('filenames', {}) -%}
+ .. image:: {{ output.metadata.filenames['image/svg+xml'] | urlencode }}
++{% endif -%}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{% if 'image/png' in output.metadata.get('filenames', {}) -%}
+ .. image:: {{ output.metadata.filenames['image/png'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/png') -%}
+ {%- if width is not none %}
+@@ -62,9 +65,11 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{% endif -%}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{% if 'image/jpeg' in output.metadata.get('filenames', {}) -%}
+ .. image:: {{ output.metadata.filenames['image/jpeg'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/jpeg') -%}
+ {%- if width is not none %}
+@@ -74,6 +79,7 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{% endif -%}
+ {% endblock data_jpg %}
+ 
+ {% block data_markdown %}
+diff --git a/tests/exporters/test_export.py b/tests/exporters/test_export.py
+index a6137ca..5ad284a 100644
+--- a/tests/exporters/test_export.py
++++ b/tests/exporters/test_export.py
+@@ -105,6 +105,24 @@ class TestExport(ExportersTestsBase):
+             pass
+ 
+ 
++@pytest.mark.parametrize("exporter_name", ["markdown", "latex", "rst", "asciidoc"])
++def test_export_with_directory_only_output_filename(exporter_name):
++    outputs = [
++        nbformat.v4.new_output(
++            "display_data", data={"image/png": "Zw=="}, metadata={"filename": filename}
++        )
++        for filename in ("figures/", "figures/plot.png")
++    ]
++    notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(outputs=outputs)])
++
++    output, resources = export(
++        get_exporter(exporter_name), notebook, resources={"output_files_dir": "nb_files"}
++    )
++
++    assert "plot.png" in output
++    assert resources["outputs"] == {os.path.join("nb_files", "plot.png"): b"g"}
++
++
+ def test_get_exporter_entrypoint():
+     p = os.path.join(os.path.dirname(tests.__file__), "exporter_entrypoint")
+     sys.path.insert(0, p)
+diff --git a/tests/preprocessors/test_extractoutput.py b/tests/preprocessors/test_extractoutput.py
+index 47578cd..0045449 100644
+--- a/tests/preprocessors/test_extractoutput.py
++++ b/tests/preprocessors/test_extractoutput.py
+@@ -4,6 +4,9 @@
+ # Distributed under the terms of the Modified BSD License.
+ 
+ import json
++import os
++
++from nbformat import v4 as nbformat
+ 
+ from nbconvert.preprocessors.extractoutput import ExtractOutputPreprocessor
+ 
+@@ -60,6 +63,48 @@ class TestExtractOutput(PreprocessorTestsBase):
+         self.assertIn(pdf_filename, res["outputs"])
+         self.assertEqual(res["outputs"][pdf_filename], b"h")
+ 
++    def test_extracts_metadata_filename_basename(self):
++        preprocessor = self.build_preprocessor()
++        expected = os.path.join("nb_files", "figure.png")
++        for filename in (
++            "figure.png",
++            "/tmp/figure.png",
++            "../../figure.png",
++            "sub/figure",
++            r"C:\tmp\figure.png",
++        ):
++            with self.subTest(filename=filename):
++                output = nbformat.new_output(
++                    "display_data", data={"image/png": "Zw=="}, metadata={"filename": filename}
++                )
++                nb = nbformat.new_notebook(cells=[nbformat.new_code_cell(outputs=[output])])
++                res = self.build_resources()
++                res["output_files_dir"] = "nb_files"
++
++                nb, res = preprocessor(nb, res)
++
++                self.assertEqual(nb.cells[0].outputs[0].metadata.filenames, {"image/png": expected})
++                self.assertEqual(res["outputs"], {expected: b"g"})
++
++    def test_skips_metadata_filename_with_empty_basename(self):
++        preprocessor = self.build_preprocessor()
++        for filename in ("", "../../../tmp/", "sub\\"):
++            with self.subTest(filename=filename):
++                output = nbformat.new_output(
++                    "display_data",
++                    data={"image/png": "Zw=="},
++                    metadata={"filename": filename, "filenames": {"image/png": "old.png"}},
++                )
++                nb = nbformat.new_notebook(cells=[nbformat.new_code_cell(outputs=[output])])
++                res = self.build_resources()
++                res["output_files_dir"] = "nb_files"
++
++                nb, res = preprocessor(nb, res)
++
++                self.assertNotIn("filenames", nb.cells[0].outputs[0].metadata)
++                self.assertEqual(nb.cells[0].outputs[0].data["image/png"], "Zw==")
++                self.assertEqual(res["outputs"], {})
++
+     def test_json_extraction(self):
+         nb = self.build_notebook(with_json_outputs=True)
+         res = self.build_resources()

@@ -1,0 +1,183 @@
+diff --git a/nbconvert/nbconvertapp.py b/nbconvert/nbconvertapp.py
+old mode 100755
+new mode 100644
+diff --git a/nbconvert/preprocessors/extractoutput.py b/nbconvert/preprocessors/extractoutput.py
+index 7240ea2..5a548f4 100644
+--- a/nbconvert/preprocessors/extractoutput.py
++++ b/nbconvert/preprocessors/extractoutput.py
+@@ -87,6 +87,42 @@ class ExtractOutputPreprocessor(Preprocessor):
+             # Get the output in data formats that the template needs extracted
+             for mime_type in self.extract_output_types:
+                 if mime_type in out.data:
++                    ext = guess_extension_without_jpe(mime_type)
++                    if ext is None:
++                        ext = "." + mime_type.rsplit("/")[-1]
++                    supplied = out.metadata.get("filename")
++                    if supplied is not None:
++                        # Only ever use the final path component of the
++                        # supplied filename, so that outputs cannot be written
++                        # outside of the output directory (path traversal).
++                        filename = os.path.basename(supplied) if isinstance(supplied, str) else ""
++                        if not filename or os.path.splitdrive(filename)[0]:
++                            if not isinstance(supplied, str):
++                                reason = "it is not a string"
++                            elif not filename:
++                                reason = "it has no base name"
++                            else:
++                                reason = "its base name is drive-qualified"
++                            self.log.warning(
++                                "Not extracting %s output %d of cell %d: "
++                                "cannot derive a safe file name from filename metadata %r because %s.",
++                                mime_type,
++                                index,
++                                cell_index,
++                                supplied,
++                                reason,
++                            )
++                            filenames = out.metadata.get("filenames")
++                            if isinstance(filenames, dict):
++                                filenames.pop(mime_type, None)
++                            continue
++                        if not filename.endswith(ext):
++                            filename += ext
++                    else:
++                        filename = self.output_filename_template.format(
++                            unique_key=unique_key, cell_index=cell_index, index=index, extension=ext
++                        )
++
+                     data = out.data[mime_type]
+ 
+                     # Binary files are base64-encoded, SVG is already XML
+@@ -110,18 +146,6 @@ class ExtractOutputPreprocessor(Preprocessor):
+                         # All other text_type data will fall into this path
+                         data = platform_utf_8_encode(data)
+ 
+-                    ext = guess_extension_without_jpe(mime_type)
+-                    if ext is None:
+-                        ext = "." + mime_type.rsplit("/")[-1]
+-                    if out.metadata.get("filename", ""):
+-                        filename = out.metadata["filename"]
+-                        if not filename.endswith(ext):
+-                            filename += ext
+-                    else:
+-                        filename = self.output_filename_template.format(
+-                            unique_key=unique_key, cell_index=cell_index, index=index, extension=ext
+-                        )
+-
+                     # On the cell, make the figure available via
+                     #   cell.outputs[i].metadata.filenames['mime/type']
+                     # where
+diff --git a/share/templates/asciidoc/index.asciidoc.j2 b/share/templates/asciidoc/index.asciidoc.j2
+index 1512a2d..ea94a38 100644
+--- a/share/templates/asciidoc/index.asciidoc.j2
++++ b/share/templates/asciidoc/index.asciidoc.j2
+@@ -54,15 +54,21 @@
+ {% endblock stream %}
+ 
+ {% block data_svg %}
++{%- if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ ![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
++{%- endif %}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{%- if 'image/png' in output.metadata.get('filenames', {}) %}
+ ![png]({{ output.metadata.filenames['image/png'] | path2url }})
++{%- endif %}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{%- if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ ![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
++{%- endif %}
+ {% endblock data_jpg %}
+ 
+ {% block data_latex %}
+diff --git a/share/templates/latex/document_contents.tex.j2 b/share/templates/latex/document_contents.tex.j2
+index 61935c6..38b35f3 100644
+--- a/share/templates/latex/document_contents.tex.j2
++++ b/share/templates/latex/document_contents.tex.j2
+@@ -40,10 +40,10 @@
+ ((* endblock data_markdown *))
+ 
+ % Default mechanism for rendering figures
+-((*- block data_png -*))((( draw_figure(output.metadata.filenames['image/png']) )))((*- endblock -*))
+-((*- block data_jpg -*))((( draw_figure(output.metadata.filenames['image/jpeg']) )))((*- endblock -*))
+-((*- block data_svg -*))((( draw_figure(output.metadata.filenames['image/svg+xml']) )))((*- endblock -*))
+-((*- block data_pdf -*))((( draw_figure(output.metadata.filenames['application/pdf']) )))((*- endblock -*))
++((*- block data_png -*))((*- if 'image/png' in output.metadata.get('filenames', {}) -*))((( draw_figure(output.metadata.filenames['image/png']) )))((*- endif -*))((*- endblock -*))
++((*- block data_jpg -*))((*- if 'image/jpeg' in output.metadata.get('filenames', {}) -*))((( draw_figure(output.metadata.filenames['image/jpeg']) )))((*- endif -*))((*- endblock -*))
++((*- block data_svg -*))((*- if 'image/svg+xml' in output.metadata.get('filenames', {}) -*))((( draw_figure(output.metadata.filenames['image/svg+xml']) )))((*- endif -*))((*- endblock -*))
++((*- block data_pdf -*))((*- if 'application/pdf' in output.metadata.get('filenames', {}) -*))((( draw_figure(output.metadata.filenames['application/pdf']) )))((*- endif -*))((*- endblock -*))
+ 
+ % Draw a figure using the graphicx package.
+ ((* macro draw_figure(filename) -*))
+diff --git a/share/templates/markdown/index.md.j2 b/share/templates/markdown/index.md.j2
+index 8b92e24..869a602 100644
+--- a/share/templates/markdown/index.md.j2
++++ b/share/templates/markdown/index.md.j2
+@@ -38,7 +38,7 @@
+ {% endblock stream %}
+ 
+ {% block data_svg %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ ![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
+     {% else %}
+ ![svg](data:image/svg;base64,{{ output.data['image/svg+xml'] }})
+@@ -46,7 +46,7 @@
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/png' in output.metadata.get('filenames', {}) %}
+ ![png]({{ output.metadata.filenames['image/png'] | path2url }})
+     {% else %}
+ ![png](data:image/png;base64,{{ output.data['image/png'] }})
+@@ -54,7 +54,7 @@
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ ![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
+     {% else %}
+ ![jpeg](data:image/jpeg;base64,{{ output.data['image/jpeg'] }})
+diff --git a/share/templates/rst/index.rst.j2 b/share/templates/rst/index.rst.j2
+index c374cd2..3b106f0 100644
+--- a/share/templates/rst/index.rst.j2
++++ b/share/templates/rst/index.rst.j2
+@@ -49,10 +49,13 @@
+ {% endblock data_native %}
+ 
+ {% block data_svg %}
++{%- if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/svg+xml'] | urlencode }}
++{%- endif %}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{%- if 'image/png' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/png'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/png') -%}
+ {%- if width is not none %}
+@@ -62,9 +65,11 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{%- endif %}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{%- if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/jpeg'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/jpeg') -%}
+ {%- if width is not none %}
+@@ -74,6 +79,7 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{%- endif %}
+ {% endblock data_jpg %}
+ 
+ {% block data_markdown %}

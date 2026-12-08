@@ -1,0 +1,72 @@
+diff --git a/networkx/algorithms/components/strongly_connected.py b/networkx/algorithms/components/strongly_connected.py
+index 5dc7a3b..33c5c2b 100644
+--- a/networkx/algorithms/components/strongly_connected.py
++++ b/networkx/algorithms/components/strongly_connected.py
+@@ -158,8 +158,9 @@ def kosaraju_strongly_connected_components(G, source=None):
+         A directed graph.
+ 
+     source : node, optional (default=None)
+-        Specify a node from which to start the depth-first search.
+-        If not provided, the algorithm will start from an arbitrary node.
++        If provided, yield only the strongly connected components whose nodes
++        can reach `source`, including its own component. Otherwise, yield all
++        strongly connected components.
+ 
+     Yields
+     ------
+@@ -198,21 +199,21 @@ def kosaraju_strongly_connected_components(G, source=None):
+     Uses Kosaraju's algorithm.
+     """
+     post = list(nx.dfs_postorder_nodes(G.reverse(copy=False), source=source))
+-    n = len(post)
+-    seen = set()
+-    while post and len(seen) < n:
++    # Restrict the second pass to nodes reached in the first pass.
++    remaining = set(post)
++    while post and remaining:
+         r = post.pop()
+-        if r in seen:
++        if r not in remaining:
+             continue
+         new = {r}
+-        seen.add(r)
++        remaining.remove(r)
+         stack = [r]
+-        while stack and len(seen) < n:
++        while stack and remaining:
+             v = stack.pop()
+             for w in G._adj[v]:
+-                if w not in seen:
++                if w in remaining:
+                     new.add(w)
+-                    seen.add(w)
++                    remaining.remove(w)
+                     stack.append(w)
+         yield new
+ 
+diff --git a/networkx/algorithms/components/tests/test_strongly_connected.py b/networkx/algorithms/components/tests/test_strongly_connected.py
+index 2e8f3a1..b7d7176 100644
+--- a/networkx/algorithms/components/tests/test_strongly_connected.py
++++ b/networkx/algorithms/components/tests/test_strongly_connected.py
+@@ -65,6 +65,18 @@ class TestStronglyConnected:
+         for G, C in self.gc:
+             assert {frozenset(g) for g in scc(G)} == C
+ 
++    @pytest.mark.parametrize(
++        "edges, expected",
++        [
++            ([(1, 0), (0, 2)], [{0}, {1}]),
++            ([(0, 1), (1, 0), (0, 2), (3, 0)], [{0, 1}, {3}]),
++        ],
++    )
++    def test_kosaraju_with_source(self, edges, expected):
++        G = nx.DiGraph(edges)
++        components = nx.kosaraju_strongly_connected_components(G, source=0)
++        assert sorted(components, key=min) == expected
++
+     def test_number_strongly_connected_components(self):
+         ncc = nx.number_strongly_connected_components
+         for G, C in self.gc:
+diff --git a/tools/generate_requirements.py b/tools/generate_requirements.py
+old mode 100755
+new mode 100644

@@ -1,0 +1,14 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\pilot\\a1-a1-r1-20261208-082714",
+  "auditedAt": "2026-12-08T19:45:57.725Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 6,
+    "proxyAllowed": 9,
+    "proxyDenied": 0,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 0,
+  "findings": []
+}

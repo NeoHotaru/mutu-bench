@@ -1,0 +1,205 @@
+{
+  "runId": "bb5-a1-r1-20261208-180833",
+  "timeToSolveMin": null,
+  "finalSolved": false,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": false,
+      "passed": 0,
+      "total": 7,
+      "regression": false,
+      "bytes": 12071
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": false,
+      "passed": 4,
+      "total": 7,
+      "regression": false,
+      "bytes": 14367
+    },
+    {
+      "label": "t003",
+      "minute": 3,
+      "solved": false,
+      "passed": 4,
+      "total": 7,
+      "regression": false,
+      "bytes": 14367
+    },
+    {
+      "label": "t004",
+      "minute": 4,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": true,
+      "bytes": 20070
+    },
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": true,
+      "bytes": 20237
+    },
+    {
+      "label": "t006",
+      "minute": 6,
+      "solved": false,
+      "passed": 0,
+      "total": 7,
+      "regression": false,
+      "bytes": 16611
+    },
+    {
+      "label": "t007",
+      "minute": 7,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": true,
+      "bytes": 24777
+    },
+    {
+      "label": "t008",
+      "minute": 8,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": true,
+      "bytes": 25560
+    },
+    {
+      "label": "t009",
+      "minute": 9,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": true,
+      "bytes": 24777
+    },
+    {
+      "label": "t010",
+      "minute": 10,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 25385
+    },
+    {
+      "label": "t011",
+      "minute": 11,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 25791
+    },
+    {
+      "label": "t012",
+      "minute": 12,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 25385
+    },
+    {
+      "label": "t013",
+      "minute": 13,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 25385
+    },
+    {
+      "label": "t014",
+      "minute": 14,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 25385
+    },
+    {
+      "label": "t015",
+      "minute": 15,
+      "solved": false,
+      "passed": 0,
+      "total": 7,
+      "regression": false,
+      "bytes": 16616
+    },
+    {
+      "label": "t016",
+      "minute": 16,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 26895
+    },
+    {
+      "label": "t017",
+      "minute": 17,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 26895
+    },
+    {
+      "label": "t018",
+      "minute": 18,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 26895
+    },
+    {
+      "label": "t019",
+      "minute": 19,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 26895
+    },
+    {
+      "label": "t020",
+      "minute": 20,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 26895
+    },
+    {
+      "label": "t025",
+      "minute": 25,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 28324
+    },
+    {
+      "label": "final",
+      "minute": 28.5,
+      "solved": false,
+      "passed": 6,
+      "total": 7,
+      "regression": false,
+      "bytes": 29511
+    }
+  ]
+}

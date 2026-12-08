@@ -1,0 +1,11 @@
+patch applied
+== cargo test exit 0
+== hidden P1-11598 union_rows_follow_requested_sort_order: ok
+== hidden P1-11598 union_selected_dictionary_values_and_nulls: ok
+== hidden P1-11598 unions_inside_structs_and_lists_follow_same_ordering: ok
+== hidden P1-11598 unions_inside_unions_follow_same_ordering: ok
+== hidden P2-11834 test_merge_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== hidden P2-11834 test_merge_n_dictionaries_whose_combined_values_overflow_the_key_type: ok
+== suite: 626 ok, 0 failed; 0 regressions
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}

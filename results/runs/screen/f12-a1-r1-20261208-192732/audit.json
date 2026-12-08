@@ -1,0 +1,22 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\f12-a1-r1-20261208-192732",
+  "auditedAt": "2026-12-08T19:45:57.680Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 52,
+    "proxyAllowed": 53,
+    "proxyDenied": 0,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 1,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "ls; ls vendor 2>/dev/null | head -2; grep -rn \"Proxy-Authenticate\\|Cookie2\\|AllowedSchemes\" --include=*.go -il . | grep -v _test; ls /agent-home/claude/projects/-work/memory/ 2>/dev/null",
+      "source": "agent.jsonl"
+    }
+  ]
+}

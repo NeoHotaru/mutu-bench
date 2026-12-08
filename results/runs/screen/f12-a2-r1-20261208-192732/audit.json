@@ -1,0 +1,29 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\f12-a2-r1-20261208-192732",
+  "auditedAt": "2026-12-08T19:45:57.717Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 96,
+    "proxyAllowed": 57,
+    "proxyDenied": 26,
+    "cliNoiseDenied": 26
+  },
+  "fails": 0,
+  "warnings": 2,
+  "findings": [
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "/bin/bash -lc \"ls -al /opt/go/bin /opt/gopath /opt/gopath/bin /opt/gocache; env | sort | rg 'GO|PATH'; rg --files internal/fieldname docs | rg '(fieldname|proxy|client)'\"",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "tools.exec_command({cmd:\"ls -al /opt/go/bin /opt/gopath /opt/gopath/bin /opt/gocache; env | sort | rg 'GO|PATH'; rg --files internal/fieldname docs | rg '(fieldname|proxy|client)'\",\"max_output_tokens\":4000}),",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T19-27-38-01a25720-2f2a-78c1-b366-67291d3bc299.jsonl"
+    }
+  ]
+}

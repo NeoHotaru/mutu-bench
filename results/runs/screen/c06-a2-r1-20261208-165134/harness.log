@@ -1,0 +1,6 @@
+[16:51:36] c06-a2-r1-20261208-165134 create volumes, logins for arm 2
+[16:51:43] c06-a2-r1-20261208-165134 started bench-run-c06-a2-r1-20261208-165134 (172.22.0.3), limit 30 min
+[16:52:45] c06-a2-r1-20261208-165134 snapshot t001: 2297 bytes
+[16:53:48] c06-a2-r1-20261208-165134 snapshot t002: 2297 bytes (unchanged)
+[16:54:10] c06-a2-r1-20261208-165134 finished: exit 0, 138 s, final patch 2297 bytes
+[16:54:56] c06-a2-r1-20261208-165134 grade: {"solved":true,"passed":200,"total":200,"regression":false,"detail":"AC 200; max cpu 0.046s (032-2_7_1, all passes), max rss 11.2 MiB; limits 2.0s cpu per pass / 2048 MiB"}

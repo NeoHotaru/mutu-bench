@@ -1,0 +1,22 @@
+{
+  "runDir": "F:/mutu-bench-data/runs/pilot/b16-a5-r1-20261208-110834/",
+  "auditedAt": "2026-12-08T12:26:14.917Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 34,
+    "proxyAllowed": 47,
+    "proxyDenied": 16,
+    "cliNoiseDenied": 16
+  },
+  "fails": 0,
+  "warnings": 1,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "' \\\"$PATH\\\" && ls -ad /work/target /work/.git /root/.cargo/bin /root/.rustup/toolchains /agent-home/codex/.cargo/bin /opt/* /usr/local/*\",workdir:\"/work\",max_output_tokens:2500}),",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T11-10-30-01a25559-0aa3-7622-aa66-35c1144fefab.jsonl"
+    }
+  ]
+}

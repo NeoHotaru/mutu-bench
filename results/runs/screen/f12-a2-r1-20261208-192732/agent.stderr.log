@@ -1,0 +1,5 @@
+2026-12-08T19:30:15.843184Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in /work/client/client.go:
+	return c
+}
+
+// DisablePathNormalizing reports whether path normalizing is disabled for the Client.

@@ -1,0 +1,121 @@
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f9782..fc58308 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -125,13 +125,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    super::encode_key(key)?,
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, super::encode_key(key)?);
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/src/ser/document/mod.rs b/crates/toml/src/ser/document/mod.rs
+index 0d692b1..2bcbe46 100644
+--- a/crates/toml/src/ser/document/mod.rs
++++ b/crates/toml/src/ser/document/mod.rs
+@@ -202,7 +202,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+                 dst.newline()?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, variant.to_owned());
++                let child = self.buf.child_table(&mut self.table, encode_key(variant)?);
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+@@ -259,8 +259,15 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+         variant: &'static str,
+         _len: usize,
+     ) -> Result<Self::SerializeStructVariant, Self::Error> {
+-        let child = self.buf.child_table(&mut self.table, variant.to_owned());
++        let child = self.buf.child_table(&mut self.table, encode_key(variant)?);
+         self.buf.push(self.table);
+         map::SerializeDocumentTable::map(self.buf, child, self.style)
+     }
+ }
++
++/// Encode a raw key (e.g. a struct field name) for use in a table header
++fn encode_key(key: &str) -> Result<String, Error> {
++    let mut encoded = String::new();
++    encoded.key(key)?;
++    Ok(encoded)
++}
+diff --git a/crates/toml/tests/serde/ser_key.rs b/crates/toml/tests/serde/ser_key.rs
+index 26a07da..138839d 100644
+--- a/crates/toml/tests/serde/ser_key.rs
++++ b/crates/toml/tests/serde/ser_key.rs
+@@ -556,3 +556,66 @@ k = "value"
+         assert_eq!(json, input);
+     }
+ }
++
++mod renamed_field_key {
++    use super::*;
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Config {
++        #[serde(rename = "cfg(target_os = \"linux\")")]
++        target_linux: Inner,
++        #[serde(rename = "io.containerd.grpc.v1.cri")]
++        containerd_cri: Inner,
++        #[serde(rename = "a b")]
++        array: Vec<Inner>,
++        #[serde(rename = "c.d")]
++        variant: Variant,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Inner {
++        value: String,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    enum Variant {
++        #[serde(rename = "e.f")]
++        Inner(Inner),
++    }
++
++    #[test]
++    fn to_string() {
++        let expected = str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++[["a b"]]
++value = "array value"
++
++["c.d"."e.f"]
++value = "variant value"
++
++"#]];
++        let input = Config {
++            target_linux: Inner {
++                value: "some value".to_owned(),
++            },
++            containerd_cri: Inner {
++                value: "other value".to_owned(),
++            },
++            array: vec![Inner {
++                value: "array value".to_owned(),
++            }],
++            variant: Variant::Inner(Inner {
++                value: "variant value".to_owned(),
++            }),
++        };
++        let toml = t!(crate::to_string(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::from_str::<Config>(&toml));
++        assert_eq!(roundtrip, input);
++    }
++}

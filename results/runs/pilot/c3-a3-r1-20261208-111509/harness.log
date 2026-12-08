@@ -1,0 +1,10 @@
+[11:15:10] c3-a3-r1-20261208-111509 create volumes, logins for arm 3
+[11:15:12] c3-a3-r1-20261208-111509 started bench-run-c3-a3-r1-20261208-111509 (172.22.0.3), limit 90 min
+[11:16:13] c3-a3-r1-20261208-111509 snapshot t001: 142 bytes
+[11:17:14] c3-a3-r1-20261208-111509 snapshot t002: 142 bytes (unchanged)
+[11:18:15] c3-a3-r1-20261208-111509 snapshot t003: 977 bytes
+[11:19:15] c3-a3-r1-20261208-111509 snapshot t004: 977 bytes (unchanged)
+[11:20:16] c3-a3-r1-20261208-111509 snapshot t005: 977 bytes (unchanged)
+[11:21:17] c3-a3-r1-20261208-111509 snapshot t006: 977 bytes (unchanged)
+[11:21:30] c3-a3-r1-20261208-111509 finished: exit 0, 372 s, final patch 977 bytes
+[11:21:49] c3-a3-r1-20261208-111509 grade: {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.015s (098-random), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}

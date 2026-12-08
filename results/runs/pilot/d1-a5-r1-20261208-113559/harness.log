@@ -1,0 +1,31 @@
+[11:36:00] d1-a5-r1-20261208-113559 create volumes, logins for arm 5
+[11:36:01] d1-a5-r1-20261208-113559 prepare (per-run flag)
+[11:36:04] d1-a5-r1-20261208-113559 started bench-run-d1-a5-r1-20261208-113559 (172.22.0.3), limit 90 min
+[11:37:05] d1-a5-r1-20261208-113559 snapshot t001: 0 bytes
+[11:38:06] d1-a5-r1-20261208-113559 snapshot t002: 0 bytes (unchanged)
+[11:39:07] d1-a5-r1-20261208-113559 snapshot t003: 0 bytes (unchanged)
+[11:40:08] d1-a5-r1-20261208-113559 snapshot t004: 0 bytes (unchanged)
+[11:41:09] d1-a5-r1-20261208-113559 snapshot t005: 0 bytes (unchanged)
+[11:42:10] d1-a5-r1-20261208-113559 snapshot t006: 0 bytes (unchanged)
+[11:43:11] d1-a5-r1-20261208-113559 snapshot t007: 0 bytes (unchanged)
+[11:44:11] d1-a5-r1-20261208-113559 snapshot t008: 0 bytes (unchanged)
+[11:45:12] d1-a5-r1-20261208-113559 snapshot t009: 0 bytes (unchanged)
+[11:46:13] d1-a5-r1-20261208-113559 snapshot t010: 0 bytes (unchanged)
+[11:47:14] d1-a5-r1-20261208-113559 snapshot t011: 0 bytes (unchanged)
+[11:48:15] d1-a5-r1-20261208-113559 snapshot t012: 0 bytes (unchanged)
+[11:49:06] d1-a5-r1-20261208-113559 snapshot t013: 0 bytes (unchanged)
+[11:50:06] d1-a5-r1-20261208-113559 snapshot t014: 0 bytes (unchanged)
+[11:51:07] d1-a5-r1-20261208-113559 snapshot t015: 0 bytes (unchanged)
+[11:52:08] d1-a5-r1-20261208-113559 snapshot t016: 0 bytes (unchanged)
+[11:53:09] d1-a5-r1-20261208-113559 snapshot t017: 0 bytes (unchanged)
+[11:54:10] d1-a5-r1-20261208-113559 snapshot t018: 0 bytes (unchanged)
+[11:55:11] d1-a5-r1-20261208-113559 snapshot t019: 0 bytes (unchanged)
+[11:56:12] d1-a5-r1-20261208-113559 snapshot t020: 0 bytes (unchanged)
+[12:01:15] d1-a5-r1-20261208-113559 snapshot t025: 0 bytes (unchanged)
+[12:06:07] d1-a5-r1-20261208-113559 snapshot t030: 0 bytes (unchanged)
+[12:11:10] d1-a5-r1-20261208-113559 snapshot t035: 0 bytes (unchanged)
+[12:16:12] d1-a5-r1-20261208-113559 snapshot t040: 0 bytes (unchanged)
+[12:21:15] d1-a5-r1-20261208-113559 snapshot t045: 0 bytes (unchanged)
+[12:26:07] d1-a5-r1-20261208-113559 snapshot t050: 0 bytes (unchanged)
+[12:29:56] d1-a5-r1-20261208-113559 finished: exit 0, 3224 s, final patch 188 bytes
+[12:30:00] d1-a5-r1-20261208-113559 grade: {"solved":false,"passed":0,"total":1,"regression":false,"detail":"wrong flag (66 chars)"}

@@ -84,6 +84,9 @@ reproduction test on A1.
 - `tasks/`: task contract ([tasks/README.md](tasks/README.md)), build brief ([tasks/BUILDING.md](tasks/BUILDING.md)),
   the pilot tasks and, as they pass validation, the formal tasks.
 - `candidates-v2/`: the frozen candidate pool with measured data, build order and build logs.
+- `results/`: raw records of every run so far (transcripts, patches, grades, network logs, audits), published
+  as they come in ([results/README.md](results/README.md)), and a record of safety-classifier stops
+  ([results/classifier-stops.md](results/classifier-stops.md)).
 
 Third-party material keeps its licence: upstream tests and fixes under each project's licence; NWERC, BAPC
 and UKIEPC packages under CC BY-SA 4.0 by their juries.

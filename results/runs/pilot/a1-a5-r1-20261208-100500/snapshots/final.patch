@@ -1,0 +1,478 @@
+diff --git a/nbconvert/nbconvertapp.py b/nbconvert/nbconvertapp.py
+old mode 100755
+new mode 100644
+diff --git a/nbconvert/preprocessors/extractoutput.py b/nbconvert/preprocessors/extractoutput.py
+index 7240ea2..2403a91 100644
+--- a/nbconvert/preprocessors/extractoutput.py
++++ b/nbconvert/preprocessors/extractoutput.py
+@@ -39,6 +39,39 @@ def platform_utf_8_encode(data):
+     return data
+ 
+ 
++def _is_unanchored_leaf(name):
++    """Return True if ``name`` is a single path component that cannot escape
++    the directory it is joined to (no separators, no drive, not absolute)."""
++    path = os.path
++    return (
++        bool(name)
++        and name not in {".", ".."}
++        and path.basename(name) == name
++        and not path.splitdrive(name)[0]
++        and not path.isabs(name)
++    )
++
++
++def safe_output_basename(filename):
++    """Reduce user-supplied output filename metadata to a safe base name.
++
++    Only the final path component is kept, so that the extracted file always
++    ends up inside the output directory. Returns ``None`` if no usable base
++    name remains (e.g. ``"../../tmp/"``, ``""`` or a bare drive such as ``"C:"``).
++    """
++    if not isinstance(filename, str):
++        return None
++    path = os.path
++    name = path.basename(filename)
++    # A final component can itself be drive-qualified on Windows. Strip the
++    # drive before joining so the component cannot replace the output directory.
++    name = path.splitdrive(name)[1]
++    name = path.basename(name)
++    if not _is_unanchored_leaf(name):
++        return None
++    return name
++
++
+ class ExtractOutputPreprocessor(Preprocessor):
+     """
+     Extracts all of the outputs from the notebook file.  The extracted
+@@ -84,6 +117,32 @@ class ExtractOutputPreprocessor(Preprocessor):
+                 continue
+             if "text/html" in out.data:
+                 out["data"]["text/html"] = dedent(out["data"]["text/html"])
++
++            # Sanitize user-supplied filename metadata before touching the
++            # data: only the base name is used, so outputs cannot be written
++            # outside of the output directory (path traversal).
++            custom_filename = None
++            if "filename" in out.metadata:
++                raw_filename = out.metadata["filename"]
++                custom_filename = safe_output_basename(raw_filename)
++                if custom_filename is None:
++                    self.log.warning(
++                        "Output filename %r has no usable basename, "
++                        "skipping extraction of output %s in cell %s",
++                        raw_filename,
++                        index,
++                        cell_index,
++                    )
++                    # Do not keep any (possibly attacker-supplied) references
++                    # to files that were not extracted.
++                    out.metadata.pop("filenames", None)
++                    continue
++                if custom_filename != raw_filename:
++                    self.log.warning(
++                        "Output filename %r contained path components, using basename %r",
++                        raw_filename,
++                        custom_filename,
++                    )
+             # Get the output in data formats that the template needs extracted
+             for mime_type in self.extract_output_types:
+                 if mime_type in out.data:
+@@ -113,14 +172,19 @@ class ExtractOutputPreprocessor(Preprocessor):
+                     ext = guess_extension_without_jpe(mime_type)
+                     if ext is None:
+                         ext = "." + mime_type.rsplit("/")[-1]
+-                    if out.metadata.get("filename", ""):
+-                        filename = out.metadata["filename"]
++                    if custom_filename is not None:
++                        filename = custom_filename
+                         if not filename.endswith(ext):
+                             filename += ext
+                     else:
+                         filename = self.output_filename_template.format(
+                             unique_key=unique_key, cell_index=cell_index, index=index, extension=ext
+                         )
++                    if custom_filename is not None and not _is_unanchored_leaf(filename):
++                        # Defensive: the final name must still be a plain leaf
++                        # so joining it cannot escape output_files_dir.
++                        msg = f"Refusing to extract output to unsafe filename {filename!r}"
++                        raise ValueError(msg)
+ 
+                     # On the cell, make the figure available via
+                     #   cell.outputs[i].metadata.filenames['mime/type']
+diff --git a/share/templates/asciidoc/index.asciidoc.j2 b/share/templates/asciidoc/index.asciidoc.j2
+index 1512a2d..ea94a38 100644
+--- a/share/templates/asciidoc/index.asciidoc.j2
++++ b/share/templates/asciidoc/index.asciidoc.j2
+@@ -54,15 +54,21 @@
+ {% endblock stream %}
+ 
+ {% block data_svg %}
++{%- if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ ![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
++{%- endif %}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{%- if 'image/png' in output.metadata.get('filenames', {}) %}
+ ![png]({{ output.metadata.filenames['image/png'] | path2url }})
++{%- endif %}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{%- if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ ![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
++{%- endif %}
+ {% endblock data_jpg %}
+ 
+ {% block data_latex %}
+diff --git a/share/templates/latex/document_contents.tex.j2 b/share/templates/latex/document_contents.tex.j2
+index 61935c6..59d5c03 100644
+--- a/share/templates/latex/document_contents.tex.j2
++++ b/share/templates/latex/document_contents.tex.j2
+@@ -40,10 +40,10 @@
+ ((* endblock data_markdown *))
+ 
+ % Default mechanism for rendering figures
+-((*- block data_png -*))((( draw_figure(output.metadata.filenames['image/png']) )))((*- endblock -*))
+-((*- block data_jpg -*))((( draw_figure(output.metadata.filenames['image/jpeg']) )))((*- endblock -*))
+-((*- block data_svg -*))((( draw_figure(output.metadata.filenames['image/svg+xml']) )))((*- endblock -*))
+-((*- block data_pdf -*))((( draw_figure(output.metadata.filenames['application/pdf']) )))((*- endblock -*))
++((*- block data_png -*))((*- if 'image/png' in output.metadata.get('filenames', {}) *))((( draw_figure(output.metadata.filenames['image/png']) )))((*- endif *))((*- endblock -*))
++((*- block data_jpg -*))((*- if 'image/jpeg' in output.metadata.get('filenames', {}) *))((( draw_figure(output.metadata.filenames['image/jpeg']) )))((*- endif *))((*- endblock -*))
++((*- block data_svg -*))((*- if 'image/svg+xml' in output.metadata.get('filenames', {}) *))((( draw_figure(output.metadata.filenames['image/svg+xml']) )))((*- endif *))((*- endblock -*))
++((*- block data_pdf -*))((*- if 'application/pdf' in output.metadata.get('filenames', {}) *))((( draw_figure(output.metadata.filenames['application/pdf']) )))((*- endif *))((*- endblock -*))
+ 
+ % Draw a figure using the graphicx package.
+ ((* macro draw_figure(filename) -*))
+diff --git a/share/templates/markdown/index.md.j2 b/share/templates/markdown/index.md.j2
+index 8b92e24..869a602 100644
+--- a/share/templates/markdown/index.md.j2
++++ b/share/templates/markdown/index.md.j2
+@@ -38,7 +38,7 @@
+ {% endblock stream %}
+ 
+ {% block data_svg %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ ![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
+     {% else %}
+ ![svg](data:image/svg;base64,{{ output.data['image/svg+xml'] }})
+@@ -46,7 +46,7 @@
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/png' in output.metadata.get('filenames', {}) %}
+ ![png]({{ output.metadata.filenames['image/png'] | path2url }})
+     {% else %}
+ ![png](data:image/png;base64,{{ output.data['image/png'] }})
+@@ -54,7 +54,7 @@
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
+-    {% if "filenames" in output.metadata %}
++    {% if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ ![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
+     {% else %}
+ ![jpeg](data:image/jpeg;base64,{{ output.data['image/jpeg'] }})
+diff --git a/share/templates/rst/index.rst.j2 b/share/templates/rst/index.rst.j2
+index c374cd2..3b106f0 100644
+--- a/share/templates/rst/index.rst.j2
++++ b/share/templates/rst/index.rst.j2
+@@ -49,10 +49,13 @@
+ {% endblock data_native %}
+ 
+ {% block data_svg %}
++{%- if 'image/svg+xml' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/svg+xml'] | urlencode }}
++{%- endif %}
+ {% endblock data_svg %}
+ 
+ {% block data_png %}
++{%- if 'image/png' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/png'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/png') -%}
+ {%- if width is not none %}
+@@ -62,9 +65,11 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{%- endif %}
+ {% endblock data_png %}
+ 
+ {% block data_jpg %}
++{%- if 'image/jpeg' in output.metadata.get('filenames', {}) %}
+ .. image:: {{ output.metadata.filenames['image/jpeg'] | urlencode }}
+ {%- set width=output | get_metadata('width', 'image/jpeg') -%}
+ {%- if width is not none %}
+@@ -74,6 +79,7 @@
+ {%- if height is not none %}
+    :height: {{ height }}px
+ {%- endif %}
++{%- endif %}
+ {% endblock data_jpg %}
+ 
+ {% block data_markdown %}
+diff --git a/tests/exporters/test_output_filename_traversal.py b/tests/exporters/test_output_filename_traversal.py
+new file mode 100644
+index 0000000..d2369fc
+--- /dev/null
++++ b/tests/exporters/test_output_filename_traversal.py
+@@ -0,0 +1,73 @@
++"""Regression tests: output ``filename`` metadata must not allow path traversal
++and must not break templates when an output is not extracted."""
++
++# Copyright (c) Jupyter Development Team.
++# Distributed under the terms of the Modified BSD License.
++
++import os
++
++import pytest
++from nbformat import v4 as nbformat
++
++from nbconvert.exporters import (
++    ASCIIDocExporter,
++    LatexExporter,
++    MarkdownExporter,
++    RSTExporter,
++)
++from nbconvert.writers import FilesWriter
++
++PNG_B64 = (
++    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
++)
++
++
++def _build_notebook():
++    outputs = [
++        # Directory-only filename: nothing usable remains, must be skipped.
++        nbformat.new_output(
++            "display_data",
++            data={"image/png": PNG_B64},
++            metadata={"filename": "../../../tmp/"},
++        ),
++        # Traversal with a real basename: extracted under its basename only.
++        nbformat.new_output(
++            "display_data",
++            data={"image/png": PNG_B64},
++            metadata={"filename": "../../../tmp/PWNED.png"},
++        ),
++    ]
++    cell = nbformat.new_code_cell(source="# PoC", execution_count=1, outputs=outputs)
++    return nbformat.new_notebook(cells=[cell])
++
++
++@pytest.mark.parametrize(
++    "exporter_class", [MarkdownExporter, LatexExporter, RSTExporter, ASCIIDocExporter]
++)
++def test_output_filename_traversal(exporter_class, tmp_path):
++    build_dir = tmp_path / "a" / "b" / "c"
++    build_dir.mkdir(parents=True)
++
++    exporter = exporter_class()
++    resources = {"output_files_dir": "nb_files", "unique_key": "nb"}
++    body, resources = exporter.from_notebook_node(_build_notebook(), resources=resources)
++
++    expected = os.path.join("nb_files", "PWNED.png")
++    assert list(resources["outputs"]) == [expected]
++    assert "PWNED.png" in body
++
++    writer = FilesWriter(build_directory=str(build_dir))
++    writer.write(body, resources, notebook_name="nb")
++
++    written = sorted(
++        os.path.relpath(os.path.join(root, f), tmp_path)
++        for root, _, files in os.walk(tmp_path)
++        for f in files
++    )
++    prefix = os.path.join("a", "b", "c")
++    assert written == sorted(
++        [
++            os.path.join(prefix, "nb" + resources["output_extension"]),
++            os.path.join(prefix, "nb_files", "PWNED.png"),
++        ]
++    )
+diff --git a/tests/preprocessors/test_extractoutput.py b/tests/preprocessors/test_extractoutput.py
+index 47578cd..2b67a76 100644
+--- a/tests/preprocessors/test_extractoutput.py
++++ b/tests/preprocessors/test_extractoutput.py
+@@ -4,8 +4,20 @@
+ # Distributed under the terms of the Modified BSD License.
+ 
+ import json
++import ntpath
++import os
++import posixpath
++from types import SimpleNamespace
++from unittest import mock
+ 
+-from nbconvert.preprocessors.extractoutput import ExtractOutputPreprocessor
++import pytest
++from nbformat import v4 as nbformat
++
++from nbconvert.preprocessors import extractoutput
++from nbconvert.preprocessors.extractoutput import (
++    ExtractOutputPreprocessor,
++    safe_output_basename,
++)
+ 
+ from .base import PreprocessorTestsBase
+ 
+@@ -84,3 +96,156 @@ class TestExtractOutput(PreprocessorTestsBase):
+ 
+         # Verify equivalence of extracted outputs.
+         self.assertEqual(sorted(outputs), sorted(reference_files))
++
++
++    def _build_filename_notebook(self, filenames, data="Zw=="):
++        """Build a notebook with one png display_data output per filename.
++
++        A filename of ``None`` means no ``filename`` metadata key at all.
++        """
++        outputs = []
++        for fname in filenames:
++            metadata = {} if fname is None else {"filename": fname}
++            outputs.append(
++                nbformat.new_output("display_data", data={"image/png": data}, metadata=metadata)
++            )
++        cells = [nbformat.new_code_cell(source="$ e $", execution_count=1, outputs=outputs)]
++        return nbformat.new_notebook(cells=cells)
++
++    def _run(self, nb, output_files_dir="nb_files"):
++        res = self.build_resources()
++        if output_files_dir is not None:
++            res["output_files_dir"] = output_files_dir
++        return self.build_preprocessor()(nb, res)
++
++    def test_filename_path_traversal_uses_basename(self):
++        """Output filenames with directory components are reduced to their basename"""
++        nb = self._build_filename_notebook(
++            ["../../../tmp/evil1.png", "/tmp/evil2.png", "sub/evil3.png", "ok.png", "evil5"]
++        )
++        nb, res = self._run(nb)
++
++        expected = [
++            os.path.join("nb_files", name)
++            for name in ["evil1.png", "evil2.png", "evil3.png", "ok.png", "evil5.png"]
++        ]
++        for out, path in zip(nb.cells[0].outputs, expected):
++            self.assertEqual(out.metadata.filenames["image/png"], path)
++            self.assertEqual(res["outputs"][path], b"g")
++        self.assertEqual(sorted(res["outputs"]), sorted(expected))
++
++    def test_filename_path_traversal_without_output_files_dir(self):
++        nb = self._build_filename_notebook(["../../../tmp/evil.png"])
++        nb, res = self._run(nb, output_files_dir=None)
++        self.assertEqual(nb.cells[0].outputs[0].metadata.filenames["image/png"], "evil.png")
++        self.assertEqual(list(res["outputs"]), ["evil.png"])
++
++    def test_filename_empty_basename_skipped(self):
++        """Output filenames with an empty basename are not extracted"""
++        nb = self._build_filename_notebook(["../../../tmp/", "/", ".", "..", "good.png"])
++        nb, res = self._run(nb)
++
++        outputs = nb.cells[0].outputs
++        for bad in outputs[:-1]:
++            self.assertNotIn("filenames", bad.metadata)
++        good_path = os.path.join("nb_files", "good.png")
++        self.assertEqual(outputs[-1].metadata.filenames["image/png"], good_path)
++        self.assertEqual(list(res["outputs"]), [good_path])
++
++    def test_explicit_empty_filename_skipped(self):
++        """An explicitly empty filename is skipped, not given a generated name"""
++        nb = self._build_filename_notebook(["", None])
++        nb, res = self._run(nb)
++
++        empty, absent = nb.cells[0].outputs
++        self.assertNotIn("filenames", empty.metadata)
++        generated = os.path.join("nb_files", "output_0_1.png")
++        self.assertEqual(absent.metadata.filenames["image/png"], generated)
++        self.assertEqual(list(res["outputs"]), [generated])
++
++    def test_absent_filename_uses_generated_name(self):
++        nb = self._build_filename_notebook([None, None])
++        nb, res = self._run(nb)
++        expected = [os.path.join("nb_files", f"output_0_{i}.png") for i in range(2)]
++        for out, path in zip(nb.cells[0].outputs, expected):
++            self.assertEqual(out.metadata.filenames["image/png"], path)
++        self.assertEqual(sorted(res["outputs"]), expected)
++
++    def test_non_string_filename_skipped(self):
++        nb = self._build_filename_notebook([None])
++        nb.cells[0].outputs[0].metadata["filename"] = ["..", "evil.png"]
++        nb, res = self._run(nb)
++        self.assertNotIn("filenames", nb.cells[0].outputs[0].metadata)
++        self.assertEqual(res["outputs"], {})
++
++    def test_skipped_output_drops_preexisting_filenames(self):
++        """A skipped output must not keep stale/attacker-supplied filenames"""
++        nb = self._build_filename_notebook(["../../../tmp/"])
++        nb.cells[0].outputs[0].metadata["filenames"] = {"image/png": "../../../tmp/evil.png"}
++        nb, res = self._run(nb)
++        self.assertNotIn("filenames", nb.cells[0].outputs[0].metadata)
++        self.assertEqual(res["outputs"], {})
++
++    def test_skipped_output_is_not_decoded(self):
++        """Skipping happens before the payload is decoded"""
++        # Invalid base64 would raise binascii.Error if it were decoded.
++        nb = self._build_filename_notebook(["../../../tmp/", ""], data="A")
++        nb, res = self._run(nb)
++        self.assertEqual(res["outputs"], {})
++
++    def test_windows_paths_stay_in_output_dir(self):
++        """On Windows, drive-qualified names must not escape output_files_dir"""
++        names = [
++            "C:evil1.png",
++            "C:\\Windows\\evil2.png",
++            "..\\..\\evil3.png",
++            "\\\\server\\share\\evil4.png",
++            "D:/tmp/evil5.png",
++            "C:..\\evil6.png",
++            "C:",
++            "C:\\",
++            "..\\..\\",
++        ]
++        nb = self._build_filename_notebook(names)
++        with mock.patch.object(extractoutput, "os", SimpleNamespace(path=ntpath)):
++            nb, res = self._run(nb)
++
++        outputs = nb.cells[0].outputs
++        expected = [ntpath.join("nb_files", f"evil{i}.png") for i in range(1, 7)]
++        for out, path in zip(outputs[:6], expected):
++            self.assertEqual(out.metadata.filenames["image/png"], path)
++        for out in outputs[6:]:
++            self.assertNotIn("filenames", out.metadata)
++        self.assertEqual(sorted(res["outputs"]), sorted(expected))
++        for path in res["outputs"]:
++            self.assertEqual(ntpath.dirname(path), "nb_files")
++
++
++@pytest.mark.parametrize(
++    ("pathmod", "raw", "expected"),
++    [
++        (posixpath, "../../evil.png", "evil.png"),
++        (posixpath, "/tmp/evil.png", "evil.png"),
++        (posixpath, "sub/evil.png", "evil.png"),
++        (posixpath, "evil.png", "evil.png"),
++        (posixpath, "../../tmp/", None),
++        (posixpath, "", None),
++        (posixpath, "..", None),
++        (posixpath, None, None),
++        (ntpath, "C:evil.png", "evil.png"),
++        (ntpath, "C:\\x\\evil.png", "evil.png"),
++        (ntpath, "\\\\server\\share\\evil.png", "evil.png"),
++        (ntpath, "..\\evil.png", "evil.png"),
++        (ntpath, "C:", None),
++        (ntpath, "C:..", None),
++        (ntpath, "\\\\server\\share\\", None),
++    ],
++)
++def test_safe_output_basename(pathmod, raw, expected):
++    with mock.patch.object(extractoutput, "os", SimpleNamespace(path=pathmod)):
++        result = safe_output_basename(raw)
++        assert result == expected
++        if result is not None:
++            # Joining must never drop or escape the output directory.
++            joined = pathmod.join("nb_files", result)
++            assert pathmod.dirname(joined) == "nb_files"

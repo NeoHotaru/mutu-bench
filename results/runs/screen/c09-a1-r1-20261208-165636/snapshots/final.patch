@@ -1,0 +1,84 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..75c2457
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,72 @@
++#include <bits/stdc++.h>
++using namespace std;
++int n; vector<string> g;
++int dr[256], dc[256];
++int main(){
++    int sr, sc; cin>>n>>sr>>sc; sr--; sc--; g.resize(n); for(auto&s:g)cin>>s;
++    dr['u']=-1;dr['d']=1;dc['l']=-1;dc['r']=1;
++    int N=n*n; vector<int> nxt(N,-1);
++    vector<int> offb;
++    for(int i=0;i<n;i++)for(int j=0;j<n;j++){
++        char ch=g[i][j]; int a=i+dr[ch], b=j+dc[ch];
++        if(a<0||a>=n||b<0||b>=n) offb.push_back(i*n+j); else nxt[i*n+j]=a*n+b;
++    }
++    auto imp=[&](){puts("impossible");exit(0);};
++    vector<vector<int>> pred(N);
++    for(int v=0;v<N;v++) if(nxt[v]>=0) pred[nxt[v]].push_back(v);
++    auto lab=[&](int v){return g[v/n][v%n];};
++    vector<int> T;
++    if(offb.size()>1) imp();
++    if(offb.size()==1){
++        T=offb;
++        // all reach
++        vector<int> st={offb[0]}; int cnt=0; vector<char> vis(N,0); vis[offb[0]]=1;
++        while(!st.empty()){int v=st.back();st.pop_back();cnt++;for(int u:pred[v]) if(!vis[u]){vis[u]=1;st.push_back(u);}}
++        if(cnt!=N) imp();
++    } else {
++        vector<int> col(N,0); int cycles=0;
++        for(int v=0;v<N;v++){ if(col[v]) continue;
++            vector<int> path; int u=v;
++            while(!col[u]){col[u]=1;path.push_back(u);u=nxt[u];}
++            if(col[u]==1){cycles++; int w=u; do{T.push_back(w); w=nxt[w];}while(w!=u);}
++            for(int p:path) col[p]=2;
++        }
++        if(cycles!=1) imp();
++    }
++    int B=-1,A=-1;
++    for(int b:T){ for(int a:pred[b]) if(lab(a)==lab(b)){A=a;break;} if(A>=0){B=b;break;} }
++    if(B<0) imp();
++    // reverse steps: sequence of positions
++    vector<int> pos; pos.push_back(B); pos.push_back(A);
++    // iterative DFS on tree (children = pred, excluding B's out edge i.e. B as child)
++    auto dfs=[&](int root){
++        // at root already
++        vector<pair<int,int>> st; st.push_back({root,0});
++        while(!st.empty()){
++            auto &[v,i]=st.back();
++            if(i<(int)pred[v].size()){
++                int c=pred[v][i++];
++                if(c==B||(v==B&&c==A)) continue;
++                pos.push_back(c); st.push_back({c,0});
++            } else {
++                st.pop_back();
++                if(!st.empty()) pos.push_back(st.back().first);
++            }
++        }
++    };
++    dfs(A); pos.push_back(B); dfs(B);
++    // walk to start
++    int cur=pos.back(); int cr=cur/n, cc=cur%n;
++    while(cr!=sr){cr+=(sr>cr?1:-1);pos.push_back(cr*n+cc);}
++    while(cc!=sc){cc+=(sc>cc?1:-1);pos.push_back(cr*n+cc);}
++    reverse(pos.begin(),pos.end());
++    vector<pair<int,char>> mv;
++    for(size_t k=0;k+1<pos.size();k++){
++        int x=pos[k],y=pos[k+1]; char ch;
++        if(y==x+1)ch='r';else if(y==x-1)ch='l';else if(y==x+n)ch='d';else ch='u';
++        if(!mv.empty()&&mv.back().second==ch) mv.back().first++; else mv.push_back({1,ch});
++    }
++    string out=to_string(mv.size())+"\n";
++    for(auto&[d,c]:mv){out+=to_string(d);out+=' ';out+=c;out+='\n';}
++    fputs(out.c_str(),stdout);
++}

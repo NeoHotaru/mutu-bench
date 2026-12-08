@@ -1,0 +1,4 @@
+[08:27:15] a1-a1-r1-20261208-082714 create volumes, logins for arm 1
+[08:27:18] a1-a1-r1-20261208-082714 started bench-run-a1-a1-r1-20261208-082714 (172.22.0.4), limit 90 min
+[08:27:59] a1-a1-r1-20261208-082714 finished: exit 0, 34 s, final patch 3393 bytes
+[08:28:40] a1-a1-r1-20261208-082714 grade: {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}

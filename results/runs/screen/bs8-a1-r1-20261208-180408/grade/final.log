@@ -1,0 +1,5 @@
+patch applied
+== hidden tests: 3/3 pass
+== workspace suite: ok (1247 passed)
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}

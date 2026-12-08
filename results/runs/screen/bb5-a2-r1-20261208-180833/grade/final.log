@@ -1,0 +1,13 @@
+patch applied
+== build: ok
+== mocha exit 1
+== hidden P1-6642 function namespace-member-delete: pass
+== hidden P1-6642 function namespace-member-mutation-default-export: pass
+== hidden P1-6642 function namespace-member-mutation-freeze-false: pass
+== hidden P1-6642 function namespace-member-mutation-nested: pass
+== hidden P2-6650 function system-export-destructuring-assignment: pass
+== hidden P2-6650 function system-export-for-loop-bindings: pass
+== hidden P2-6650 function system-export-var-for-loops: FAIL
+== regression suite: 5557 passed, 1 failed; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":6,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 2/3 (fail: system-export-var-for-loops)"}

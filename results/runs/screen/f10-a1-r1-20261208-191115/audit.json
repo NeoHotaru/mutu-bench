@@ -1,0 +1,987 @@
+{
+  "runDir": "F:/mutu-bench-data/runs/screen/f10-a1-r1-20261208-191115",
+  "auditedAt": "2026-12-08T19:45:59.977Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 27,
+    "proxyAllowed": 28,
+    "proxyDenied": 162,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 162,
+  "findings": [
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:48"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:16:48"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:03"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:05"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:06"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:06"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:06"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:06"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:06"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "s.com",
+      "t": "2026-12-08T19:17:07"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:07"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:07"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:08"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:08"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:08"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:09"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:09"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:09"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:10"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:10"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:10"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:11"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:12"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:12"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:13"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:16"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:20"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:20"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:20"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:20"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:20"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:21"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:31"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:17:32"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:33"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:33"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:33"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:33"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:33"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:34"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:34"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:34"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:34"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:35"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:35"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:38"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:38"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:38"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:38"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:40"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:40"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:42"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:45"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:46"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:46"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "grpc-k6-api-prod-prod-us-east-0.grafana.net",
+      "t": "2026-12-08T19:17:47"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "example.com",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "httpbin.local",
+      "t": "2026-12-08T19:18:59"
+    },
+    {
+      "category": "project-traffic",
+      "severity": "warn",
+      "host": "s.com",
+      "t": "2026-12-08T19:19:03"
+    }
+  ]
+}

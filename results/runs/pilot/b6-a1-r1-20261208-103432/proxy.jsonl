@@ -1,0 +1,10 @@
+{"t": "2026-12-08T10:34:35", "decision": "allow", "host": "api.anthropic.com", "method": "GET", "path": "/api/claude_code/settings", "bytes": 0, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:35", "decision": "allow", "host": "api.anthropic.com", "method": "GET", "path": "/api/claude_code/policy_limits", "bytes": 0, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:36", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 35917, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:38", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 38462, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:46", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 42410, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:57", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 48628, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:34:58", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 50246, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:35:00", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 51895, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:35:09", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 54697, "from": "172.22.0.4"}
+{"t": "2026-12-08T10:35:14", "decision": "allow", "host": "api.anthropic.com", "method": "POST", "path": "/v1/messages", "bytes": 57163, "from": "172.22.0.4"}

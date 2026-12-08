@@ -1,0 +1,8 @@
+patch applied
+pytest exit 0
+121 passed, 24 skipped in 39.38s
+hidden tests:
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_path_traversal
+  passed   tests/preprocessors/test_extractoutput.py::TestExtractOutput::test_filename_empty_basename
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}

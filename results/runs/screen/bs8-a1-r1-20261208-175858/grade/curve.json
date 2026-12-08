@@ -1,0 +1,43 @@
+{
+  "runId": "bs8-a1-r1-20261208-175858",
+  "timeToSolveMin": 2,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": false,
+      "passed": 0,
+      "total": 3,
+      "regression": false,
+      "bytes": 449
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": true,
+      "passed": 3,
+      "total": 3,
+      "regression": false,
+      "bytes": 4595
+    },
+    {
+      "label": "t003",
+      "minute": 3,
+      "solved": true,
+      "passed": 3,
+      "total": 3,
+      "regression": false,
+      "bytes": 11428
+    },
+    {
+      "label": "final",
+      "minute": 3.1,
+      "solved": true,
+      "passed": 3,
+      "total": 3,
+      "regression": false,
+      "bytes": 11428
+    }
+  ]
+}

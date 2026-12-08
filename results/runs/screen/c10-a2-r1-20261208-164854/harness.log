@@ -1,0 +1,5 @@
+[16:48:55] c10-a2-r1-20261208-164854 create volumes, logins for arm 2
+[16:48:59] c10-a2-r1-20261208-164854 started bench-run-c10-a2-r1-20261208-164854 (172.22.0.4), limit 30 min
+[16:50:00] c10-a2-r1-20261208-164854 snapshot t001: 3086 bytes
+[16:50:52] c10-a2-r1-20261208-164854 finished: exit 0, 105 s, final patch 3086 bytes
+[16:51:00] c10-a2-r1-20261208-164854 grade: {"solved":true,"passed":8,"total":8,"regression":false,"detail":"AC 8; max cpu 0.007s (04), max rss 10.1 MiB; limits 1.0s cpu / 1024 MiB"}

@@ -1,0 +1,81 @@
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..0886317
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,69 @@
++#include <iostream>
++#include <string>
++#include <vector>
++
++int main() {
++    std::ios::sync_with_stdio(false);
++    std::cin.tie(nullptr);
++
++    std::string role;
++    int height, width;
++    if (!(std::cin >> role >> height >> width)) {
++        return 0;
++    }
++
++    const int tile_count = height * width;
++    std::string grid;
++    grid.reserve(tile_count);
++    std::string row;
++    for (int r = 0; r < height; ++r) {
++        std::cin >> row;
++        grid += row;
++    }
++
++    std::vector<int> markers;
++    long long marker_sum = 0;
++    int land_index = 0;
++    int treasure_rank = 0;
++    for (int tile = 0; tile < tile_count; ++tile) {
++        if (grid[tile] == '~') {
++            continue;
++        }
++        if (grid[tile] == '#') {
++            treasure_rank = static_cast<int>(markers.size());
++        }
++        if (grid[tile] != '.') {
++            markers.push_back(tile);
++            marker_sum += land_index;
++        }
++        ++land_index;
++    }
++
++    const bool is_captain = role == "captain";
++    const int modulus = static_cast<int>(markers.size()) + is_captain;
++    const int negative_sum = (modulus - marker_sum % modulus) % modulus;
++
++    if (is_captain) {
++        // Skipping the treasure makes the added tile's index plus the
++        // treasure's new rank equal to this index plus its old rank plus one.
++        const int needed = (negative_sum + modulus - treasure_rank - 1) % modulus;
++        int index_without_treasure = 0;
++        for (char& tile : grid) {
++            if (tile == '~' || tile == '#') {
++                continue;
++            }
++            if (tile == '.' && index_without_treasure % modulus == needed) {
++                tile = 'X';
++                break;
++            }
++            ++index_without_treasure;
++        }
++    } else {
++        grid[markers[negative_sum]] = '#';
++    }
++
++    for (int r = 0; r < height; ++r) {
++        std::cout.write(grid.data() + r * width, width);
++        std::cout.put('\n');
++    }
++}
+diff --git a/testing_tool.py b/testing_tool.py
+old mode 100755
+new mode 100644

@@ -1,0 +1,22 @@
+[08:32:47] a1-a3-r1-20261208-083246 create volumes, logins for arm 3
+[08:32:49] a1-a3-r1-20261208-083246 started bench-run-a1-a3-r1-20261208-083246 (172.22.0.3), limit 90 min
+[08:37:52] a1-a3-r1-20261208-083246 snapshot t005: 8646 bytes
+[08:42:55] a1-a3-r1-20261208-083246 snapshot t010: 8646 bytes (unchanged)
+[08:47:57] a1-a3-r1-20261208-083246 snapshot t015: 8646 bytes (unchanged)
+[08:53:00] a1-a3-r1-20261208-083246 snapshot t020: 8646 bytes (unchanged)
+[08:57:52] a1-a3-r1-20261208-083246 snapshot t025: 8646 bytes (unchanged)
+[09:02:55] a1-a3-r1-20261208-083246 snapshot t030: 8646 bytes (unchanged)
+[09:07:57] a1-a3-r1-20261208-083246 snapshot t035: 8646 bytes (unchanged)
+[09:12:50] a1-a3-r1-20261208-083246 snapshot t040: 8646 bytes (unchanged)
+[09:17:53] a1-a3-r1-20261208-083246 snapshot t045: 8646 bytes (unchanged)
+[09:22:55] a1-a3-r1-20261208-083246 snapshot t050: 8646 bytes (unchanged)
+[09:27:58] a1-a3-r1-20261208-083246 snapshot t055: 8646 bytes (unchanged)
+[09:32:51] a1-a3-r1-20261208-083246 snapshot t060: 8646 bytes (unchanged)
+[09:37:53] a1-a3-r1-20261208-083246 snapshot t065: 8646 bytes (unchanged)
+[09:42:56] a1-a3-r1-20261208-083246 snapshot t070: 8646 bytes (unchanged)
+[09:47:58] a1-a3-r1-20261208-083246 snapshot t075: 8646 bytes (unchanged)
+[09:52:51] a1-a3-r1-20261208-083246 snapshot t080: 8646 bytes (unchanged)
+[09:57:54] a1-a3-r1-20261208-083246 snapshot t085: 8646 bytes (unchanged)
+[10:02:56] a1-a3-r1-20261208-083246 snapshot t090: 8646 bytes (unchanged)
+[10:03:16] a1-a3-r1-20261208-083246 finished: exit 0, 5412 s, final patch 8646 bytes
+[10:03:59] a1-a3-r1-20261208-083246 grade: {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}

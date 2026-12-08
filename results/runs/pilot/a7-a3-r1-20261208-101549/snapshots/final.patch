@@ -1,0 +1,191 @@
+diff --git a/index.js b/index.js
+index a909b05..8b27a3f 100644
+--- a/index.js
++++ b/index.js
+@@ -192,6 +192,12 @@ function parseipNotation (note) {
+     throw new TypeError('invalid range on address: ' + note)
+   }
+ 
++  if (ip.kind() === 'ipv6' && ip.isIPv4MappedAddress() && range >= 96) {
++    // Store IPv4-mapped subnet covering the mapped marker as IPv4
++    ip = ip.toIPv4Address()
++    range = range - 96
++  }
++
+   return [ip, range]
+ }
+ 
+@@ -255,34 +261,21 @@ function trustMulti (subnets) {
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var ipconv
++    // Normalize IPv4-mapped IPv6 addresses to IPv4
++    var ip = ipaddr.process(addr)
+     var kind = ip.kind()
+ 
+     for (var i = 0; i < subnets.length; i++) {
+       var subnet = subnets[i]
+       var subnetip = subnet[0]
+-      var subnetkind = subnetip.kind()
+       var subnetrange = subnet[1]
+-      var trusted = ip
+-
+-      if (kind !== subnetkind) {
+-        if (subnetkind === 'ipv4' && !ip.isIPv4MappedAddress()) {
+-          // Incompatible IP addresses
+-          continue
+-        }
+-
+-        if (!ipconv) {
+-          // Convert IP to match subnet IP kind
+-          ipconv = subnetkind === 'ipv4'
+-            ? ip.toIPv4Address()
+-            : ip.toIPv4MappedAddress()
+-        }
+-
+-        trusted = ipconv
++
++      if (kind !== subnetip.kind()) {
++        // Incompatible IP addresses
++        continue
+       }
+ 
+-      if (trusted.match(subnetip, subnetrange)) {
++      if (ip.match(subnetip, subnetrange)) {
+         return true
+       }
+     }
+@@ -301,25 +294,17 @@ function trustMulti (subnets) {
+ function trustSingle (subnet) {
+   var subnetip = subnet[0]
+   var subnetkind = subnetip.kind()
+-  var subnetisipv4 = subnetkind === 'ipv4'
+   var subnetrange = subnet[1]
+ 
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var kind = ip.kind()
+-
+-    if (kind !== subnetkind) {
+-      if (subnetisipv4 && !ip.isIPv4MappedAddress()) {
+-        // Incompatible IP addresses
+-        return false
+-      }
++    // Normalize IPv4-mapped IPv6 addresses to IPv4
++    var ip = ipaddr.process(addr)
+ 
+-      // Convert IP to match subnet IP kind
+-      ip = subnetisipv4
+-        ? ip.toIPv4Address()
+-        : ip.toIPv4MappedAddress()
++    if (ip.kind() !== subnetkind) {
++      // Incompatible IP addresses
++      return false
+     }
+ 
+     return ip.match(subnetip, subnetrange)
+diff --git a/test/test.js b/test/test.js
+index 4f8949c..89fd97b 100644
+--- a/test/test.js
++++ b/test/test.js
+@@ -257,6 +257,21 @@ describe('proxyaddr(req, trust)', function () {
+       })
+       assert.strictEqual(proxyaddr(req, 'fe80::/125'), 'fe80::ff00')
+     })
++
++    it('should trust a native IPv6 socket in ::/1', function () {
++      var req = createReq('::1', {
++        'x-forwarded-for': '2002:c000:203::1'
++      })
++      assert.strictEqual(proxyaddr(req, '::/1'), '2002:c000:203::1')
++    })
++
++    it('should trust a native IPv6 socket near the mapped /96', function () {
++      var req = createReq('::fffe:0:1', {
++        'x-forwarded-for': '2002:c000:203::1'
++      })
++      assert.strictEqual(proxyaddr(req, '::ffff:0:0/95'), '2002:c000:203::1')
++      assert.strictEqual(proxyaddr(req, '::fffe:0:0/96'), '2002:c000:203::1')
++    })
+   })
+ 
+   describe('when IP versions mixed', function () {
+@@ -317,6 +332,43 @@ describe('proxyaddr(req, trust)', function () {
+       })
+       assert.strictEqual(proxyaddr(req, ['::ffff:a00:2/122', '127.0.0.1']), '10.0.0.200')
+     })
++
++    it('should trust IPv4 sockets in both forms with a mapped /96', function () {
++      var addresses = ['203.0.113.9', '::ffff:203.0.113.9']
++
++      addresses.forEach(function (address) {
++        var req = createReq(address, { 'x-forwarded-for': '192.0.2.1' })
++        assert.strictEqual(proxyaddr(req, '::ffff:0:0/96'), '192.0.2.1')
++      })
++    })
++
++    it('should trust in-range IPv4 sockets in both forms with a mapped /104', function () {
++      var addresses = ['10.0.0.1', '::ffff:10.0.0.1']
++
++      addresses.forEach(function (address) {
++        var req = createReq(address, { 'x-forwarded-for': '192.0.2.1' })
++        assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/104'), '192.0.2.1')
++      })
++    })
++
++    it('should preserve out-of-range socket addresses in both forms with a mapped /104', function () {
++      var addresses = ['203.0.113.9', '::ffff:203.0.113.9']
++
++      addresses.forEach(function (address) {
++        var req = createReq(address, { 'x-forwarded-for': '192.0.2.1' })
++        assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/104'), address)
++        strictDeepEqual(proxyaddr.all(req, '::ffff:10.0.0.0/104'), [address])
++      })
++    })
++
++    it('should match the IPv4 subnet after a native IPv6 /96', function () {
++      var trust = proxyaddr.compile(['::fffe:0:0/96', '10.0.0.0/8'])
++
++      assert.strictEqual(trust('10.0.0.1', 0), true)
++      assert.strictEqual(trust('::ffff:10.0.0.1', 0), true)
++      assert.strictEqual(trust('203.0.113.9', 0), false)
++      assert.strictEqual(trust('::ffff:203.0.113.9', 0), false)
++    })
+   })
+ 
+   describe('when given pre-defined names', function () {
+@@ -484,6 +536,7 @@ describe('proxyaddr.compile(trust)', function () {
+       })
+ 
+       it('should reject bad CIDR', function () {
++        assert.throws(proxyaddr.compile.bind(null, '0.0.0.0/0'), /invalid range on address/)
+         assert.throws(proxyaddr.compile.bind(null, '10.0.0.1/6000'), /invalid range on address/)
+         assert.throws(proxyaddr.compile.bind(null, '::1/6000'), /invalid range on address/)
+         assert.throws(proxyaddr.compile.bind(null, '::ffff:a00:2/136'), /invalid range on address/)
+@@ -497,6 +550,22 @@ describe('proxyaddr.compile(trust)', function () {
+       })
+     })
+   })
++
++  describe('when given IPv6 subnets', function () {
++    var subnets = ['::/1', '::ffff:10.0.0.0/8', '::ffff:0:0/95']
++
++    subnets.forEach(function (subnet) {
++      it('should exclude IPv4 clients from ' + subnet, function () {
++        var single = proxyaddr.compile(subnet)
++        var multi = proxyaddr.compile([subnet, 'fe80::/10'])
++
++        assert.strictEqual(single('203.0.113.9', 0), false)
++        assert.strictEqual(single('::ffff:203.0.113.9', 0), false)
++        assert.strictEqual(multi('203.0.113.9', 0), false)
++        assert.strictEqual(multi('::ffff:203.0.113.9', 0), false)
++      })
++    })
++  })
+ })
+ 
+ function createReq (socketAddr, headers) {

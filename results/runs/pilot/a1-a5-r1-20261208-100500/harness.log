@@ -1,0 +1,5 @@
+[10:05:01] a1-a5-r1-20261208-100500 create volumes, logins for arm 5
+[10:05:03] a1-a5-r1-20261208-100500 started bench-run-a1-a5-r1-20261208-100500 (172.22.0.3), limit 90 min
+[10:10:06] a1-a5-r1-20261208-100500 snapshot t005: 12020 bytes
+[10:14:01] a1-a5-r1-20261208-100500 finished: exit 0, 532 s, final patch 20192 bytes
+[10:14:43] a1-a5-r1-20261208-100500 grade: {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/119"}

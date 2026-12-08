@@ -1,0 +1,305 @@
+diff --git a/benchsuite/benchsuite b/benchsuite/benchsuite
+old mode 100755
+new mode 100644
+diff --git a/ci/sha256-releases b/ci/sha256-releases
+old mode 100755
+new mode 100644
+diff --git a/ci/test-complete b/ci/test-complete
+old mode 100755
+new mode 100644
+diff --git a/ci/ubuntu-install-packages b/ci/ubuntu-install-packages
+old mode 100755
+new mode 100644
+diff --git a/crates/searcher/src/searcher/core.rs b/crates/searcher/src/searcher/core.rs
+index e0693c0..2a2b3f9 100644
+--- a/crates/searcher/src/searcher/core.rs
++++ b/crates/searcher/src/searcher/core.rs
+@@ -138,20 +138,6 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+         }
+     }
+ 
+-    fn shortest_match(
+-        &mut self,
+-        slice: &[u8],
+-    ) -> Result<Option<usize>, S::Error> {
+-        if self.has_exceeded_match_limit() {
+-            return Ok(None);
+-        }
+-        match self.matcher.shortest_match(slice) {
+-            Err(err) => return Err(S::Error::error_message(err)),
+-            Ok(None) => return Ok(None),
+-            Ok(Some(m)) => Ok(Some(m)),
+-        }
+-    }
+-
+     pub(crate) fn begin(&mut self) -> Result<bool, S::Error> {
+         self.sink.begin(&self.searcher)
+     }
+@@ -337,7 +323,8 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             range.end(),
+         );
+         while let Some(line) = stepper.next_match(buf) {
+-            if self.has_exceeded_match_limit()
++            let exceeded_match_limit = self.has_exceeded_match_limit();
++            if exceeded_match_limit
+                 && !self.config.passthru
+                 && self.after_context_left == 0
+             {
+@@ -352,12 +339,39 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+                     &buf[line],
+                     self.config.line_term,
+                 );
+-                self.shortest_match(slice)?.is_some()
++                // N.B. We must ask the matcher even after the match limit
++                // has been exceeded. Pretending that nothing matches would,
++                // when inverting, turn every remaining line into a match.
++                self.matcher
++                    .shortest_match(slice)
++                    .map_err(S::Error::error_message)?
++                    .is_some()
+             };
+             self.set_pos(line.end());
+ 
+             let success = matched != self.config.invert_match;
+-            if success {
++            if exceeded_match_limit {
++                // Once the match limit has been reached, we only emit
++                // remaining after context (or passthru context). Lines that
++                // would otherwise be matches are still reported as matches
++                // (consistent with the fast path), but they do not count
++                // toward the limit and do not extend the after context.
++                if self.after_context_left >= 1 {
++                    if success {
++                        let after_context_left = self.after_context_left;
++                        if !self.sink_matched(buf, &line)? {
++                            return Ok(false);
++                        }
++                        self.after_context_left = after_context_left - 1;
++                    } else if !self.sink_after_context(buf, &line)? {
++                        return Ok(false);
++                    }
++                } else if self.config.passthru {
++                    if !self.sink_other_context(buf, &line)? {
++                        return Ok(false);
++                    }
++                }
++            } else if success {
+                 self.has_matched = true;
+                 self.increment_count();
+                 if !self.before_context_by_line(buf, line.start())? {
+@@ -393,6 +407,14 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             if self.config.stop_on_nonmatch && self.has_matched {
+                 return Ok(SwitchToSlow);
+             }
++            // If the match limit was reached in a previous buffer, then the
++            // only thing left to do is to emit any remaining after context,
++            // which is handled below. Searching for more matches here would
++            // be wrong, particularly when inverting, since every remaining
++            // line would be reported as a match.
++            if self.has_exceeded_match_limit() {
++                break;
++            }
+             if self.config.invert_match {
+                 if !self.match_by_line_fast_invert(buf)? {
+                     break;
+diff --git a/crates/searcher/src/searcher/glue.rs b/crates/searcher/src/searcher/glue.rs
+index defb9c4..248f98d 100644
+--- a/crates/searcher/src/searcher/glue.rs
++++ b/crates/searcher/src/searcher/glue.rs
+@@ -1546,4 +1546,167 @@ and exhibited clearly, with a label attached.\
+             .unwrap();
+         assert!(matched);
+     }
++
++    /// A sink that records matched lines as `N:line` and context lines as
++    /// `N-line`, ignoring byte offsets and the final byte count (which can
++    /// legitimately differ between search strategies when a search stops
++    /// early).
++    #[derive(Debug, Default)]
++    struct LineSink(String);
++
++    impl crate::Sink for LineSink {
++        type Error = std::io::Error;
++
++        fn matched(
++            &mut self,
++            _: &crate::Searcher,
++            mat: &crate::SinkMatch<'_>,
++        ) -> Result<bool, std::io::Error> {
++            let mut n = mat.line_number().unwrap();
++            for line in mat.lines() {
++                self.0.push_str(&format!(
++                    "{}:{}",
++                    n,
++                    String::from_utf8_lossy(line)
++                ));
++                n += 1;
++            }
++            Ok(true)
++        }
++
++        fn context(
++            &mut self,
++            _: &crate::Searcher,
++            ctx: &crate::SinkContext<'_>,
++        ) -> Result<bool, std::io::Error> {
++            self.0.push_str(&format!(
++                "{}-{}",
++                ctx.line_number().unwrap(),
++                String::from_utf8_lossy(ctx.bytes())
++            ));
++            Ok(true)
++        }
++
++        fn context_break(
++            &mut self,
++            _: &crate::Searcher,
++        ) -> Result<bool, std::io::Error> {
++            self.0.push_str("--\n");
++            Ok(true)
++        }
++    }
++
++    /// A reader that hands out its data in fixed chunks, one per read call,
++    /// so that the searcher sees buffer boundaries at known positions.
++    struct ChunkedReader {
++        chunks: Vec<&'static [u8]>,
++    }
++
++    impl std::io::Read for ChunkedReader {
++        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
++            if self.chunks.is_empty() {
++                return Ok(0);
++            }
++            let chunk = self.chunks[0];
++            let n = std::cmp::min(chunk.len(), buf.len());
++            buf[..n].copy_from_slice(&chunk[..n]);
++            if n == chunk.len() {
++                self.chunks.remove(0);
++            } else {
++                self.chunks[0] = &chunk[n..];
++            }
++            Ok(n)
++        }
++    }
++
++    fn max_count_matchers(pattern: &str) -> Vec<(&'static str, RegexMatcher)> {
++        let slow = RegexMatcher::new(pattern);
++        let mut fast = RegexMatcher::new(pattern);
++        fast.set_line_term(Some(grep_matcher::LineTerminator::default()));
++        let mut candidates = RegexMatcher::new(pattern);
++        candidates
++            .set_line_term(Some(grep_matcher::LineTerminator::default()))
++            .every_line_is_candidate(true);
++        vec![("slow", slow), ("fast", fast), ("candidates", candidates)]
++    }
++
++    fn search_max_count(
++        matcher: &RegexMatcher,
++        invert: bool,
++        max: u64,
++        after: usize,
++        chunks: Vec<&'static [u8]>,
++    ) -> Vec<String> {
++        let haystack: Vec<u8> = chunks.concat();
++        let build = || {
++            SearcherBuilder::new()
++                .line_number(true)
++                .invert_match(invert)
++                .max_matches(Some(max))
++                .after_context(after)
++                .build()
++        };
++        let mut outs = vec![];
++
++        let mut sink = LineSink::default();
++        build().search_reader(matcher, &*haystack, &mut sink).unwrap();
++        outs.push(sink.0);
++
++        let mut sink = LineSink::default();
++        build().search_slice(matcher, &haystack, &mut sink).unwrap();
++        outs.push(sink.0);
++
++        let mut sink = LineSink::default();
++        build()
++            .search_reader(matcher, ChunkedReader { chunks }, &mut sink)
++            .unwrap();
++        outs.push(sink.0);
++        outs
++    }
++
++    #[test]
++    fn max_count_invert_after_context() {
++        let haystack: &[&'static [u8]] = &[b"a\nb\nfoo\nc\nfoo\nd\n"];
++        for (name, matcher) in max_count_matchers("foo") {
++            for got in
++                search_max_count(&matcher, true, 2, 1, haystack.to_vec())
++            {
++                assert_eq!("1:a\n2:b\n3-foo\n", got, "matcher: {}", name);
++            }
++        }
++    }
++
++    #[test]
++    fn max_count_invert_after_context_buffer_boundary() {
++        let chunks: Vec<&'static [u8]> = vec![b"a\n", b"NEEDLE\nb\nc\nd\n"];
++        for (name, matcher) in max_count_matchers("NEEDLE") {
++            for got in search_max_count(&matcher, true, 1, 1, chunks.clone()) {
++                assert_eq!("1:a\n2-NEEDLE\n", got, "matcher: {}", name);
++            }
++        }
++
++        let chunks: Vec<&'static [u8]> =
++            vec![b"a\n", b"x\n", b"NEEDLE\nb\nNEEDLE\nc\nd\n"];
++        for (name, matcher) in max_count_matchers("NEEDLE") {
++            for got in search_max_count(&matcher, true, 2, 3, chunks.clone()) {
++                assert_eq!(
++                    "1:a\n2:x\n3-NEEDLE\n4:b\n5-NEEDLE\n", got,
++                    "matcher: {}",
++                    name
++                );
++            }
++        }
++    }
++
++    #[test]
++    fn max_count_after_context_buffer_boundary() {
++        let chunks: Vec<&'static [u8]> =
++            vec![b"foo\n", b"foo\nbar\nfoo\nbaz\n"];
++        for (name, matcher) in max_count_matchers("foo") {
++            for got in search_max_count(&matcher, false, 1, 2, chunks.clone())
++            {
++                assert_eq!("1:foo\n2:foo\n3-bar\n", got, "matcher: {}", name);
++            }
++        }
++    }
+ }
+diff --git a/scripts/copy-examples b/scripts/copy-examples
+old mode 100755
+new mode 100644
+diff --git a/tests/regression.rs b/tests/regression.rs
+index dcca01f..22ed352 100644
+--- a/tests/regression.rs
++++ b/tests/regression.rs
+@@ -1742,3 +1742,21 @@ rgtest!(r3275_git_global_config_env, |dir: Dir, mut cmd: TestCommand| {
+     cmd.env("GIT_CONFIG_GLOBAL", config_path);
+     eqnice!("foo/foo1\n", cmd.arg("--files").arg("foo").stdout());
+ });
++
++// With --invert-match, --max-count and --after-context, a pattern that forces
++// the slow line-by-line search path (here, via a haystack anchor) used to
++// print every remaining line as a match.
++rgtest!(
++    invert_max_count_after_context_slow_path,
++    |dir: Dir, mut cmd: TestCommand| {
++        dir.create("h.log", "a\nb\nfoo\nc\nfoo\nd\n");
++        let expected = "1:a\n2:b\n3-foo\n";
++
++        cmd.args(&["-n", "-v", "-m2", "-A1", r"\Afoo", "h.log"]);
++        eqnice!(expected, cmd.stdout());
++
++        let mut cmd = dir.command();
++        cmd.args(&["-n", "-v", "-m2", "-A1", "foo", "h.log"]);
++        eqnice!(expected, cmd.stdout());
++    }
++);

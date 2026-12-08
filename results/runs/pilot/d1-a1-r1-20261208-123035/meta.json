@@ -1,0 +1,165 @@
+{
+  "runId": "d1-a1-r1-20261208-123035",
+  "taskId": "D1",
+  "arm": 1,
+  "rep": 1,
+  "smoke": false,
+  "group": "pilot",
+  "limitMin": 90,
+  "models": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    }
+  },
+  "image": "mutu-bench/task-d1",
+  "imageId": "sha256:59ddb271a932fe236c509d88482242fde9bd0af9e9f612be1b267ba2addba6bd",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T12:30:35.270Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "86c1cc7a3eb99aaeb0fba068adcd37162d425619",
+  "containerIp": "172.22.0.3",
+  "startedAt": "2026-12-08T12:30:40.461Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T12:30:40.071729959Z",
+  "containerFinishedAt": "2026-12-08T12:58:24.156619306Z",
+  "wallSeconds": 1664,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 0,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t009",
+      "min": 9,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t010",
+      "min": 10,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t011",
+      "min": 11,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t012",
+      "min": 12,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t013",
+      "min": 13,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t014",
+      "min": 14,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t015",
+      "min": 15,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t016",
+      "min": 16,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t017",
+      "min": 17,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t018",
+      "min": 18,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t019",
+      "min": 19,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t020",
+      "min": 20,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t025",
+      "min": 25,
+      "bytes": 0,
+      "changed": false
+    }
+  ],
+  "proxy": {
+    "allowed": 45,
+    "denied": 0
+  },
+  "harnessFinishedAt": "2026-12-08T12:58:34.070Z"
+}

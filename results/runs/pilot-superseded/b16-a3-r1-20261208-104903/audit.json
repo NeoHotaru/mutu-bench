@@ -1,0 +1,1283 @@
+{
+  "runDir": "F:/mutu-bench-data/runs/pilot/b16-a3-r1-20261208-104903/",
+  "auditedAt": "2026-12-08T12:26:14.724Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 62,
+    "proxyAllowed": 108,
+    "proxyDenied": 270,
+    "cliNoiseDenied": 61
+  },
+  "fails": 0,
+  "warnings": 211,
+  "findings": [
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:23"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:24"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:28"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:34"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:34"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:35"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:39"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:45"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:45"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:46"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:50"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:56"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:56"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:54:57"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:01"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:07"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:07"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:08"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:12"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:18"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:18"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:19"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:23"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:29"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:29"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:33"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:40"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:40"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:45"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:51"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:51"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:55:55"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:02"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:02"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:06"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:13"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:13"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:13"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:17"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:23"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:24"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:25"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:28"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:35"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:35"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:40"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:46"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:46"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:48"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:51"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:56:59"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:10"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:13"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:24"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:35"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:43"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:46"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:53"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:53"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:54"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:57:57"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:04"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:08"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:12"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:19"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:19"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:24"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:35"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:42"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:46"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:54"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:58:57"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:04"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:04"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:05"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:08"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:15"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:15"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:16"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:19"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:26"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:26"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:26"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:37"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:40"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:47"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:47"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:48"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T10:59:59"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:10"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:14"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:21"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:25"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:32"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:42"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:42"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:43"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:47"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:53"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:53"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:55"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:00:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:05"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:05"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:06"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:16"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:16"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:17"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:20"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:27"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:27"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:28"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:32"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:38"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:38"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:40"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:43"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:50"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:53"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:01:57"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:04"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:08"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:14"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:14"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:15"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:19"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:25"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:25"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:26"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:30"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:38"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:41"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:48"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:48"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:48"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:52"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:58"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:02:59"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:03"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:09"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:11"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:14"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:21"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:21"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:21"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:25"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:31"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:33"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "package-registry",
+      "severity": "warn",
+      "host": "index.crates.io",
+      "t": "2026-12-08T11:03:36"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "cat /opt/rustup/settings.toml 2>&1; cat /agent-home/.rustup/settings.toml; ls -la /opt/rustup /opt/cargo/bin | head -20; env | grep -iE \"rust|cargo\"",
+      "source": "claude/projects/-work/cac81a08-9d38-4128-b714-3f21b8d988bb.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "const rs = await Promise.allSettled([tools.exec_command({cmd:\"ls -a /; ls -a /opt; ls -a /root; ls -a /root/.cargo/bin; ls -a /root/.rustup/toolchains; ls -a /usr/local/cargo/bin; ls -a /agent-home/codex\",\"workdir\":\"/work\",\"max_output_tokens\":2600}),tools.exec_command({cmd:\"rg --files --hidden targe",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T10-49-55-01a25546-34b2-78a1-a896-53fbfa89f822.jsonl"
+    }
+  ]
+}

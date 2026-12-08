@@ -1,0 +1,6 @@
+patch applied
+== hidden: 7/7 passed
+== guards: 10/10 passed
+== existing test/test.js: 70/70 passed
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}

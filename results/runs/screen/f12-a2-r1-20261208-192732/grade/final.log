@@ -1,0 +1,17 @@
+patch applied
+go test exit 0
+hidden tests:
+  pass     client TestClient_RedirectSensitiveHeaders
+  pass     client TestClientResetClearsState
+  pass     client Test_Set_Config_To_Request
+  pass     client Test_Request_RedirectSensitiveHeaders
+  pass     client Test_Request_RedirectSensitiveHeaders_EndToEnd
+  pass     proxy Test_Security_DefaultSecurityPolicy_RedirectSensitiveHeadersIsEmpty
+  pass     proxy Test_Security_NormalizePolicy_RedirectSensitiveHeaders
+  pass     proxy Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_StripsRedirectSensitiveHeaders
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersStayGone
+  pass     proxy Test_Security_FollowRedirects_RedirectSensitiveHeadersWhateverTheirCase
+  pass     proxy Test_Proxy_DoRedirects_DropsListedHeadersOffTheOrigin
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":12,"total":12,"regression":false,"detail":"hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"}

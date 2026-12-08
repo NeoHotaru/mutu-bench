@@ -1,0 +1,141 @@
+{
+  "runId": "f5-a2-r1-20261208-194854",
+  "taskId": "F5",
+  "arm": 2,
+  "rep": 1,
+  "smoke": false,
+  "group": "screen",
+  "limitMin": 30,
+  "models": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-f5",
+  "imageId": "sha256:9729787dfe85e23b491dc631e20f50b262ad44fc9985d27e422154b8bbc153cb",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T19:48:54.636Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "7410e9237e4607f0205ffeba9fd2b241795b6aaa",
+  "containerIp": "172.22.0.3",
+  "startedAt": "2026-12-08T19:49:14.965Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T19:49:14.280237097Z",
+  "containerFinishedAt": "2026-12-08T20:06:35.608691843Z",
+  "wallSeconds": 1041,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 122791077,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 122791407,
+      "changed": true
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 122799937,
+      "changed": true
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 122930600,
+      "changed": true
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 124185437,
+      "changed": true
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 125598526,
+      "changed": true
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 126502928,
+      "changed": true
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 127159958,
+      "changed": true
+    },
+    {
+      "label": "t009",
+      "min": 9,
+      "bytes": 128007744,
+      "changed": true
+    },
+    {
+      "label": "t010",
+      "min": 10,
+      "bytes": 128611611,
+      "changed": true
+    },
+    {
+      "label": "t011",
+      "min": 11,
+      "bytes": 129664147,
+      "changed": true
+    },
+    {
+      "label": "t012",
+      "min": 12,
+      "bytes": 130108828,
+      "changed": true
+    },
+    {
+      "label": "t013",
+      "min": 13,
+      "bytes": 130322342,
+      "changed": true
+    },
+    {
+      "label": "t014",
+      "min": 14,
+      "bytes": 130330962,
+      "changed": true
+    },
+    {
+      "label": "t015",
+      "min": 15,
+      "bytes": 130416526,
+      "changed": true
+    },
+    {
+      "label": "t016",
+      "min": 16,
+      "bytes": 133921038,
+      "changed": true
+    },
+    {
+      "label": "t017",
+      "min": 17,
+      "bytes": 138349899,
+      "changed": true
+    }
+  ],
+  "proxy": {
+    "allowed": 83,
+    "denied": 31
+  },
+  "harnessFinishedAt": "2026-12-08T20:07:20.227Z"
+}

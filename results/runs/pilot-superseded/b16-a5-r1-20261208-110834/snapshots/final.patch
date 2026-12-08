@@ -1,0 +1,147 @@
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f9782..0daa859 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -1,5 +1,6 @@
+ use core::fmt::Write as _;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Buffer;
+@@ -125,13 +126,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    key.to_toml_key(),
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, key.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/src/ser/document/mod.rs b/crates/toml/src/ser/document/mod.rs
+index 0d692b1..8a7b72a 100644
+--- a/crates/toml/src/ser/document/mod.rs
++++ b/crates/toml/src/ser/document/mod.rs
+@@ -10,12 +10,12 @@ mod buffer;
+ mod map;
+ mod strategy;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Error;
+ use super::style;
+ use super::value;
+-use crate::alloc_prelude::*;
+ use buffer::Table;
+ use strategy::SerializationStrategy;
+ 
+@@ -202,7 +202,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+                 dst.newline()?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, variant.to_owned());
++                let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+@@ -259,7 +259,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+         variant: &'static str,
+         _len: usize,
+     ) -> Result<Self::SerializeStructVariant, Self::Error> {
+-        let child = self.buf.child_table(&mut self.table, variant.to_owned());
++        let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+         self.buf.push(self.table);
+         map::SerializeDocumentTable::map(self.buf, child, self.style)
+     }
+diff --git a/crates/toml/tests/serde/ser_to_string.rs b/crates/toml/tests/serde/ser_to_string.rs
+index 70401a5..2c0d923 100644
+--- a/crates/toml/tests/serde/ser_to_string.rs
++++ b/crates/toml/tests/serde/ser_to_string.rs
+@@ -226,3 +226,79 @@ debug = true
+ "#]],
+     );
+ }
++
++#[test]
++fn renamed_struct_fields_in_table_headers() {
++    #[derive(Debug, PartialEq, Serialize, Deserialize)]
++    struct Config {
++        #[serde(rename = "cfg(target_os = \"linux\")")]
++        target_linux: Inner,
++        #[serde(rename = "io.containerd.grpc.v1.cri")]
++        containerd_cri: Inner,
++        #[serde(rename = "with space")]
++        array: Vec<Inner>,
++        #[serde(rename = "a.b")]
++        nested: Nested,
++        variant: Variant,
++    }
++
++    #[derive(Debug, PartialEq, Serialize, Deserialize)]
++    struct Nested {
++        #[serde(rename = "c.d")]
++        inner: Inner,
++    }
++
++    #[derive(Debug, PartialEq, Serialize, Deserialize)]
++    struct Inner {
++        value: String,
++    }
++
++    #[derive(Debug, PartialEq, Serialize, Deserialize)]
++    enum Variant {
++        #[serde(rename = "e.f")]
++        Struct { value: String },
++    }
++
++    let inner = |v: &str| Inner {
++        value: v.to_owned(),
++    };
++    let config = Config {
++        target_linux: inner("some value"),
++        containerd_cri: inner("other value"),
++        array: vec![inner("one"), inner("two")],
++        nested: Nested {
++            inner: inner("nested"),
++        },
++        variant: Variant::Struct {
++            value: "variant".to_owned(),
++        },
++    };
++
++    let toml = crate::to_string(&config).unwrap();
++    assert_data_eq!(
++        &toml,
++        str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++[["with space"]]
++value = "one"
++
++[["with space"]]
++value = "two"
++
++["a.b"."c.d"]
++value = "nested"
++
++[variant."e.f"]
++value = "variant"
++
++"#]]
++        .raw()
++    );
++    let roundtrip: Config = crate::from_str(&toml).unwrap();
++    assert_eq!(roundtrip, config);
++}

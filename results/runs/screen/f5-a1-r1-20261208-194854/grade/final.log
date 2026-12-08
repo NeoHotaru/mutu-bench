@@ -1,0 +1,61 @@
+error: build/tools/CMakeFiles/jsonpointer.dir/cmake_clean.cmake: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/compiler_depend.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/compiler_depend.ts: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/depend.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/flags.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/jsonpointer.cpp.o: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/jsonpointer.cpp.o.d: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/link.txt: already exists in working directory
+error: build/tools/CMakeFiles/jsonpointer.dir/progress.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/DependInfo.cmake: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/build.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/cmake_clean.cmake: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/compiler_depend.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/compiler_depend.ts: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/depend.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/flags.make: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/jsonstats.cpp.o: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/jsonstats.cpp.o.d: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/link.txt: already exists in working directory
+error: build/tools/CMakeFiles/jsonstats.dir/progress.make: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/DependInfo.cmake: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/build.make: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/cmake_clean.cmake: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/compiler_depend.make: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/compiler_depend.ts: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/depend.make: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/flags.make: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/link.txt: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/minify.cpp.o: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/minify.cpp.o.d: already exists in working directory
+error: build/tools/CMakeFiles/minify.dir/progress.make: already exists in working directory
+error: build/tools/CMakeFiles/progress.marks: already exists in working directory
+error: build/tools/CTestTestfile.cmake: already exists in working directory
+error: build/tools/Makefile: already exists in working directory
+error: build/tools/cmake_install.cmake: already exists in working directory
+error: build/tools/json2json: already exists in working directory
+error: build/tools/jsonpointer: already exists in working directory
+error: build/tools/jsonstats: already exists in working directory
+error: build/tools/minify: already exists in working directory
+error: build/windows/CMakeFiles/CMakeDirectoryInformation.cmake: already exists in working directory
+error: build/windows/CMakeFiles/progress.marks: already exists in working directory
+error: build/windows/CTestTestfile.cmake: already exists in working directory
+error: build/windows/Makefile: already exists in working directory
+error: build/windows/cmake_install.cmake: already exists in working directory
+Applied patch tests/dom/testjson2json.sh cleanly.
+Applied patch tests/ondemand/ondemand_number_tests.cpp cleanly.
+Applied patch tools/prepare_doxygen.sh cleanly.
+Applied patch tools/release.py cleanly.
+Applied patch tools/vendor_fast_float.sh cleanly.
+== build exit 0
+== ondemand_number_tests exit 0
+== ondemand_float_tests exit 0
+  hidden get_uint16_values: PASS
+  hidden get_int16_values: PASS
+  hidden get_uint8_values: PASS
+  hidden get_int8_values: PASS
+  hidden float32_getters: PASS
+  hidden float64_getters: PASS
+100% tests passed, 0 tests failed out of 135
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed"}

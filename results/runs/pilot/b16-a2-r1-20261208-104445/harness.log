@@ -1,0 +1,6 @@
+[10:44:45] b16-a2-r1-20261208-104445 create volumes, logins for arm 2
+[10:44:55] b16-a2-r1-20261208-104445 started bench-run-b16-a2-r1-20261208-104445 (172.22.0.4), limit 90 min
+[10:45:57] b16-a2-r1-20261208-104445 snapshot t001: 0 bytes
+[10:46:58] b16-a2-r1-20261208-104445 snapshot t002: 2763 bytes
+[10:47:40] b16-a2-r1-20261208-104445 finished: exit 0, 154 s, final patch 2763 bytes
+[10:48:03] b16-a2-r1-20261208-104445 grade: {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}

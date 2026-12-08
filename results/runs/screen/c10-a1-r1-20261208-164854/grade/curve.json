@@ -1,0 +1,16 @@
+{
+  "runId": "c10-a1-r1-20261208-164854",
+  "timeToSolveMin": 0.4,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "final",
+      "minute": 0.4,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 1811
+    }
+  ]
+}

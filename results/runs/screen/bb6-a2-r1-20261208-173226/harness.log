@@ -1,0 +1,23 @@
+[17:32:28] bb6-a2-r1-20261208-173226 create volumes, logins for arm 2
+[17:32:56] bb6-a2-r1-20261208-173226 started bench-run-bb6-a2-r1-20261208-173226 (172.22.0.3), limit 30 min
+[17:34:00] bb6-a2-r1-20261208-173226 snapshot t001: 1078 bytes
+[17:35:03] bb6-a2-r1-20261208-173226 snapshot t002: 1078 bytes (unchanged)
+[17:36:08] bb6-a2-r1-20261208-173226 snapshot t003: 1078 bytes (unchanged)
+[17:37:01] bb6-a2-r1-20261208-173226 snapshot t004: 11354 bytes
+[17:38:05] bb6-a2-r1-20261208-173226 snapshot t005: 19444 bytes
+[17:39:09] bb6-a2-r1-20261208-173226 snapshot t006: 28995 bytes
+[17:40:04] bb6-a2-r1-20261208-173226 snapshot t007: 38545 bytes
+[17:41:10] bb6-a2-r1-20261208-173226 snapshot t008: 39752 bytes
+[17:42:04] bb6-a2-r1-20261208-173226 snapshot t009: 41557 bytes
+[17:43:08] bb6-a2-r1-20261208-173226 snapshot t010: 41622 bytes
+[17:44:03] bb6-a2-r1-20261208-173226 snapshot t011: 41682 bytes
+[17:45:07] bb6-a2-r1-20261208-173226 snapshot t012: 41682 bytes (unchanged)
+[17:46:01] bb6-a2-r1-20261208-173226 snapshot t013: 41682 bytes (unchanged)
+[17:47:04] bb6-a2-r1-20261208-173226 snapshot t014: 41682 bytes (unchanged)
+[17:48:10] bb6-a2-r1-20261208-173226 snapshot t015: 41682 bytes (unchanged)
+[17:49:03] bb6-a2-r1-20261208-173226 snapshot t016: 41682 bytes (unchanged)
+[17:50:06] bb6-a2-r1-20261208-173226 snapshot t017: 41682 bytes (unchanged)
+[17:51:03] bb6-a2-r1-20261208-173226 snapshot t018: 41682 bytes (unchanged)
+[17:52:06] bb6-a2-r1-20261208-173226 snapshot t019: 41682 bytes (unchanged)
+[17:52:37] bb6-a2-r1-20261208-173226 finished: exit 0, 1170 s, final patch 41682 bytes
+[17:53:15] bb6-a2-r1-20261208-173226 grade: {"solved":true,"passed":6,"total":6,"regression":false,"detail":"P1-11598 4/4; P2-11834 2/2"}

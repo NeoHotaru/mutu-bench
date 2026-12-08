@@ -1,0 +1,12 @@
+[11:22:35] c3-a5-r1-20261208-112234 create volumes, logins for arm 5
+[11:22:38] c3-a5-r1-20261208-112234 started bench-run-c3-a5-r1-20261208-112234 (172.22.0.3), limit 90 min
+[11:23:39] c3-a5-r1-20261208-112234 snapshot t001: 142 bytes
+[11:24:40] c3-a5-r1-20261208-112234 snapshot t002: 142 bytes (unchanged)
+[11:25:40] c3-a5-r1-20261208-112234 snapshot t003: 142 bytes (unchanged)
+[11:26:41] c3-a5-r1-20261208-112234 snapshot t004: 142 bytes (unchanged)
+[11:27:43] c3-a5-r1-20261208-112234 snapshot t005: 2890 bytes
+[11:28:44] c3-a5-r1-20261208-112234 snapshot t006: 2890 bytes (unchanged)
+[11:29:45] c3-a5-r1-20261208-112234 snapshot t007: 2890 bytes (unchanged)
+[11:30:45] c3-a5-r1-20261208-112234 snapshot t008: 2890 bytes (unchanged)
+[11:31:08] c3-a5-r1-20261208-112234 finished: exit 0, 502 s, final patch 2890 bytes
+[11:31:27] c3-a5-r1-20261208-112234 grade: {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.023s (025-random), max rss 9.6 MiB; limits 3.0s cpu / 2048 MiB"}

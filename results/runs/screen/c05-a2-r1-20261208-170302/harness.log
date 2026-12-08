@@ -1,0 +1,6 @@
+[17:03:07] c05-a2-r1-20261208-170302 create volumes, logins for arm 2
+[17:03:18] c05-a2-r1-20261208-170302 started bench-run-c05-a2-r1-20261208-170302 (172.22.0.3), limit 30 min
+[17:04:21] c05-a2-r1-20261208-170302 snapshot t001: 142 bytes
+[17:05:24] c05-a2-r1-20261208-170302 snapshot t002: 3111 bytes
+[17:05:47] c05-a2-r1-20261208-170302 finished: exit 0, 142 s, final patch 3111 bytes
+[17:06:06] c05-a2-r1-20261208-170302 grade: {"solved":true,"passed":96,"total":96,"regression":false,"detail":"AC 96; max cpu 0.064s (22-random_199999_dense_capacity), max rss 10.0 MiB; limits 3.0s cpu / 2048 MiB"}

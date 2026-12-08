@@ -1,0 +1,86 @@
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f9782..0daa859 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -1,5 +1,6 @@
+ use core::fmt::Write as _;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Buffer;
+@@ -125,13 +126,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    key.to_toml_key(),
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, key.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/tests/serde/ser_to_string.rs b/crates/toml/tests/serde/ser_to_string.rs
+index 70401a5..b23ad79 100644
+--- a/crates/toml/tests/serde/ser_to_string.rs
++++ b/crates/toml/tests/serde/ser_to_string.rs
+@@ -72,6 +72,54 @@ fn no_unnecessary_newlines_table() {
+     );
+ }
+ 
++#[test]
++fn renamed_struct_fields_in_table_headers() {
++    #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
++    struct Config {
++        #[serde(rename = "cfg(target_os = \"linux\")")]
++        target_linux: Inner,
++        #[serde(rename = "io.containerd.grpc.v1.cri")]
++        containerd_cri: Inner,
++        #[serde(rename = "server list")]
++        servers: Vec<Inner>,
++    }
++
++    #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
++    struct Inner {
++        value: String,
++    }
++
++    let config = Config {
++        target_linux: Inner {
++            value: "some value".to_owned(),
++        },
++        containerd_cri: Inner {
++            value: "other value".to_owned(),
++        },
++        servers: vec![Inner {
++            value: "server value".to_owned(),
++        }],
++    };
++    for output in [crate::to_string(&config), crate::to_string_pretty(&config)] {
++        let output = t!(output);
++        assert_data_eq!(
++            &output,
++            str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++[["server list"]]
++value = "server value"
++
++"#]],
++        );
++        assert_eq!(t!(crate::from_str::<Config>(&output)), config);
++    }
++}
++
+ #[test]
+ fn basic() {
+     t(

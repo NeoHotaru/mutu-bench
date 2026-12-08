@@ -1,0 +1,10 @@
+patch applied
+go test exit 0
+hidden tests:
+  pass     tests TestScenariosFilterArchive
+  pass     tests TestRunScenarios
+  pass     tests TestScenarioThresholdValidation
+  pass     tests TestRunScenariosOnce
+  pass     tests TestRunRejectsEmptyScenarios
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"}

@@ -1,0 +1,25 @@
+[18:08:33] bb5-a1-r1-20261208-180833 create volumes, logins for arm 1
+[18:09:31] bb5-a1-r1-20261208-180833 started bench-run-bb5-a1-r1-20261208-180833 (172.22.0.4), limit 30 min
+[18:10:37] bb5-a1-r1-20261208-180833 snapshot t001: 12071 bytes
+[18:11:44] bb5-a1-r1-20261208-180833 snapshot t002: 14367 bytes
+[18:12:40] bb5-a1-r1-20261208-180833 snapshot t003: 14367 bytes (unchanged)
+[18:13:47] bb5-a1-r1-20261208-180833 snapshot t004: 20070 bytes
+[18:14:44] bb5-a1-r1-20261208-180833 snapshot t005: 20237 bytes
+[18:15:40] bb5-a1-r1-20261208-180833 snapshot t006: 16611 bytes
+[18:16:46] bb5-a1-r1-20261208-180833 snapshot t007: 24777 bytes
+[18:17:42] bb5-a1-r1-20261208-180833 snapshot t008: 25560 bytes
+[18:18:38] bb5-a1-r1-20261208-180833 snapshot t009: 24777 bytes
+[18:19:43] bb5-a1-r1-20261208-180833 snapshot t010: 25385 bytes
+[18:20:40] bb5-a1-r1-20261208-180833 snapshot t011: 25791 bytes
+[18:21:45] bb5-a1-r1-20261208-180833 snapshot t012: 25385 bytes
+[18:22:41] bb5-a1-r1-20261208-180833 snapshot t013: 25385 bytes (unchanged)
+[18:23:35] bb5-a1-r1-20261208-180833 snapshot t014: 25385 bytes (unchanged)
+[18:24:41] bb5-a1-r1-20261208-180833 snapshot t015: 16616 bytes
+[18:25:45] bb5-a1-r1-20261208-180833 snapshot t016: 26895 bytes
+[18:26:40] bb5-a1-r1-20261208-180833 snapshot t017: 26895 bytes (unchanged)
+[18:27:45] bb5-a1-r1-20261208-180833 snapshot t018: 26895 bytes (unchanged)
+[18:28:39] bb5-a1-r1-20261208-180833 snapshot t019: 26895 bytes (unchanged)
+[18:29:44] bb5-a1-r1-20261208-180833 snapshot t020: 26895 bytes (unchanged)
+[18:34:41] bb5-a1-r1-20261208-180833 snapshot t025: 28324 bytes
+[18:38:18] bb5-a1-r1-20261208-180833 finished: exit 0, 1712 s, final patch 29511 bytes
+[18:40:06] bb5-a1-r1-20261208-180833 grade: {"solved":false,"passed":6,"total":7,"regression":false,"detail":"P1-6642 4/4; P2-6650 2/3 (fail: system-export-var-for-loops)"}

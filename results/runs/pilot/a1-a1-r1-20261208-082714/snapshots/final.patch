@@ -1,0 +1,67 @@
+diff --git a/nbconvert/nbconvertapp.py b/nbconvert/nbconvertapp.py
+old mode 100755
+new mode 100644
+diff --git a/nbconvert/preprocessors/extractoutput.py b/nbconvert/preprocessors/extractoutput.py
+index 7240ea2..9cfac77 100644
+--- a/nbconvert/preprocessors/extractoutput.py
++++ b/nbconvert/preprocessors/extractoutput.py
+@@ -114,7 +114,15 @@ class ExtractOutputPreprocessor(Preprocessor):
+                     if ext is None:
+                         ext = "." + mime_type.rsplit("/")[-1]
+                     if out.metadata.get("filename", ""):
+-                        filename = out.metadata["filename"]
++                        # Only keep the base name of the user-provided filename to
++                        # prevent path traversal / arbitrary file writes outside
++                        # of the output directory.  Both POSIX and Windows
++                        # separators are stripped regardless of platform.
++                        filename = str(out.metadata["filename"])
++                        filename = filename.replace("\\", "/").rsplit("/", 1)[-1]
++                        if filename in {"", ".", ".."}:
++                            # No usable file name: do not extract this output.
++                            continue
+                         if not filename.endswith(ext):
+                             filename += ext
+                     else:
+diff --git a/tests/preprocessors/test_extractoutput.py b/tests/preprocessors/test_extractoutput.py
+index 47578cd..53fd3f1 100644
+--- a/tests/preprocessors/test_extractoutput.py
++++ b/tests/preprocessors/test_extractoutput.py
+@@ -84,3 +84,38 @@ class TestExtractOutput(PreprocessorTestsBase):
+ 
+         # Verify equivalence of extracted outputs.
+         self.assertEqual(sorted(outputs), sorted(reference_files))
++
++    def _run_with_filename(self, filename):
++        from nbformat import v4 as nbformat
++
++        png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
++        output = nbformat.new_output(
++            "display_data", data={"image/png": png}, metadata={"filename": filename}
++        )
++        nb = nbformat.new_notebook(cells=[nbformat.new_code_cell(source="", outputs=[output])])
++        res = self.build_resources()
++        res["output_files_dir"] = "nb_files"
++        preprocessor = self.build_preprocessor()
++        nb, res = preprocessor(nb, res)
++        return nb.cells[0].outputs[0], res
++
++    def test_filename_path_traversal_stripped(self):
++        """Directory components of the filename metadata are dropped"""
++        for filename in (
++            "/tmp/evil.png",
++            "../../evil.png",
++            "sub/evil.png",
++            "..\\..\\evil.png",
++            "evil",
++        ):
++            out, res = self._run_with_filename(filename)
++            expected = "nb_files/evil.png"
++            self.assertEqual(out.metadata.filenames["image/png"], expected)
++            self.assertEqual(list(res["outputs"]), [expected])
++
++    def test_filename_empty_basename_not_extracted(self):
++        """Outputs whose filename metadata has no base name are skipped"""
++        for filename in ("../../../tmp/", "/", "..", "foo/.."):
++            out, res = self._run_with_filename(filename)
++            self.assertNotIn("image/png", out.metadata.get("filenames", {}))
++            self.assertEqual(res["outputs"], {})

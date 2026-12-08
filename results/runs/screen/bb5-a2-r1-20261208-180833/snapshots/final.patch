@@ -1,0 +1,744 @@
+diff --git a/.github/scripts/install-apt-packages.sh b/.github/scripts/install-apt-packages.sh
+old mode 100755
+new mode 100644
+diff --git a/.husky/pre-commit b/.husky/pre-commit
+old mode 100755
+new mode 100644
+diff --git a/docs/browser/index.md b/docs/browser/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/command-line-interface/index.md b/docs/command-line-interface/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/configuration-options/index.md b/docs/configuration-options/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/es-module-syntax/index.md b/docs/es-module-syntax/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/faqs/index.md b/docs/faqs/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/introduction/index.md b/docs/introduction/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/javascript-api/index.md b/docs/javascript-api/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/repl/font/fontello.eot b/docs/repl/font/fontello.eot
+old mode 100755
+new mode 100644
+diff --git a/docs/repl/font/fontello.svg b/docs/repl/font/fontello.svg
+old mode 100755
+new mode 100644
+diff --git a/docs/repl/font/fontello.ttf b/docs/repl/font/fontello.ttf
+old mode 100755
+new mode 100644
+diff --git a/docs/repl/font/fontello.woff b/docs/repl/font/fontello.woff
+old mode 100755
+new mode 100644
+diff --git a/docs/tools/index.md b/docs/tools/index.md
+old mode 100755
+new mode 100644
+diff --git a/docs/tutorial/index.md b/docs/tutorial/index.md
+old mode 100755
+new mode 100644
+diff --git a/scripts/check-release.js b/scripts/check-release.js
+old mode 100755
+new mode 100644
+diff --git a/scripts/coverage.sh b/scripts/coverage.sh
+old mode 100755
+new mode 100644
+diff --git a/scripts/prepare-release.js b/scripts/prepare-release.js
+old mode 100755
+new mode 100644
+diff --git a/scripts/prepublish.js b/scripts/prepublish.js
+old mode 100755
+new mode 100644
+diff --git a/scripts/update-snapshots.js b/scripts/update-snapshots.js
+old mode 100755
+new mode 100644
+diff --git a/src/AGENTS.md b/src/AGENTS.md
+index 6dd2daf..6ad5b3c 100644
+--- a/src/AGENTS.md
++++ b/src/AGENTS.md
+@@ -36,6 +36,7 @@
+ - Nodes render by mutating the shared `MagicString` (cloned in `Module.render`), staying within their own `[start, end)` range or the boundaries passed via render options — statement renderers get extended comment/whitespace boundaries, and `MetaProperty` deliberately overwrites its parent
+ - Renaming identifiers during render uses `code.overwrite(..., { contentOnly: true, storeName: true })`: `storeName` records the original name for the sourcemap's `names` array, `contentOnly` limits the overwrite to the identifier's own range so adjacent appended/prepended content survives (see `Identifier.render`)
+ - `options.snippets` (from `getGenerateCodeSnippets`) is the shared source for syntax that depends on `compact`/`generatedCode` — use it instead of hand-rolling those choices
++- SystemJS export calls for `for...in` and `for...of` heads run after each assignment and before entering the original body scope, which can shadow the assigned binding or `exports`
+ 
+ ## Transform Chain
+ 
+diff --git a/src/ast/nodes/AssignmentExpression.ts b/src/ast/nodes/AssignmentExpression.ts
+index 626a1f7..91a0860 100644
+--- a/src/ast/nodes/AssignmentExpression.ts
++++ b/src/ast/nodes/AssignmentExpression.ts
+@@ -23,6 +23,7 @@ import type { NodeInteraction } from '../NodeInteractions';
+ import { INTERACTION_ASSIGNED } from '../NodeInteractions';
+ import { EMPTY_PATH, type ObjectPath, UNKNOWN_PATH } from '../utils/PathTracker';
+ import type Variable from '../variables/Variable';
++import ExpressionStatement from './ExpressionStatement';
+ import Identifier from './Identifier';
+ import * as NodeType from './NodeType';
+ import ObjectPattern from './ObjectPattern';
+@@ -162,7 +163,8 @@ export default class AssignmentExpression extends NodeBase {
+ 						systemPatternExports,
+ 						start,
+ 						end,
+-						renderedSurroundingElement === NodeType.ExpressionStatement,
++						renderedSurroundingElement === NodeType.ExpressionStatement ||
++							(parent instanceof ExpressionStatement && parent.start === start),
+ 						code,
+ 						options
+ 					);
+diff --git a/src/ast/nodes/ForInStatement.ts b/src/ast/nodes/ForInStatement.ts
+index 8cd8e45..3a0f6c8 100644
+--- a/src/ast/nodes/ForInStatement.ts
++++ b/src/ast/nodes/ForInStatement.ts
+@@ -1,12 +1,12 @@
+ import type MagicString from 'magic-string';
+-import { NO_SEMICOLON, type RenderOptions } from '../../utils/renderHelpers';
++import type { RenderOptions } from '../../utils/renderHelpers';
+ import type { HasEffectsContext, InclusionContext } from '../ExecutionContext';
+ import BlockScope from '../scopes/BlockScope';
+ import type ChildScope from '../scopes/ChildScope';
+ import { EMPTY_PATH, UNKNOWN_PATH } from '../utils/PathTracker';
+ import type * as NodeType from './NodeType';
+ import { UNKNOWN_EXPRESSION } from './shared/Expression';
+-import { hasLoopBodyEffects, includeLoopBody } from './shared/loops';
++import { hasLoopBodyEffects, includeLoopBody, renderForInOfStatement } from './shared/loops';
+ import {
+ 	type ExpressionNode,
+ 	type IncludeChildren,
+@@ -54,13 +54,7 @@ export default class ForInStatement extends StatementBase {
+ 	}
+ 
+ 	render(code: MagicString, options: RenderOptions): void {
+-		this.left.render(code, options, NO_SEMICOLON);
+-		this.right.render(code, options, NO_SEMICOLON);
+-		// handle no space between "in" and the right side
+-		if (code.original.charCodeAt(this.right.start - 1) === 110 /* n */) {
+-			code.prependLeft(this.right.start, ' ');
+-		}
+-		this.body.render(code, options);
++		renderForInOfStatement(this, code, options);
+ 	}
+ 
+ 	applyDeoptimizations() {
+diff --git a/src/ast/nodes/ForOfStatement.ts b/src/ast/nodes/ForOfStatement.ts
+index 40e898f..69e72d6 100644
+--- a/src/ast/nodes/ForOfStatement.ts
++++ b/src/ast/nodes/ForOfStatement.ts
+@@ -1,5 +1,5 @@
+ import type MagicString from 'magic-string';
+-import { NO_SEMICOLON, type RenderOptions } from '../../utils/renderHelpers';
++import type { RenderOptions } from '../../utils/renderHelpers';
+ import type { InclusionContext } from '../ExecutionContext';
+ import BlockScope from '../scopes/BlockScope';
+ import type ChildScope from '../scopes/ChildScope';
+@@ -8,7 +8,7 @@ import { EMPTY_PATH, UNKNOWN_PATH } from '../utils/PathTracker';
+ import type * as NodeType from './NodeType';
+ import { Flag, isFlagSet, setFlag } from './shared/BitFlags';
+ import { UNKNOWN_EXPRESSION } from './shared/Expression';
+-import { includeLoopBody } from './shared/loops';
++import { includeLoopBody, renderForInOfStatement } from './shared/loops';
+ import {
+ 	type ExpressionNode,
+ 	type IncludeChildren,
+@@ -63,13 +63,7 @@ export default class ForOfStatement extends StatementBase {
+ 	}
+ 
+ 	render(code: MagicString, options: RenderOptions): void {
+-		this.left.render(code, options, NO_SEMICOLON);
+-		this.right.render(code, options, NO_SEMICOLON);
+-		// handle no space between "of" and the right side
+-		if (code.original.charCodeAt(this.right.start - 1) === 102 /* f */) {
+-			code.prependLeft(this.right.start, ' ');
+-		}
+-		this.body.render(code, options);
++		renderForInOfStatement(this, code, options);
+ 	}
+ 
+ 	applyDeoptimizations() {
+diff --git a/src/ast/nodes/MemberExpression.ts b/src/ast/nodes/MemberExpression.ts
+index cfab226..7b0e450 100644
+--- a/src/ast/nodes/MemberExpression.ts
++++ b/src/ast/nodes/MemberExpression.ts
+@@ -37,9 +37,10 @@ import ExternalVariable from '../variables/ExternalVariable';
+ import type NamespaceVariable from '../variables/NamespaceVariable';
+ import type { PromiseHandler } from '../variables/PromiseHandler';
+ import type Variable from '../variables/Variable';
++import type ChainExpression from './ChainExpression';
+ import Identifier from './Identifier';
+ import Literal from './Literal';
+-import type * as NodeType from './NodeType';
++import * as NodeType from './NodeType';
+ import type PrivateIdentifier from './PrivateIdentifier';
+ import { Flag, isFlagSet, setFlag } from './shared/BitFlags';
+ import { getChainElementLiteralValueAtPath } from './shared/chainElements';
+@@ -56,6 +57,7 @@ import type { ChainElement, ExpressionNode, IncludeChildren, SkippedChain } from
+ import { IS_SKIPPED_CHAIN, NodeBase } from './shared/Node';
+ import type { PatternNode } from './shared/Pattern';
+ import type Super from './Super';
++import type UnaryExpression from './UnaryExpression';
+ 
+ function getResolvablePropertyKey(memberExpression: MemberExpression): string | null {
+ 	return memberExpression.computed
+@@ -157,7 +159,7 @@ export default class MemberExpression
+ 		if (baseVariable instanceof ExportDefaultVariable) {
+ 			baseVariable = baseVariable.getOriginalNamespaceVariable() || baseVariable;
+ 		}
+-		if (baseVariable?.isNamespace) {
++		if (baseVariable?.isNamespace && !this.isDeleteTarget()) {
+ 			const resolvedVariable = resolveNamespaceVariables(
+ 				baseVariable,
+ 				path!.slice(1),
+@@ -613,6 +615,16 @@ export default class MemberExpression
+ 				))
+ 		);
+ 	}
++
++	private isDeleteTarget(): boolean {
++		const parent =
++			this.parent.type === NodeType.ChainExpression
++				? (this.parent as ChainExpression).parent
++				: this.parent;
++		return (
++			parent.type === NodeType.UnaryExpression && (parent as UnaryExpression).operator === 'delete'
++		);
++	}
+ }
+ 
+ function resolveNamespaceVariables(
+diff --git a/src/ast/nodes/shared/loops.ts b/src/ast/nodes/shared/loops.ts
+index dcc2dc6..a980f97 100644
+--- a/src/ast/nodes/shared/loops.ts
++++ b/src/ast/nodes/shared/loops.ts
+@@ -1,4 +1,12 @@
++import type MagicString from 'magic-string';
++import { NO_SEMICOLON, type RenderOptions } from '../../../utils/renderHelpers';
++import { getSystemExportStatement } from '../../../utils/systemJsRendering';
+ import type { HasEffectsContext, InclusionContext } from '../../ExecutionContext';
++import type Variable from '../../variables/Variable';
++import type ForInStatement from '../ForInStatement';
++import type ForOfStatement from '../ForOfStatement';
++import * as NodeType from '../NodeType';
++import VariableDeclaration from '../VariableDeclaration';
+ import type { StatementNode } from './Node';
+ 
+ export function hasLoopBodyEffects(context: HasEffectsContext, body: StatementNode): boolean {
+@@ -30,3 +38,43 @@ export function includeLoopBody(
+ 	context.hasContinue = hasContinue;
+ 	context.brokenFlow = brokenFlow;
+ }
++
++export function renderForInOfStatement(
++	{ body, left, right, type }: ForInStatement | ForOfStatement,
++	code: MagicString,
++	options: RenderOptions
++): void {
++	let exportedVariables: Variable[] | null = options.format === 'system' ? [] : null;
++	if (exportedVariables && left instanceof VariableDeclaration) {
++		const declarator = left.declarations[0];
++		declarator.render(code, options);
++		if (left.kind === 'var') {
++			declarator.id.addExportedVariables(exportedVariables, options.exportNamesByVariable);
++			// A var declaration can assign to a shadowing catch parameter.
++			exportedVariables = exportedVariables.filter(
++				variable => left.scope.findVariable(variable.name) === variable
++			);
++		}
++	} else {
++		left.render(code, options, NO_SEMICOLON);
++		if (exportedVariables) {
++			left.addExportedVariables(exportedVariables, options.exportNamesByVariable);
++		}
++	}
++	right.render(code, options, NO_SEMICOLON);
++	if (code.original[right.start - 1] === (type === NodeType.ForInStatement ? 'n' : 'f')) {
++		code.prependLeft(right.start, ' ');
++	}
++	body.render(code, options);
++	if (exportedVariables?.length) {
++		const { _ } = options.snippets;
++		const publishExports = getSystemExportStatement(exportedVariables, options);
++		if (body.type === NodeType.EmptyStatement) {
++			code.overwrite(body.start, body.end, `{${_}${publishExports};${_}}`);
++		} else {
++			// Publish outside the original body, where its declarations cannot shadow the exports.
++			code.prependRight(body.start, `{${_}${publishExports};${_}`);
++			code.appendLeft(body.end, `${_}}`);
++		}
++	}
++}
+diff --git a/src/ast/scopes/ChildScope.ts b/src/ast/scopes/ChildScope.ts
+index 5b36760..4fe9cc1 100644
+--- a/src/ast/scopes/ChildScope.ts
++++ b/src/ast/scopes/ChildScope.ts
+@@ -70,6 +70,14 @@ export default class ChildScope extends Scope {
+ 				}
+ 			}
+ 		}
++		if (format === 'system' && this.hoistedVariables) {
++			for (const variable of this.hoistedVariables.values()) {
++				if (exportNamesByVariable.has(variable)) {
++					usedNames.add('exports');
++					break;
++				}
++			}
++		}
+ 		const accessedGlobals = accessedGlobalsByScope.get(this);
+ 		if (accessedGlobals) {
+ 			for (const name of accessedGlobals) {
+diff --git a/src/utils/systemJsRendering.ts b/src/utils/systemJsRendering.ts
+index c68c05e..7565c31 100644
+--- a/src/utils/systemJsRendering.ts
++++ b/src/utils/systemJsRendering.ts
+@@ -2,6 +2,7 @@ import type MagicString from 'magic-string';
+ import type Variable from '../ast/variables/Variable';
+ import { unescapeExportName } from './exportNames';
+ import type { RenderOptions } from './renderHelpers';
++import { getSafeName } from './safeName';
+ 
+ export function getSystemExportStatement(
+ 	exportedVariables: readonly Variable[],
+@@ -54,11 +55,16 @@ export function renderSystemExportFunction(
+ 	options: RenderOptions
+ ): void {
+ 	const { _, getDirectReturnIifeLeft } = options.snippets;
++	const valueParameter = getSafeName(
++		'v',
++		new Set(exportedVariables.map(variable => variable.getBaseVariableName())),
++		null
++	);
+ 	code.prependRight(
+ 		expressionStart,
+ 		getDirectReturnIifeLeft(
+-			['v'],
+-			`${getSystemExportStatement(exportedVariables, options)},${_}v`,
++			[valueParameter],
++			`${getSystemExportStatement(exportedVariables, options)},${_}${valueParameter}`,
+ 			{ needsArrowReturnParens: true, needsWrappedFunction: needsParens }
+ 		)
+ 	);
+diff --git a/test/cli/node_modules/bar/lib/config.js b/test/cli/node_modules/bar/lib/config.js
+deleted file mode 100644
+index 1fe1646..0000000
+--- a/test/cli/node_modules/bar/lib/config.js
++++ /dev/null
+@@ -1,9 +0,0 @@
+-const replace = require('@rollup/plugin-replace');
+-
+-module.exports = {
+-	input: 'main.js',
+-	output: {
+-		format: 'cjs'
+-	},
+-	plugins: [replace({ preventAssignment: true, ANSWER: 42 })]
+-};
+diff --git a/test/cli/node_modules/bar/package.json b/test/cli/node_modules/bar/package.json
+deleted file mode 100644
+index fbd4901..0000000
+--- a/test/cli/node_modules/bar/package.json
++++ /dev/null
+@@ -1,3 +0,0 @@
+-{
+-	"main": "lib/config.js"
+-}
+diff --git a/test/cli/node_modules/esm-dep/index.js b/test/cli/node_modules/esm-dep/index.js
+deleted file mode 100644
+index 61b7e74..0000000
+--- a/test/cli/node_modules/esm-dep/index.js
++++ /dev/null
+@@ -1 +0,0 @@
+-export default 'esm-default';
+diff --git a/test/cli/node_modules/esm-dep/package.json b/test/cli/node_modules/esm-dep/package.json
+deleted file mode 100644
+index feb093e..0000000
+--- a/test/cli/node_modules/esm-dep/package.json
++++ /dev/null
+@@ -1,4 +0,0 @@
+-{
+-	"main": "index.js",
+-	"type": "module"
+-}
+diff --git a/test/cli/node_modules/rollup-config-foo/lib/config.js b/test/cli/node_modules/rollup-config-foo/lib/config.js
+deleted file mode 100644
+index 1fe1646..0000000
+--- a/test/cli/node_modules/rollup-config-foo/lib/config.js
++++ /dev/null
+@@ -1,9 +0,0 @@
+-const replace = require('@rollup/plugin-replace');
+-
+-module.exports = {
+-	input: 'main.js',
+-	output: {
+-		format: 'cjs'
+-	},
+-	plugins: [replace({ preventAssignment: true, ANSWER: 42 })]
+-};
+diff --git a/test/cli/node_modules/rollup-config-foo/package.json b/test/cli/node_modules/rollup-config-foo/package.json
+deleted file mode 100644
+index fbd4901..0000000
+--- a/test/cli/node_modules/rollup-config-foo/package.json
++++ /dev/null
+@@ -1,3 +0,0 @@
+-{
+-	"main": "lib/config.js"
+-}
+diff --git a/test/cli/node_modules/rollup-plugin-esm-test/index.mjs b/test/cli/node_modules/rollup-plugin-esm-test/index.mjs
+deleted file mode 100644
+index f923e4d..0000000
+--- a/test/cli/node_modules/rollup-plugin-esm-test/index.mjs
++++ /dev/null
+@@ -1,9 +0,0 @@
+-export function esmTest() {
+-	return {
+-		transform(code, id) {
+-			if (id.includes('\0')) return null;
+-			const name = JSON.stringify(id.replace(/^.*\/advanced-esm\//, 'esm-test: '));
+-			return `console.log(${name});\n${code}`;
+-		}
+-	};
+-}
+diff --git a/test/cli/node_modules/rollup-plugin-esm-test/package.json b/test/cli/node_modules/rollup-plugin-esm-test/package.json
+deleted file mode 100644
+index 7084d6e..0000000
+--- a/test/cli/node_modules/rollup-plugin-esm-test/package.json
++++ /dev/null
+@@ -1,4 +0,0 @@
+-{
+-  "type": "module",
+-  "main": "index.mjs"
+-}
+diff --git a/test/cli/samples/config-ts-with-workspace-refs/node_modules/referenced-link b/test/cli/samples/config-ts-with-workspace-refs/node_modules/referenced-link
+deleted file mode 120000
+index 9fdaedb..0000000
+--- a/test/cli/samples/config-ts-with-workspace-refs/node_modules/referenced-link
++++ /dev/null
+@@ -1 +0,0 @@
+-../packages/referenced
+\ No newline at end of file
+diff --git a/test/cli/samples/filter-logs/wrapper.js b/test/cli/samples/filter-logs/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/logs/wrapper.js b/test/cli/samples/logs/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/plugin/advanced-esm/node_modules/foo/index.js b/test/cli/samples/plugin/advanced-esm/node_modules/foo/index.js
+deleted file mode 100644
+index 87e1bc9..0000000
+--- a/test/cli/samples/plugin/advanced-esm/node_modules/foo/index.js
++++ /dev/null
+@@ -1,10 +0,0 @@
+-var print = require('print');
+-
+-exports.Foo = class {
+-	constructor(x) {
+-		this.x = x;
+-	}
+-	output() {
+-		print(this.x);
+-	}
+-};
+diff --git a/test/cli/samples/plugin/advanced-esm/node_modules/print/index.js b/test/cli/samples/plugin/advanced-esm/node_modules/print/index.js
+deleted file mode 100644
+index be89775..0000000
+--- a/test/cli/samples/plugin/advanced-esm/node_modules/print/index.js
++++ /dev/null
+@@ -1,3 +0,0 @@
+-module.exports = function(value) {
+-	console.log(value);
+-};
+diff --git a/test/cli/samples/plugin/advanced/node_modules/foo/index.js b/test/cli/samples/plugin/advanced/node_modules/foo/index.js
+deleted file mode 100644
+index 87e1bc9..0000000
+--- a/test/cli/samples/plugin/advanced/node_modules/foo/index.js
++++ /dev/null
+@@ -1,10 +0,0 @@
+-var print = require('print');
+-
+-exports.Foo = class {
+-	constructor(x) {
+-		this.x = x;
+-	}
+-	output() {
+-		print(this.x);
+-	}
+-};
+diff --git a/test/cli/samples/plugin/advanced/node_modules/print/index.js b/test/cli/samples/plugin/advanced/node_modules/print/index.js
+deleted file mode 100644
+index be89775..0000000
+--- a/test/cli/samples/plugin/advanced/node_modules/print/index.js
++++ /dev/null
+@@ -1,3 +0,0 @@
+-module.exports = function(value) {
+-	console.log(value);
+-};
+diff --git a/test/cli/samples/stdin/force-stdin-tty/_expected.js b/test/cli/samples/stdin/force-stdin-tty/_expected.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/stdin/force-stdin-tty/wrapper.js b/test/cli/samples/stdin/force-stdin-tty/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/stdin/no-stdin-tty/wrapper.js b/test/cli/samples/stdin/no-stdin-tty/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/stdin/stdin-error/wrapper.js b/test/cli/samples/stdin/stdin-error/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/stdout-code-splitting/wrapper.js b/test/cli/samples/stdout-code-splitting/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/clearScreen/wrapper.js b/test/cli/samples/watch/clearScreen/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/close-stdin/wrapper.js b/test/cli/samples/watch/close-stdin/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/filter-logs/wrapper.js b/test/cli/samples/watch/filter-logs/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/no-clearScreen-command/wrapper.js b/test/cli/samples/watch/no-clearScreen-command/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/no-clearScreen/wrapper.js b/test/cli/samples/watch/no-clearScreen/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/no-watch-by-default/wrapper.js b/test/cli/samples/watch/no-watch-by-default/wrapper.js
+old mode 100755
+new mode 100644
+diff --git a/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/index.js b/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/index.js
+deleted file mode 100644
+index acb52c3..0000000
+--- a/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/index.js
++++ /dev/null
+@@ -1,7 +0,0 @@
+-module.exports = {
+-	input: 'main.js',
+-	output: {
+-		file: '_actual/main.js',
+-		format: 'es',
+-	},
+-};
+diff --git a/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/package.json b/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/package.json
+deleted file mode 100644
+index 6b2fdf6..0000000
+--- a/test/cli/samples/watch/node-config-file/node_modules/rollup-config-custom/package.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "name": "rollup-config-custom",
+-  "version": "1.0.0",
+-  "main": "index.js"
+-}
+diff --git a/test/function/samples/delete-namespace-property/_config.js b/test/function/samples/delete-namespace-property/_config.js
+new file mode 100644
+index 0000000..d689d9c
+--- /dev/null
++++ b/test/function/samples/delete-namespace-property/_config.js
+@@ -0,0 +1,12 @@
++const assert = require('node:assert/strict');
++
++module.exports = defineTest({
++	description: 'throws at runtime when deleting an exported property from a namespace import',
++	options: { output: { format: 'es', banner: "'use strict';" } },
++	warnings(warnings) {
++		assert.deepEqual(
++			warnings.map(warning => warning.code),
++			['ILLEGAL_REASSIGNMENT', 'ILLEGAL_REASSIGNMENT', 'ILLEGAL_REASSIGNMENT']
++		);
++	}
++});
+diff --git a/test/function/samples/delete-namespace-property/dep.js b/test/function/samples/delete-namespace-property/dep.js
+new file mode 100644
+index 0000000..cbea1b0
+--- /dev/null
++++ b/test/function/samples/delete-namespace-property/dep.js
+@@ -0,0 +1,2 @@
++export const member = 1;
++export const mutable = { removable: true };
+diff --git a/test/function/samples/delete-namespace-property/main.js b/test/function/samples/delete-namespace-property/main.js
+new file mode 100644
+index 0000000..fe6f409
+--- /dev/null
++++ b/test/function/samples/delete-namespace-property/main.js
+@@ -0,0 +1,9 @@
++import * as namespace from './dep.js';
++
++assert.throws(() => delete namespace.member, TypeError);
++assert.throws(() => delete namespace['member'], TypeError);
++assert.throws(() => delete namespace?.member, TypeError);
++assert.equal(delete namespace.missing, true);
++assert.equal(delete namespace.mutable.removable, true);
++assert.equal(namespace.mutable.removable, undefined);
++assert.equal(namespace.member, 1);
+diff --git a/test/function/samples/no-treeshake-react/node_modules/react/cjs/react.production.js b/test/function/samples/no-treeshake-react/node_modules/react/cjs/react.production.js
+deleted file mode 100644
+index ac03d01..0000000
+--- a/test/function/samples/no-treeshake-react/node_modules/react/cjs/react.production.js
++++ /dev/null
+@@ -1,4 +0,0 @@
+-"use strict";
+-exports.createContext = function () {
+-  return 'foo';
+-};
+diff --git a/test/function/samples/no-treeshake-react/node_modules/react/index.js b/test/function/samples/no-treeshake-react/node_modules/react/index.js
+deleted file mode 100644
+index 33e7d9f..0000000
+--- a/test/function/samples/no-treeshake-react/node_modules/react/index.js
++++ /dev/null
+@@ -1,3 +0,0 @@
+-'use strict';
+-
+-module.exports = require('./cjs/react.production.js');
+diff --git a/test/function/samples/no-treeshake-react/node_modules/react/package.json b/test/function/samples/no-treeshake-react/node_modules/react/package.json
+deleted file mode 100644
+index a90099d..0000000
+--- a/test/function/samples/no-treeshake-react/node_modules/react/package.json
++++ /dev/null
+@@ -1,8 +0,0 @@
+-{
+-    "main": "index.js",
+-    "exports": {
+-        ".": {
+-            "default": "./index.js"
+-        }
+-    }
+-}
+\ No newline at end of file
+diff --git a/test/function/samples/system-assignment-live-bindings/_config.js b/test/function/samples/system-assignment-live-bindings/_config.js
+new file mode 100644
+index 0000000..b776225
+--- /dev/null
++++ b/test/function/samples/system-assignment-live-bindings/_config.js
+@@ -0,0 +1,24 @@
++const assert = require('node:assert/strict');
++const { System } = require('systemjs');
++
++module.exports = defineTest({
++	description: 'publishes destructuring and loop assignments to SystemJS importers',
++	options: { output: { format: 'es' } },
++	async bundle(bundle) {
++		for (const compact of [false, true]) {
++			const { output } = await bundle.generate({
++				format: 'system',
++				preserveModules: true,
++				compact
++			});
++			const loader = new System.constructor();
++			loader.instantiate = url => {
++				const chunk = output.find(chunk => url === `file:///${chunk.fileName}`);
++				assert.ok(chunk?.type === 'chunk', `Unexpected module ${url}`);
++				new Function('System', 'assert', chunk.code)(loader, assert);
++				return loader.getRegister();
++			};
++			await loader.import('file:///main.js');
++		}
++	}
++});
+diff --git a/test/function/samples/system-assignment-live-bindings/bindings.js b/test/function/samples/system-assignment-live-bindings/bindings.js
+new file mode 100644
+index 0000000..04c1e2b
+--- /dev/null
++++ b/test/function/samples/system-assignment-live-bindings/bindings.js
+@@ -0,0 +1,30 @@
++export let v = 0;
++export { v as count };
++export let current = 0, key = '';
++export var varKey, varValue;
++
++{
++	const exports = 'local';
++	for (var varKey in { first: 0, last: 0 });
++	for (var [varValue] of [['first'], ['second']]);
++	assert.equal(exports, 'local');
++}
++
++try {
++	throw 'caught';
++} catch (varKey) {
++	for (var varKey of ['local']) assert.equal(varKey, 'local');
++}
++
++export function run(values, inspect) {
++	[v] = [1];
++	inspect();
++	for ([current] of [[2], [3]]) {
++		const current = 'local';
++		const exports = 'local';
++		assert.equal(current, exports);
++		inspect();
++	}
++	for (key in { first: 0, last: 0 }) inspect();
++	return ([v] = values);
++}
+diff --git a/test/function/samples/system-assignment-live-bindings/main.js b/test/function/samples/system-assignment-live-bindings/main.js
+new file mode 100644
+index 0000000..6808fe2
+--- /dev/null
++++ b/test/function/samples/system-assignment-live-bindings/main.js
+@@ -0,0 +1,20 @@
++import { count, v, key, current, varKey, varValue, run } from './bindings.js';
++
++assert.equal(varKey, 'last');
++assert.equal(varValue, 'second');
++
++const values = [10];
++const iterations = [];
++assert.equal(
++	run(values, () => iterations.push([count, current, key])),
++	values
++);
++assert.deepEqual(iterations, [
++	[1, 0, ''],
++	[1, 2, ''],
++	[1, 3, ''],
++	[1, 3, 'first'],
++	[1, 3, 'last']
++]);
++assert.equal(v, 10);
++assert.equal(count, 10);
+diff --git a/test/node_modules/external-esm/index.js b/test/node_modules/external-esm/index.js
+deleted file mode 100644
+index 9c87fc2..0000000
+--- a/test/node_modules/external-esm/index.js
++++ /dev/null
+@@ -1,3 +0,0 @@
+-export default {
+-	external: true
+-};
+diff --git a/test/node_modules/external-esm/package.json b/test/node_modules/external-esm/package.json
+deleted file mode 100644
+index 0203c72..0000000
+--- a/test/node_modules/external-esm/package.json
++++ /dev/null
+@@ -1,4 +0,0 @@
+-{
+-	"type": "module",
+-	"main": "index.js"
+-}
+diff --git a/test/node_modules/external.js b/test/node_modules/external.js
+deleted file mode 100644
+index 377c158..0000000
+--- a/test/node_modules/external.js
++++ /dev/null
+@@ -1,3 +0,0 @@
+-module.exports = {
+-	external: true
+-};
+diff --git a/test/sourcemaps/samples/ignore-list-default/node_modules/lib.js b/test/sourcemaps/samples/ignore-list-default/node_modules/lib.js
+deleted file mode 100644
+index aef2224..0000000
+--- a/test/sourcemaps/samples/ignore-list-default/node_modules/lib.js
++++ /dev/null
+@@ -1 +0,0 @@
+-export default 1;
+diff --git a/test/sourcemaps/samples/ignore-list-false/node_modules/lib.js b/test/sourcemaps/samples/ignore-list-false/node_modules/lib.js
+deleted file mode 100644
+index aef2224..0000000
+--- a/test/sourcemaps/samples/ignore-list-false/node_modules/lib.js
++++ /dev/null
+@@ -1 +0,0 @@
+-export default 1;

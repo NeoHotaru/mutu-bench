@@ -1,0 +1,202 @@
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f9782..0daa859 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -1,5 +1,6 @@
+ use core::fmt::Write as _;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Buffer;
+@@ -125,13 +126,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    key.to_toml_key(),
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, key.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/src/ser/document/mod.rs b/crates/toml/src/ser/document/mod.rs
+index 0d692b1..8a7b72a 100644
+--- a/crates/toml/src/ser/document/mod.rs
++++ b/crates/toml/src/ser/document/mod.rs
+@@ -10,12 +10,12 @@ mod buffer;
+ mod map;
+ mod strategy;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Error;
+ use super::style;
+ use super::value;
+-use crate::alloc_prelude::*;
+ use buffer::Table;
+ use strategy::SerializationStrategy;
+ 
+@@ -202,7 +202,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+                 dst.newline()?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, variant.to_owned());
++                let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+@@ -259,7 +259,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+         variant: &'static str,
+         _len: usize,
+     ) -> Result<Self::SerializeStructVariant, Self::Error> {
+-        let child = self.buf.child_table(&mut self.table, variant.to_owned());
++        let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+         self.buf.push(self.table);
+         map::SerializeDocumentTable::map(self.buf, child, self.style)
+     }
+diff --git a/crates/toml/tests/serde/ser_key.rs b/crates/toml/tests/serde/ser_key.rs
+index 26a07da..31bc30c 100644
+--- a/crates/toml/tests/serde/ser_key.rs
++++ b/crates/toml/tests/serde/ser_key.rs
+@@ -556,3 +556,134 @@ k = "value"
+         assert_eq!(json, input);
+     }
+ }
++
++mod struct_field_key {
++    use super::*;
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Inner {
++        value: String,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Config {
++        #[serde(rename = "cfg(target_os = \"linux\")")]
++        target_linux: Inner,
++        #[serde(rename = "io.containerd.grpc.v1.cri")]
++        containerd_cri: Inner,
++        #[serde(rename = "a b")]
++        array: Vec<Inner>,
++    }
++
++    fn input() -> Config {
++        Config {
++            target_linux: Inner {
++                value: "some value".to_owned(),
++            },
++            containerd_cri: Inner {
++                value: "other value".to_owned(),
++            },
++            array: vec![Inner {
++                value: "array value".to_owned(),
++            }],
++        }
++    }
++
++    #[test]
++    fn to_string_value() {
++        let expected = str![[
++            r#"{ 'cfg(target_os = "linux")' = { value = "some value" }, "io.containerd.grpc.v1.cri" = { value = "other value" }, "a b" = [{ value = "array value" }] }"#
++        ]];
++        let input = input();
++        let toml = t!(crate::to_string_value(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::value_from_str::<Config>(&toml));
++        assert_eq!(roundtrip, input);
++        let json = json_from_toml_value_str::<Config>(&toml);
++        assert_eq!(json, input);
++    }
++
++    #[test]
++    fn to_string() {
++        let expected = str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++[["a b"]]
++value = "array value"
++
++"#]];
++        let input = input();
++        let toml = t!(crate::to_string(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::from_str::<Config>(&toml));
++        assert_eq!(roundtrip, input);
++        let json = json_from_toml_str::<Config>(&toml);
++        assert_eq!(json, input);
++    }
++
++    #[test]
++    fn to_string_pretty() {
++        let expected = str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++[["a b"]]
++value = "array value"
++
++"#]];
++        let input = input();
++        let toml = t!(crate::to_string_pretty(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::from_str::<Config>(&toml));
++        assert_eq!(roundtrip, input);
++        let json = json_from_toml_str::<Config>(&toml);
++        assert_eq!(json, input);
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    enum Variant {
++        #[serde(rename = "io.containerd")]
++        Newtype(Inner),
++        #[serde(rename = "io.containerd.struct")]
++        Struct { value: String },
++    }
++
++    #[test]
++    fn newtype_variant_to_string() {
++        let expected = str![[r#"
++["io.containerd"]
++value = "some value"
++
++"#]];
++        let input = Variant::Newtype(Inner {
++            value: "some value".to_owned(),
++        });
++        let toml = t!(crate::to_string(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::from_str::<Variant>(&toml));
++        assert_eq!(roundtrip, input);
++    }
++
++    #[test]
++    fn struct_variant_to_string() {
++        let expected = str![[r#"
++["io.containerd.struct"]
++value = "some value"
++
++"#]];
++        let input = Variant::Struct {
++            value: "some value".to_owned(),
++        };
++        let toml = t!(crate::to_string(&input));
++        assert_data_eq!(&toml, expected);
++        let roundtrip = t!(crate::from_str::<Variant>(&toml));
++        assert_eq!(roundtrip, input);
++    }
++}

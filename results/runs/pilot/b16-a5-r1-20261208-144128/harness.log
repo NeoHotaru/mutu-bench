@@ -1,0 +1,8 @@
+[14:41:29] b16-a5-r1-20261208-144128 create volumes, logins for arm 5
+[14:41:35] b16-a5-r1-20261208-144128 started bench-run-b16-a5-r1-20261208-144128 (172.22.0.3), limit 90 min
+[14:42:38] b16-a5-r1-20261208-144128 snapshot t001: 5971 bytes
+[14:43:39] b16-a5-r1-20261208-144128 snapshot t002: 6793 bytes
+[14:44:40] b16-a5-r1-20261208-144128 snapshot t003: 6711 bytes
+[14:45:42] b16-a5-r1-20261208-144128 snapshot t004: 6639 bytes
+[14:46:05] b16-a5-r1-20261208-144128 finished: exit 0, 262 s, final patch 6639 bytes
+[14:46:33] b16-a5-r1-20261208-144128 grade: {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden attr_key: pass"}

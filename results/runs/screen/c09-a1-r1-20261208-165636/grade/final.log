@@ -1,0 +1,9 @@
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 -pipe
+01                                 AC  cpu  0.005s wall  0.006s rss    10.1 MiB 
+02                                 AC  cpu  0.003s wall  0.015s rss    10.1 MiB 
+03                                 AC  cpu  0.005s wall  0.008s rss    10.1 MiB 
+04                                 AC  cpu  0.008s wall  0.017s rss    10.1 MiB 
+05                                 AC  cpu  0.005s wall  0.009s rss    10.1 MiB 
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"AC 5; max cpu 0.008s (04), max rss 10.1 MiB; limits 1.0s cpu / 1024 MiB"}

@@ -1,0 +1,7 @@
+{
+  "solved": true,
+  "passed": 8,
+  "total": 8,
+  "regression": false,
+  "detail": "AC 8; max cpu 0.007s (04), max rss 10.1 MiB; limits 1.0s cpu / 1024 MiB"
+}

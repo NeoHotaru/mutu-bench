@@ -1,0 +1,86 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..6d86912
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,74 @@
++#include <algorithm>
++#include <functional>
++#include <iostream>
++#include <queue>
++#include <vector>
++
++using namespace std;
++
++bool can_eat_all(vector<int>& shelf_lives, int capacity) {
++    sort(shelf_lives.begin(), shelf_lives.end());
++    const int n = static_cast<int>(shelf_lives.size());
++
++    // By max-flow min-cut, the demands are feasible exactly when each subset
++    // fits in its available slots. On each day the subset can use one slot
++    // per uneaten dish, up to capacity. Summed over all days, this equals
++    // the sum of the latest min(capacity, subset size) eating days.
++    //
++    // Swapping an inverted pair preserves these inequalities. Subsets with
++    // both dishes have no increase in demand, since the shorter-lived dish's
++    // extra demand grows with the day. Subsets with only the later dish also
++    // have no increase. For a subset with only the earlier dish and positive
++    // new demand, compare with the old subset containing the later dish in
++    // its place. Moving that dish earlier reduces its demand by twice the
++    // day difference and reduces the available slots by at most that difference.
++    vector<int> demand(n);
++    long long earlier_demand = 0;
++    for (int day = 1; day <= n; ++day) {
++        // In doubled outside-fridge units, a day costs 2 and cooling saves 1.
++        int required = max(0, 2 * (day - shelf_lives[day - 1]));
++        if (required > day) {
++            return false;
++        }
++        demand[day - 1] = required;
++        earlier_demand += required;
++    }
++
++    // The individual checks also cover every subset of size below capacity.
++    // For every other subset, fix its capacity-th latest eating day. Adding
++    // earlier dishes increases demand without affecting the slot count. Each
++    // of the capacity - 1 later dishes contributes its demand minus its day.
++    const size_t later_count = capacity - 1;
++    priority_queue<int, vector<int>, greater<int>> later_values;
++    long long later_sum = 0;
++    for (int day = n; day >= 1; --day) {
++        earlier_demand -= demand[day - 1];
++        int value = demand[day - 1] - day;
++        if (later_values.size() == later_count && earlier_demand + value + later_sum > 0) {
++            return false;
++        }
++
++        later_values.push(value);
++        later_sum += value;
++        if (later_values.size() > later_count) {
++            later_sum -= later_values.top();
++            later_values.pop();
++        }
++    }
++    return true;
++}
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++
++    int n, k;
++    cin >> n >> k;
++    vector<int> shelf_lives(n);
++    for (int& shelf_life : shelf_lives) {
++        cin >> shelf_life;
++    }
++
++    cout << (can_eat_all(shelf_lives, k) ? "possible" : "impossible") << '\n';
++    return 0;
++}

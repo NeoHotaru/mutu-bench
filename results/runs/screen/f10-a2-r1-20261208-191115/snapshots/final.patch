@@ -1,0 +1,1065 @@
+diff --git a/build-release.sh b/build-release.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/cmd/config.go b/internal/cmd/config.go
+index c952723..945d759 100644
+--- a/internal/cmd/config.go
++++ b/internal/cmd/config.go
+@@ -51,8 +51,9 @@ type Config struct {
+ 	NoUsageReport null.Bool `json:"noUsageReport" envconfig:"K6_NO_USAGE_REPORT"`
+ 	WebDashboard  null.Bool `json:"webDashboard" envconfig:"K6_WEB_DASHBOARD"`
+ 
+-	// once carries --once between the layers. Unexported keeps json and envconfig out.
+-	once bool
++	// These options only come from CLI flags.
++	once          bool
++	scenarioNames []string
+ 
+ 	// NoArchiveUpload is an option that is only used when running in local-execution mode with the cloud run
+ 	// command.
+@@ -230,15 +231,12 @@ func getConsolidatedConfig(
+ 		return Config{}, errext.WithExitCodeIfNone(err, exitcodes.InvalidConfig)
+ 	}
+ 
+-	// Lower layers drop their shortcuts before the merge; getOptions rejects the CLI ones.
+-	if cliConf.once {
+-		if err := dropOnceShortcuts(gs.Logger, map[string]*lib.Options{
+-			"config":      &fileConf.Options,
+-			"script":      &runnerOpts,
+-			"environment": &envConf.Options,
+-		}); err != nil {
+-			return Config{}, err
+-		}
++	// Shortcuts can replace scenarios during the merge, so clear them first.
++	selecting := len(cliConf.scenarioNames) > 0
++	if selecting || cliConf.once {
++		dropExecutionShortcuts(gs.Logger, "config", &fileConf.Options, selecting, cliConf.once)
++		dropExecutionShortcuts(gs.Logger, "script", &runnerOpts, selecting, cliConf.once)
++		dropExecutionShortcuts(gs.Logger, "environment", &envConf.Options, selecting, cliConf.once)
+ 	}
+ 
+ 	conf := cliConf.Apply(fileConf)
+@@ -275,6 +273,38 @@ func getConsolidatedConfig(
+ 	return conf, nil
+ }
+ 
++func dropExecutionShortcuts(logger logrus.FieldLogger, layer string, opts *lib.Options, selecting, once bool) {
++	var dropped []string
++	drop := func(name string, set bool) {
++		if set {
++			dropped = append(dropped, name)
++		}
++	}
++	drop("vus", opts.VUs.Valid)
++	drop("duration", opts.Duration.Valid)
++	drop("iterations", opts.Iterations.Valid)
++	drop("stages", opts.Stages != nil)
++	opts.VUs = null.Int{}
++	opts.Duration = types.NullDuration{}
++	opts.Iterations = null.Int{}
++	opts.Stages = nil
++
++	if selecting && len(dropped) > 0 {
++		logger.Warnf("--scenario overrode %s in %q configuration", strings.Join(dropped, ", "), layer)
++		dropped = nil
++	}
++
++	if once {
++		drop("executionSegment", opts.ExecutionSegment != nil)
++		drop("executionSegmentSequence", opts.ExecutionSegmentSequence != nil)
++		opts.ExecutionSegment = nil
++		opts.ExecutionSegmentSequence = nil
++		if len(dropped) > 0 {
++			logger.Warnf("--once overrode %s in %q configuration", strings.Join(dropped, ", "), layer)
++		}
++	}
++}
++
+ // mergeRunTags accumulates RunTags from each layer in precedence order (lowest first).
+ // On key collision, later (higher-priority) layers overwrite earlier ones.
+ // Returns nil when every layer is empty to preserve the codebase's "tags":null serialization.
+diff --git a/internal/cmd/once.go b/internal/cmd/once.go
+index e108818..615fea4 100644
+--- a/internal/cmd/once.go
++++ b/internal/cmd/once.go
+@@ -7,8 +7,6 @@ import (
+ 	"slices"
+ 	"strings"
+ 
+-	"github.com/sirupsen/logrus"
+-	"github.com/spf13/pflag"
+ 	"gopkg.in/guregu/null.v3"
+ 
+ 	"go.k6.io/k6/v2/errext"
+@@ -17,63 +15,6 @@ import (
+ 	"go.k6.io/k6/v2/lib/executor"
+ )
+ 
+-// --once writes the load itself, so a CLI shortcut would fight the scenario it writes.
+-func checkOnceConflicts(flags *pflag.FlagSet) error {
+-	if !getNullBool(flags, "once").Bool {
+-		return nil
+-	}
+-	for _, name := range []string{
+-		"vus", "duration", "iterations", "stage",
+-		"execution-segment", "execution-segment-sequence",
+-	} {
+-		if flags.Changed(name) {
+-			return errext.WithExitCodeIfNone(
+-				fmt.Errorf("--once cannot be combined with --%s", name), exitcodes.InvalidConfig)
+-		}
+-	}
+-	return nil
+-}
+-
+-// A shortcut left in a lower layer drops or rewrites the scenario applyOnce writes.
+-func dropOnceShortcuts(logger logrus.FieldLogger, layers map[string]*lib.Options) error {
+-	var unset lib.Options
+-
+-	// k6 merges the layers in this order, and the warning follows it.
+-	for _, name := range []string{"config", "script", "environment"} {
+-		o, ok := layers[name]
+-		if !ok {
+-			return fmt.Errorf("missing %q layer", name)
+-		}
+-
+-		var dropped []string
+-		drop := func(opt string, set bool) {
+-			if set {
+-				dropped = append(dropped, opt)
+-			}
+-		}
+-		drop("vus", o.VUs.Valid)
+-		drop("duration", o.Duration.Valid)
+-		drop("iterations", o.Iterations.Valid)
+-		drop("stages", o.Stages != nil)
+-		drop("executionSegment", o.ExecutionSegment != nil)
+-		drop("executionSegmentSequence", o.ExecutionSegmentSequence != nil)
+-
+-		// Clearing an unset shortcut changes nothing, so only the naming above needs a check.
+-		o.VUs = unset.VUs
+-		o.Duration = unset.Duration
+-		o.Iterations = unset.Iterations
+-		o.Stages = unset.Stages
+-		o.ExecutionSegment = unset.ExecutionSegment
+-		o.ExecutionSegmentSequence = unset.ExecutionSegmentSequence
+-
+-		if len(dropped) > 0 {
+-			logger.Warnf("--once overrode %s in %q configuration", strings.Join(dropped, ", "), name)
+-		}
+-	}
+-
+-	return nil
+-}
+-
+ // Bare --once never guesses which scenario runs, so several scenarios are ambiguous.
+ func rejectAmbiguousOnce(scenarios lib.ScenarioConfigs) error {
+ 	if len(scenarios) <= 1 {
+diff --git a/internal/cmd/once_test.go b/internal/cmd/once_test.go
+index 46e5d95..1f813b7 100644
+--- a/internal/cmd/once_test.go
++++ b/internal/cmd/once_test.go
+@@ -184,30 +184,25 @@ func TestOncePreservesScenarioAcrossLayers(t *testing.T) {
+ 	assert.Equal(t, &lib.ScenarioOptions{Browser: map[string]any{"type": "chromium"}}, sc.Options)
+ }
+ 
+-func TestDropOnceShortcutsWarnsOnlyWhenItDropsShortcuts(t *testing.T) {
++func TestDropExecutionShortcutsForOnce(t *testing.T) {
+ 	t.Parallel()
+ 
+ 	logger, hook := testutils.NewLoggerWithHook(t, logrus.WarnLevel)
+ 
+-	require.NoError(t, dropOnceShortcuts(logger, map[string]*lib.Options{
+-		"config":      {},
+-		"script":      {},
+-		"environment": {},
+-	}))
++	dropExecutionShortcuts(logger, "config", &lib.Options{}, false, true)
+ 	assert.Empty(t, hook.Drain())
+ 
+ 	segment, err := lib.NewExecutionSegmentFromString("0:1/2")
+ 	require.NoError(t, err)
+-	require.NoError(t, dropOnceShortcuts(logger, map[string]*lib.Options{
+-		"config": {VUs: null.IntFrom(1), Stages: []lib.Stage{
++	dropExecutionShortcuts(logger, "config", &lib.Options{
++		VUs: null.IntFrom(1), Stages: []lib.Stage{
+ 			{Duration: types.NullDurationFrom(time.Second), Target: null.IntFrom(1)},
+-		}},
+-		"script": {
+-			VUs: null.IntFrom(1), Duration: types.NullDurationFrom(time.Second),
+-			ExecutionSegment: segment,
+ 		},
+-		"environment": {Iterations: null.IntFrom(1)},
+-	}))
++	}, false, true)
++	dropExecutionShortcuts(logger, "script", &lib.Options{
++		VUs: null.IntFrom(1), Duration: types.NullDurationFrom(time.Second), ExecutionSegment: segment,
++	}, false, true)
++	dropExecutionShortcuts(logger, "environment", &lib.Options{Iterations: null.IntFrom(1)}, false, true)
+ 
+ 	entries := hook.Drain()
+ 	require.Len(t, entries, 3)
+diff --git a/internal/cmd/options.go b/internal/cmd/options.go
+index cbf5d76..a1d44f2 100644
+--- a/internal/cmd/options.go
++++ b/internal/cmd/options.go
+@@ -8,6 +8,8 @@ import (
+ 	"github.com/spf13/pflag"
+ 	"gopkg.in/guregu/null.v3"
+ 
++	"go.k6.io/k6/v2/errext"
++	"go.k6.io/k6/v2/errext/exitcodes"
+ 	"go.k6.io/k6/v2/internal/build"
+ 	"go.k6.io/k6/v2/lib"
+ 	"go.k6.io/k6/v2/lib/types"
+@@ -24,7 +26,8 @@ func optionFlagSet() *pflag.FlagSet {
+ 	flags := pflag.NewFlagSet("", 0)
+ 	flags.SortFlags = false
+ 
+-	flags.Bool("once", false, "run the test with 1 VU and 1 iteration")
++	flags.Bool("once", false, "run 1 iteration with 1 VU in each selected scenario")
++	flags.String("scenario", "", "run only the named scenarios (comma-separated)")
+ 	flags.Int64P("vus", "u", 1, "number of virtual users")
+ 	flags.DurationP("duration", "d", 0, "test duration limit")
+ 	flags.Int64P("iterations", "i", 0, "script total iteration limit (among all VUs)")
+@@ -80,7 +83,7 @@ func optionFlagSet() *pflag.FlagSet {
+ 
+ //nolint:funlen,gocognit,cyclop // this needs breaking up but probably should wait for croconf
+ func getOptions(flags *pflag.FlagSet) (lib.Options, error) {
+-	if err := checkOnceConflicts(flags); err != nil {
++	if err := checkExecutionFlagConflicts(flags); err != nil {
+ 		return lib.Options{}, err
+ 	}
+ 
+@@ -253,6 +256,33 @@ func getOptions(flags *pflag.FlagSet) (lib.Options, error) {
+ 	return opts, nil
+ }
+ 
++func checkExecutionFlagConflicts(flags *pflag.FlagSet) error {
++	once := getNullBool(flags, "once").Bool
++	modifier := "once"
++	if flags.Changed("scenario") {
++		modifier = "scenario"
++	} else if !once {
++		return nil
++	}
++	if err := checkFlagConflicts(flags, modifier, "vus", "duration", "iterations", "stage"); err != nil {
++		return err
++	}
++	if once {
++		return checkFlagConflicts(flags, "once", "execution-segment", "execution-segment-sequence")
++	}
++	return nil
++}
++
++func checkFlagConflicts(flags *pflag.FlagSet, name string, conflicts ...string) error {
++	for _, conflict := range conflicts {
++		if flags.Changed(conflict) {
++			return errext.WithExitCodeIfNone(
++				fmt.Errorf("--%s cannot be combined with --%s", name, conflict), exitcodes.InvalidConfig)
++		}
++	}
++	return nil
++}
++
+ func parseTagNameValue(nv string) (string, string, error) {
+ 	if nv == "" {
+ 		return "", "", errTagEmptyString
+diff --git a/internal/cmd/outputs_cloud.go b/internal/cmd/outputs_cloud.go
+index 70d0183..68f3da0 100644
+--- a/internal/cmd/outputs_cloud.go
++++ b/internal/cmd/outputs_cloud.go
+@@ -112,6 +112,10 @@ func createCloudTest(gs *state.GlobalState, test *loadedAndConfiguredTest) error
+ 	var testArchive *lib.Archive
+ 	if !test.derivedConfig.NoArchiveUpload.Bool {
+ 		testArchive = test.makeArchive()
++		if len(test.consolidatedConfig.scenarioNames) > 0 {
++			// The runner still has the original options at this point.
++			testArchive.Options = test.consolidatedConfig.Options
++		}
+ 	}
+ 
+ 	logger := gs.Logger.WithFields(logrus.Fields{"output": builtinOutputCloud.String()})
+diff --git a/internal/cmd/scenario.go b/internal/cmd/scenario.go
+new file mode 100644
+index 0000000..c0e1af5
+--- /dev/null
++++ b/internal/cmd/scenario.go
+@@ -0,0 +1,97 @@
++package cmd
++
++import (
++	"errors"
++	"fmt"
++	"maps"
++	"slices"
++	"strings"
++
++	"github.com/sirupsen/logrus"
++	"github.com/spf13/pflag"
++
++	"go.k6.io/k6/v2/errext"
++	"go.k6.io/k6/v2/errext/exitcodes"
++	"go.k6.io/k6/v2/lib"
++	"go.k6.io/k6/v2/metrics"
++)
++
++func getScenarioNames(flags *pflag.FlagSet) ([]string, error) {
++	selection := getNullString(flags, "scenario")
++	if !selection.Valid {
++		return nil, nil
++	}
++
++	var names []string
++	for name := range strings.SplitSeq(selection.String, ",") {
++		if name = strings.TrimSpace(name); name != "" {
++			names = append(names, name)
++		}
++	}
++	if len(names) == 0 {
++		return nil, errext.WithExitCodeIfNone(
++			errors.New("--scenario requires at least one scenario name"), exitcodes.InvalidConfig)
++	}
++	return names, nil
++}
++
++func selectScenarios(configured lib.ScenarioConfigs, names []string) (lib.ScenarioConfigs, error) {
++	selected := make(lib.ScenarioConfigs, len(names))
++	for _, name := range names {
++		scenario, ok := configured[name]
++		if !ok {
++			availability := "the script does not have any named scenario"
++			if len(configured) > 0 {
++				availability = "available scenarios: " + strings.Join(slices.Sorted(maps.Keys(configured)), ", ")
++			}
++			return nil, errext.WithExitCodeIfNone(
++				fmt.Errorf("scenario %q not found; %s", name, availability), exitcodes.InvalidConfig)
++		}
++		selected[name] = scenario
++	}
++	return selected, nil
++}
++
++func skipExcludedScenarioThresholds(logger logrus.FieldLogger, opts *lib.Options, configured lib.ScenarioConfigs) {
++	if len(configured) == len(opts.Scenarios) {
++		return
++	}
++
++	var skipped []string
++	for metricName := range opts.Thresholds {
++		name := thresholdScenario(metricName)
++		_, exists := configured[name]
++		_, selected := opts.Scenarios[name]
++		if name != "" && exists && !selected {
++			skipped = append(skipped, metricName)
++		}
++	}
++	if len(skipped) == 0 {
++		return
++	}
++
++	opts.Thresholds = maps.Clone(opts.Thresholds)
++	for _, metricName := range skipped {
++		delete(opts.Thresholds, metricName)
++	}
++	slices.Sort(skipped)
++	logger.Warnf("--scenario skipped thresholds for excluded scenarios: %s; "+
++		"these thresholds remain skipped even if another scenario emits matching tags", strings.Join(skipped, "; "))
++}
++
++func thresholdScenario(metricName string) string {
++	_, tags, err := metrics.ParseMetricName(metricName)
++	if err != nil {
++		// With --no-thresholds, malformed metric selectors can reach this point.
++		return ""
++	}
++	var name string
++	for _, tag := range tags {
++		key, value, _ := strings.Cut(tag, ":")
++		// Match AddSubmetric's handling of whitespace, quotes, and repeated tag keys.
++		if strings.Trim(strings.TrimSpace(key), `"'`) == metrics.TagScenario.String() {
++			name = strings.Trim(strings.TrimSpace(value), `"'`)
++		}
++	}
++	return name
++}
+diff --git a/internal/cmd/test_load.go b/internal/cmd/test_load.go
+index 90d05b8..fba5630 100644
+--- a/internal/cmd/test_load.go
++++ b/internal/cmd/test_load.go
+@@ -541,8 +541,11 @@ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 		if err != nil {
+ 			return nil, err
+ 		}
+-		// --once is CLI-only, so it rides on the CLI configuration layer.
+ 		cliConfig.once = getNullBool(cmd.Flags(), "once").Bool
++		cliConfig.scenarioNames, err = getScenarioNames(cmd.Flags())
++		if err != nil {
++			return nil, err
++		}
+ 	}
+ 
+ 	gs.Logger.Debug("Consolidating config layers...")
+@@ -552,10 +555,20 @@ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 		return nil, err
+ 	}
+ 
+-	if cliConfig.once {
+-		if err = rejectAmbiguousOnce(consolidatedConfig.Scenarios); err != nil {
++	configuredScenarios := consolidatedConfig.Scenarios
++	selecting := len(cliConfig.scenarioNames) > 0
++	if selecting {
++		consolidatedConfig.Scenarios, err = selectScenarios(configuredScenarios, cliConfig.scenarioNames)
++		if err != nil {
++			return nil, err
++		}
++	} else if cliConfig.once {
++		if err = rejectAmbiguousOnce(configuredScenarios); err != nil {
+ 			return nil, err
+ 		}
++	}
++
++	if cliConfig.once {
+ 		if consolidatedConfig.Options, err = applyOnce(consolidatedConfig.Options); err != nil {
+ 			return nil, err
+ 		}
+@@ -579,6 +592,10 @@ func (lt *loadedTest) consolidateDeriveAndValidateConfig(
+ 		}
+ 	}
+ 
++	if selecting {
++		skipExcludedScenarioThresholds(gs.Logger, &consolidatedConfig.Options, configuredScenarios)
++	}
++
+ 	derivedConfig, err := deriveAndValidateConfig(consolidatedConfig, lt.initRunner.IsExecutable, gs.Logger)
+ 	if err != nil {
+ 		return nil, err
+diff --git a/internal/cmd/tests/cmd_cloud_run_test.go b/internal/cmd/tests/cmd_cloud_run_test.go
+index a2b93ea..0ae5a1f 100644
+--- a/internal/cmd/tests/cmd_cloud_run_test.go
++++ b/internal/cmd/tests/cmd_cloud_run_test.go
+@@ -968,7 +968,13 @@ func (r *logPushRecorder) snapshot() (auths, bodies []string) {
+ // onto the mock server so the real logs host is never contacted.
+ func setupLocalExecutionProvMock(t *testing.T, ts *GlobalTestState) *logPushRecorder {
+ 	t.Helper()
++	return setupLocalExecutionProvMockWithUpload(t, ts, func(w http.ResponseWriter, _ *http.Request) {
++		w.WriteHeader(http.StatusOK)
++	})
++}
+ 
++func setupLocalExecutionProvMockWithUpload(t *testing.T, ts *GlobalTestState, upload http.HandlerFunc) *logPushRecorder {
++	t.Helper()
+ 	rec := &logPushRecorder{}
+ 	srv := provtest.NewServer(t)
+ 
+@@ -994,9 +1000,7 @@ func setupLocalExecutionProvMock(t *testing.T, ts *GlobalTestState) *logPushReco
+ 		writeProvJSON(w, http.StatusOK, resp)
+ 	})
+ 
+-	srv.HandlePresignedUpload(provtest.PresignedUploadPath, func(w http.ResponseWriter, _ *http.Request) {
+-		w.WriteHeader(http.StatusOK)
+-	})
++	srv.HandlePresignedUpload(provtest.PresignedUploadPath, upload)
+ 
+ 	srv.HandleFetchTestRun(provtest.DefaultTestRunID, []v6.TestProgress{
+ 		{Status: v6.StatusInitializing},
+diff --git a/internal/cmd/tests/cmd_scenario_test.go b/internal/cmd/tests/cmd_scenario_test.go
+new file mode 100644
+index 0000000..0bfec2c
+--- /dev/null
++++ b/internal/cmd/tests/cmd_scenario_test.go
+@@ -0,0 +1,281 @@
++package tests
++
++import (
++	"bytes"
++	"net/http"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/sirupsen/logrus"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++
++	"go.k6.io/k6/v2/errext/exitcodes"
++	"go.k6.io/k6/v2/internal/cmd"
++	"go.k6.io/k6/v2/internal/lib/testutils"
++	"go.k6.io/k6/v2/lib"
++	"go.k6.io/k6/v2/lib/fsext"
++)
++
++const scenarioScript = `
++	import { check } from 'k6';
++	import { Counter } from 'k6/metrics';
++
++	const hits = new Counter('hits');
++	export const options = {
++		cloud: { projectID: 123456 },
++		scenarios: {
++			api: { executor: 'per-vu-iterations', vus: 2, iterations: 1, exec: 'api' },
++			ui: { executor: 'shared-iterations', vus: 1, iterations: 2, exec: 'ui' },
++		},
++		thresholds: {
++			checks: ['rate==1'],
++			'hits{scenario:api}': ['count>0'],
++			'iterations{scenario:api}': ['count>0'],
++		},
++	};
++
++	export function ui() {
++		check(true, { 'ui ran': Boolean });
++		hits.add(1, { scenario: 'api' });
++		console.log('ran ui');
++	}
++	export function api() {
++		check(true, { 'api ran': Boolean });
++		hits.add(1);
++		console.log('ran api');
++	}
++	export default function () {}
++`
++
++const skippedScenarioThresholdsWarning = "--scenario skipped thresholds for excluded scenarios: " +
++	"hits{scenario:api}; iterations{scenario:api}; " +
++	"these thresholds remain skipped even if another scenario emits matching tags"
++
++func TestRunScenario(t *testing.T) {
++	t.Parallel()
++
++	for _, tc := range []struct {
++		name     string
++		flags    []string
++		uiIters  int
++		apiIters int
++		apiPlan  string
++	}{
++		{name: "one scenario", flags: []string{"--scenario=ui"}, uiIters: 2},
++		{
++			name: "both scenarios", flags: []string{"--scenario=ui, api, ui"},
++			uiIters: 2, apiIters: 2, apiPlan: "1 iterations for each of 2 VUs",
++		},
++		{name: "one scenario once", flags: []string{"--scenario=ui", "--once"}, uiIters: 1},
++		{
++			name: "both scenarios once", flags: []string{"--scenario=ui,api", "--once"},
++			uiIters: 1, apiIters: 1, apiPlan: "1 iterations shared among 1 VUs",
++		},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			t.Parallel()
++
++			ts := getSingleFileTestState(t, scenarioScript, append([]string{"--log-output=stdout"}, tc.flags...), 0)
++			cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++			stdout := ts.Stdout.String()
++			assert.Contains(t, stdout, "'rate==1' rate=100.00%")
++			assert.Equal(t, tc.uiIters, strings.Count(stdout, "ran ui"))
++			assert.Equal(t, tc.apiIters, strings.Count(stdout, "ran api"))
++			if tc.uiIters == 2 {
++				assert.Contains(t, stdout, "ui: 2 iterations shared among 1 VUs")
++			} else {
++				assert.Contains(t, stdout, "ui: 1 iterations shared among 1 VUs")
++			}
++			if tc.apiIters == 0 {
++				assert.Equal(t, 1, strings.Count(stdout, skippedScenarioThresholdsWarning))
++				assert.NotContains(t, stdout, "'count>0'")
++			} else {
++				assert.Contains(t, stdout, "api: "+tc.apiPlan)
++				assert.NotContains(t, stdout, "skipped thresholds")
++				assert.Equal(t, 2, strings.Count(stdout, "'count>0'"))
++			}
++		})
++	}
++}
++
++func TestRunScenarioOverridesLowerLayerShortcuts(t *testing.T) {
++	t.Parallel()
++
++	script := scenarioScript + `
++		options.vus = 3;
++		options.duration = '1s';
++		options.iterations = 5;
++		options.stages = [];
++	`
++	ts := getSingleFileTestState(t, script, []string{"--scenario=ui"}, 0)
++	configPath := ts.Flags.ConfigFilePath
++	require.NoError(t, ts.FS.MkdirAll(filepath.Dir(configPath), 0o755))
++	require.NoError(t, fsext.WriteFile(ts.FS, configPath, []byte(`{"vus": 7, "stages": []}`), 0o644))
++	ts.Env["K6_ITERATIONS"] = "10"
++
++	cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++	var warnings []string
++	for _, entry := range ts.LoggerHook.Drain() {
++		if entry.Level == logrus.WarnLevel {
++			warnings = append(warnings, entry.Message)
++		}
++	}
++	assert.Equal(t, []string{
++		`--scenario overrode vus, stages in "config" configuration`,
++		`--scenario overrode vus, duration, iterations, stages in "script" configuration`,
++		`--scenario overrode iterations in "environment" configuration`,
++		skippedScenarioThresholdsWarning,
++	}, warnings)
++	assert.Contains(t, ts.Stdout.String(), "ui: 2 iterations shared among 1 VUs")
++}
++
++func TestRunScenarioInvalidConfig(t *testing.T) {
++	t.Parallel()
++
++	for _, tc := range []struct {
++		name   string
++		flags  []string
++		script string
++		err    string
++	}{
++		{
++			name: "empty", flags: []string{"--scenario= , "}, script: scenarioScript,
++			err: "--scenario requires at least one scenario name",
++		},
++		{
++			name: "missing", flags: []string{"--scenario=ui,default"}, script: scenarioScript,
++			err: `scenario "default" not found; available scenarios: api, ui`,
++		},
++		{
++			name: "implicit default", flags: []string{"--scenario=default"}, script: "export default function () {}",
++			err: `scenario "default" not found; the script does not have any named scenario`,
++		},
++		{
++			name: "invalid excluded threshold", flags: []string{"--scenario=ui"},
++			script: scenarioScript + "options.thresholds['hits{scenario:api}'] = ['avg>0'];",
++			err:    "unsupported aggregation method avg",
++		},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			t.Parallel()
++
++			ts := getSingleFileTestState(t, tc.script, tc.flags, exitcodes.InvalidConfig)
++			cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++			logs := ts.LoggerHook.Drain()
++			assert.True(t, testutils.LogContains(logs, logrus.ErrorLevel, tc.err))
++			assert.False(t, testutils.LogContains(logs, logrus.InfoLevel, "ran ui"))
++		})
++	}
++
++	for _, flag := range []string{"vus=2", "duration=1s", "iterations=5", "stage=1s:5"} {
++		t.Run(flag, func(t *testing.T) {
++			t.Parallel()
++
++			ts := getSingleFileTestState(t, scenarioScript,
++				[]string{"--log-output=stdout", "--scenario=ui", "--" + flag}, exitcodes.InvalidConfig)
++			cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++			name, _, _ := strings.Cut(flag, "=")
++			assert.Contains(t, ts.Stdout.String(), "--scenario cannot be combined with --"+name)
++		})
++	}
++}
++
++func TestRunExplicitDefaultScenario(t *testing.T) {
++	t.Parallel()
++
++	script := scenarioScript + "options.scenarios.default = { executor: 'shared-iterations', iterations: 1 };"
++	ts := getSingleFileTestState(t, script, []string{"--scenario=default"}, 0)
++	cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++	assert.Contains(t, ts.Stdout.String(), "default: 1 iterations shared among 1 VUs")
++}
++
++func TestArchiveScenarioReplay(t *testing.T) {
++	t.Parallel()
++
++	// The selected workload can have an invalid threshold on an excluded
++	// scenario when threshold validation is disabled. The archive drops it.
++	script := scenarioScript + `
++		options.thresholds['hits{scenario:api}'] = ['invalid'];
++		options.thresholds['hits{kind:other}'] = ['count==0'];
++		options.thresholds['hits{scenario:unconfigured}'] = ['count==0'];
++		options.thresholds['iterations{scenario: "api", kind:other}'] = ['count>0'];
++	`
++	tarData := buildArchive(t, script, "--scenario=ui", "--no-thresholds")
++	arc, err := lib.ReadArchive(bytes.NewReader(tarData))
++	require.NoError(t, err)
++	assert.Equal(t, int64(2), mustExtractSingleSharedIterScenario(t, arc.Options).Iterations.Int64)
++	require.Len(t, arc.Options.Thresholds, 3)
++	assert.Contains(t, arc.Options.Thresholds, "checks")
++	assert.Contains(t, arc.Options.Thresholds, "hits{kind:other}")
++	assert.Contains(t, arc.Options.Thresholds, "hits{scenario:unconfigured}")
++
++	ts := NewGlobalTestState(t)
++	tarPath := filepath.Join(ts.Cwd, "archive.tar")
++	require.NoError(t, fsext.WriteFile(ts.FS, tarPath, tarData, 0o644))
++	ts.CmdArgs = []string{"k6", "run", "--log-output=stdout", tarPath}
++	cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++	stdout := ts.Stdout.String()
++	assert.Contains(t, stdout, "ui: 2 iterations shared among 1 VUs")
++	assert.Equal(t, 2, strings.Count(stdout, "ran ui"))
++	assert.NotContains(t, stdout, "ran api")
++	assert.NotContains(t, stdout, "skipped thresholds")
++}
++
++func TestCloudRunScenarioUploadsSelectedArchive(t *testing.T) {
++	t.Parallel()
++
++	_, tarData := uploadAndCaptureArchive(t,
++		[]string{"k6", "cloud", "run", "--scenario=ui", "test.js"}, nil, scenarioScript)
++	arc, err := lib.ReadArchive(bytes.NewReader(tarData))
++	require.NoError(t, err)
++	assertSelectedScenarioArchive(t, arc)
++}
++
++func TestCloudRunScenarioLocalExecution(t *testing.T) {
++	t.Parallel()
++
++	ts := makeTestState(t, scenarioScript,
++		[]string{"--log-output=stdout", "--scenario=ui", "--local-execution"})
++	archives := make(chan *lib.Archive, 1)
++	setupLocalExecutionProvMockWithUpload(t, ts, func(w http.ResponseWriter, r *http.Request) {
++		arc, err := lib.ReadArchive(r.Body)
++		if !assert.NoError(t, err) {
++			w.WriteHeader(http.StatusBadRequest)
++			return
++		}
++		archives <- arc
++		w.WriteHeader(http.StatusOK)
++	})
++	cmd.ExecuteWithGlobalState(ts.GlobalState)
++
++	stdout := ts.Stdout.String()
++	assert.Contains(t, stdout, "ui: 2 iterations shared among 1 VUs")
++	assert.Equal(t, 2, strings.Count(stdout, "ran ui"))
++	assert.NotContains(t, stdout, "ran api")
++	assert.Contains(t, stdout, skippedScenarioThresholdsWarning)
++
++	select {
++	case arc := <-archives:
++		assertSelectedScenarioArchive(t, arc)
++	default:
++		t.Fatal("expected a local execution archive upload")
++	}
++}
++
++func assertSelectedScenarioArchive(t *testing.T, arc *lib.Archive) {
++	t.Helper()
++
++	scenario := mustExtractSingleSharedIterScenario(t, arc.Options)
++	assert.Equal(t, "ui", scenario.GetName())
++	assert.Equal(t, int64(2), scenario.Iterations.Int64)
++	require.Len(t, arc.Options.Thresholds, 1)
++	assert.Contains(t, arc.Options.Thresholds, "checks")
++}
+diff --git a/internal/js/modules/k6/experimental/streams/tests/checkout.sh b/internal/js/modules/k6/experimental/streams/tests/checkout.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/js/modules/k6/webcrypto/tests/checkout.sh b/internal/js/modules/k6/webcrypto/tests/checkout.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/js/modules/k6/webcrypto/tests/generate-patches.sh b/internal/js/modules/k6/webcrypto/tests/generate-patches.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/js/tc39/checkout.sh b/internal/js/tc39/checkout.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/lib/summary/machinereadable/checkout.sh b/internal/lib/summary/machinereadable/checkout.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/lib/summary/machinereadable/clean.sh b/internal/lib/summary/machinereadable/clean.sh
+old mode 100755
+new mode 100644
+diff --git a/internal/lib/summary/machinereadable/generate.sh b/internal/lib/summary/machinereadable/generate.sh
+old mode 100755
+new mode 100644
+diff --git a/packaging/awscli-key.gpg b/packaging/awscli-key.gpg
+deleted file mode 100644
+index 5951848..0000000
+--- a/packaging/awscli-key.gpg
++++ /dev/null
+@@ -1,29 +0,0 @@
+------BEGIN PGP PUBLIC KEY BLOCK-----
+-
+-mQINBF2Cr7UBEADJZHcgusOJl7ENSyumXh85z0TRV0xJorM2B/JL0kHOyigQluUG
+-ZMLhENaG0bYatdrKP+3H91lvK050pXwnO/R7fB/FSTouki4ciIx5OuLlnJZIxSzx
+-PqGl0mkxImLNbGWoi6Lto0LYxqHN2iQtzlwTVmq9733zd3XfcXrZ3+LblHAgEt5G
+-TfNxEKJ8soPLyWmwDH6HWCnjZ/aIQRBTIQ05uVeEoYxSh6wOai7ss/KveoSNBbYz
+-gbdzoqI2Y8cgH2nbfgp3DSasaLZEdCSsIsK1u05CinE7k2qZ7KgKAUIcT/cR/grk
+-C6VwsnDU0OUCideXcQ8WeHutqvgZH1JgKDbznoIzeQHJD238GEu+eKhRHcz8/jeG
+-94zkcgJOz3KbZGYMiTh277Fvj9zzvZsbMBCedV1BTg3TqgvdX4bdkhf5cH+7NtWO
+-lrFj6UwAsGukBTAOxC0l/dnSmZhJ7Z1KmEWilro/gOrjtOxqRQutlIqG22TaqoPG
+-fYVN+en3Zwbt97kcgZDwqbuykNt64oZWc4XKCa3mprEGC3IbJTBFqglXmZ7l9ywG
+-EEUJYOlb2XrSuPWml39beWdKM8kzr1OjnlOm6+lpTRCBfo0wa9F8YZRhHPAkwKkX
+-XDeOGpWRj4ohOx0d2GWkyV5xyN14p2tQOCdOODmz80yUTgRpPVQUtOEhXQARAQAB
+-tCFBV1MgQ0xJIFRlYW0gPGF3cy1jbGlAYW1hem9uLmNvbT6JAlQEEwEIAD4WIQT7
+-Xbd/1cEYuAURraimMQrMRnJHXAUCXYKvtQIbAwUJB4TOAAULCQgHAgYVCgkICwIE
+-FgIDAQIeAQIXgAAKCRCmMQrMRnJHXJIXEAChLUIkg80uPUkGjE3jejvQSA1aWuAM
+-yzy6fdpdlRUz6M6nmsUhOExjVIvibEJpzK5mhuSZ4lb0vJ2ZUPgCv4zs2nBd7BGJ
+-MxKiWgBReGvTdqZ0SzyYH4PYCJSE732x/Fw9hfnh1dMTXNcrQXzwOmmFNNegG0Ox
+-au+VnpcR5Kz3smiTrIwZbRudo1ijhCYPQ7t5CMp9kjC6bObvy1hSIg2xNbMAN/Do
+-ikebAl36uA6Y/Uczjj3GxZW4ZWeFirMidKbtqvUz2y0UFszobjiBSqZZHCreC34B
+-hw9bFNpuWC/0SrXgohdsc6vK50pDGdV5kM2qo9tMQ/izsAwTh/d/GzZv8H4lV9eO
+-tEis+EpR497PaxKKh9tJf0N6Q1YLRHof5xePZtOIlS3gfvsH5hXA3HJ9yIxb8T0H
+-QYmVr3aIUes20i6meI3fuV36VFupwfrTKaL7VXnsrK2fq5cRvyJLNzXucg0WAjPF
+-RrAGLzY7nP1xeg1a0aeP+pdsqjqlPJom8OCWc1+6DWbg0jsC74WoesAqgBItODMB
+-rsal1y/q+bPzpsnWjzHV8+1/EtZmSc8ZUGSJOPkfC7hObnfkl18h+1QtKTjZme4d
+-H17gsBJr+opwJw/Zio2LMjQBOqlm3K1A4zFTh7wBC7He6KPQea1p2XAMgtvATtNe
+-YLZATHZKTJyiqA==
+-=vYOk
+------END PGP PUBLIC KEY BLOCK-----
+diff --git a/packaging/bin/create-deb-repo.sh b/packaging/bin/create-deb-repo.sh
+old mode 100755
+new mode 100644
+diff --git a/packaging/bin/create-msi-repo.sh b/packaging/bin/create-msi-repo.sh
+old mode 100755
+new mode 100644
+diff --git a/packaging/bin/create-rpm-repo.sh b/packaging/bin/create-rpm-repo.sh
+old mode 100755
+new mode 100644
+diff --git a/packaging/bin/entrypoint.sh b/packaging/bin/entrypoint.sh
+old mode 100755
+new mode 100644
+diff --git a/packaging/bin/generate_index.py b/packaging/bin/generate_index.py
+old mode 100755
+new mode 100644
+diff --git a/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/forms-post.html.tmpl b/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/forms-post.html.tmpl
+deleted file mode 100644
+index 169badf..0000000
+--- a/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/forms-post.html.tmpl
++++ /dev/null
+@@ -1,29 +0,0 @@
+-<!DOCTYPE html>
+-<html>
+-  <head>
+-  </head>
+-  <body>
+-  <!-- Example form from HTML5 spec http://www.w3.org/TR/html5/forms.html#writing-a-form's-user-interface -->
+-  <form method="post" action="{{.Prefix}}/post">
+-   <p><label>Customer name: <input name="custname"></label></p>
+-   <p><label>Telephone: <input type=tel name="custtel"></label></p>
+-   <p><label>E-mail address: <input type=email name="custemail"></label></p>
+-   <fieldset>
+-    <legend> Pizza Size </legend>
+-    <p><label> <input type=radio name=size value="small"> Small </label></p>
+-    <p><label> <input type=radio name=size value="medium"> Medium </label></p>
+-    <p><label> <input type=radio name=size value="large"> Large </label></p>
+-   </fieldset>
+-   <fieldset>
+-    <legend> Pizza Toppings </legend>
+-    <p><label> <input type=checkbox name="topping" value="bacon"> Bacon </label></p>
+-    <p><label> <input type=checkbox name="topping" value="cheese"> Extra Cheese </label></p>
+-    <p><label> <input type=checkbox name="topping" value="onion"> Onion </label></p>
+-    <p><label> <input type=checkbox name="topping" value="mushroom"> Mushroom </label></p>
+-   </fieldset>
+-   <p><label>Preferred delivery time: <input type=time min="11:00" max="21:00" step="900" name="delivery"></label></p>
+-   <p><label>Delivery instructions: <textarea name="comments"></textarea></label></p>
+-   <p><button>Submit order</button></p>
+-  </form>
+-  </body>
+-</html>
+diff --git a/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/index.html.tmpl b/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/index.html.tmpl
+deleted file mode 100644
+index 4e8a5fc..0000000
+--- a/vendor/github.com/mccutchen/go-httpbin/v2/httpbin/static/index.html.tmpl
++++ /dev/null
+@@ -1,201 +0,0 @@
+-<!DOCTYPE html>
+-<html>
+-<head>
+-  <meta http-equiv='content-type' value='text/html;charset=utf8'>
+-  <meta name='generator' value='Ronn/v0.7.3 (http://github.com/rtomayko/ronn/tree/0.7.3)'>
+-  <title>go-httpbin(1): HTTP Client Testing Service</title>
+-  <style type='text/css' media='all'>
+-  /* style: man */
+-  body#manpage {margin:0;background:#fff;}
+-  .mp {max-width:100ex;padding:0 9ex 1ex 4ex}
+-  .mp p,.mp pre,.mp ul,.mp ol,.mp dl {margin:0 0 20px 0}
+-  .mp h2 {margin:10px 0 0 0}
+-  .mp > p,.mp > pre,.mp > ul,.mp > ol,.mp > dl {margin-left:8ex}
+-  .mp h3 {margin:0 0 0 4ex}
+-  .mp dt {margin:0;clear:left}
+-  .mp dt.flush {float:left;width:8ex}
+-  .mp dd {margin:0 0 0 9ex}
+-  .mp h1,.mp h2,.mp h3,.mp h4 {clear:left}
+-  .mp pre {margin-bottom:20px}
+-  .mp pre+h2,.mp pre+h3 {margin-top:22px}
+-  .mp h2+pre,.mp h3+pre {margin-top:5px}
+-  .mp img {display:block;margin:auto}
+-  .mp h1.man-title {display:none}
+-  .mp,.mp code,.mp pre,.mp tt,.mp kbd,.mp samp,.mp h3,.mp h4 {font-family:monospace;font-size:14px;line-height:1.42857142857143}
+-  .mp h2 {font-size:16px;line-height:1.25}
+-  .mp h1 {font-size:20px;line-height:2}
+-  .mp,.mp code,.mp pre,.mp pre code,.mp tt,.mp kbd,.mp samp {color:#131211}
+-  .mp h1,.mp h2,.mp h3,.mp h4 {color:#030201}
+-  .mp u {text-decoration:underline}
+-  .mp code,.mp strong,.mp b {font-weight:bold;color:#131211}
+-  .mp em,.mp var {font-style:italic;color:#232221;text-decoration:none}
+-  .mp a,.mp a:link,.mp a:hover,.mp a code,.mp a pre,.mp a tt,.mp a kbd,.mp a samp {color:#0000ff}
+-  .mp b.man-ref {font-weight:normal;color:#434241}
+-  .mp pre {padding:0 4ex}
+-  .mp pre code {font-weight:normal;color:#434241}
+-  .mp h2+pre,h3+pre {padding-left:0}
+-  ol.man-decor,ol.man-decor li {margin:3px 0 10px 0;padding:0;float:left;width:33%;list-style-type:none;text-transform:uppercase;color:#999;letter-spacing:1px}
+-  ol.man-decor {width:100%}
+-  ol.man-decor li.tl {text-align:left}
+-  ol.man-decor li.tc {text-align:center;letter-spacing:4px}
+-  ol.man-decor li.tr {text-align:right;float:right}
+-  </style>
+-  <style type='text/css' media='all'>
+-  /* style: 80c */
+-  .mp {max-width:86ex}
+-  ul {list-style: None; margin-left: 1em!important}
+-  .man-navigation {left:101ex}
+-  </style>
+-</head>
+-
+-<body id='manpage'>
+-
+-
+-<div class='mp'>
+-<h1>go-httpbin(1)</h1>
+-<p>A golang port of the venerable <a href="https://httpbin.org/">httpbin.org</a> HTTP request &amp; response testing service.</p>
+-
+-<h2 id="ENDPOINTS">ENDPOINTS</h2>
+-
+-<ul>
+-<li><a href="{{.Prefix}}/"><code>{{.Prefix}}/</code></a> This page.</li>
+-<li><a href="{{.Prefix}}/absolute-redirect/6"><code>{{.Prefix}}/absolute-redirect/:n</code></a> 302 Absolute redirects <em>n</em> times.</li>
+-<li><a href="{{.Prefix}}/anything"><code>{{.Prefix}}/anything/:anything</code></a> Returns anything that is passed to request.</li>
+-<li><a href="{{.Prefix}}/base64/eyJzZXJ2ZXIiOiAiZ28taHR0cGJpbiJ9Cg==?content-type=application/json"><code>{{.Prefix}}/base64/:value?content-type=ct</code></a> Decodes a Base64-encoded string, with optional Content-Type.</li>
+-<li><a href="{{.Prefix}}/base64/decode/aHR0cGJpbmdvLm9yZw=="><code>{{.Prefix}}/base64/decode/:value?content-type=ct</code></a> Explicit URL for decoding a Base64 encoded string.</li>
+-<li><a href="{{.Prefix}}/base64/encode/httpbingo.org"><code>{{.Prefix}}/base64/encode/:value</code></a> Encodes a string into URL-safe Base64.</li>
+-<li><a href="{{.Prefix}}/basic-auth/user/password"><code>{{.Prefix}}/basic-auth/:user/:password</code></a> Challenges HTTPBasic Auth.</li>
+-<li><a href="{{.Prefix}}/bearer"><code>{{.Prefix}}/bearer</code></a> Checks Bearer token header - returns 401 if not set.</li>
+-<li><a href="{{.Prefix}}/brotli"><code><del>{{.Prefix}}/brotli</del></code></a> Returns brotli-encoded data.</del> <i>Not implemented!</i></li>
+-<li><a href="{{.Prefix}}/bytes/1024"><code>{{.Prefix}}/bytes/:n</code></a> Generates <em>n</em> random bytes of binary data, accepts optional <em>seed</em> integer parameter.</li>
+-<li><a href="{{.Prefix}}/cache"><code>{{.Prefix}}/cache</code></a> Returns 200 unless an If-Modified-Since or If-None-Match header is provided, when it returns a 304.</li>
+-<li><a href="{{.Prefix}}/cache/60"><code>{{.Prefix}}/cache/:n</code></a> Sets a Cache-Control header for <em>n</em> seconds.</li>
+-<li><a href="{{.Prefix}}/cookies"><code>{{.Prefix}}/cookies</code></a> Returns cookie data.</li>
+-<li><a href="{{.Prefix}}/cookies/delete?k1=&amp;k2="><code>{{.Prefix}}/cookies/delete?name</code></a> Deletes one or more simple cookies.</li>
+-<li><a href="{{.Prefix}}/cookies/set?k1=v1&amp;k2=v2&amp;attr[SameSite]=lax"><code>{{.Prefix}}/cookies/set?name=value&attr[Name]=value</code></a> Sets one or more simple cookies with optional attribute overrides <code>?attr[SameSite]=lax</code>).</li>
+-<li><a href="{{.Prefix}}/deflate"><code>{{.Prefix}}/deflate</code></a> Returns deflate-encoded data.</li>
+-<li><a href="{{.Prefix}}/delay/3"><code>{{.Prefix}}/delay/:n</code></a> Delays responding for <em>min(n, 10)</em> seconds.</li>
+-<li><code>{{.Prefix}}/delete</code> Returns request data.  Allows only <code>DELETE</code> requests.</li>
+-<li><a href="{{.Prefix}}/deny"><code>{{.Prefix}}/deny</code></a> Denied by robots.txt file.</li>
+-<li><a href="{{.Prefix}}/digest-auth/auth/user/password"><code>{{.Prefix}}/digest-auth/:qop/:user/:password</code></a> Challenges HTTP Digest Auth using default MD5 algorithm</li>
+-<li><a href="{{.Prefix}}/digest-auth/auth/user/password/SHA-256"><code>{{.Prefix}}/digest-auth/:qop/:user/:password/:algorithm</code></a> Challenges HTTP Digest Auth using specified algorithm (MD5 or SHA-256)</li>
+-<li><a href="{{.Prefix}}/drip?code=200&amp;numbytes=5&amp;duration=5"><code>{{.Prefix}}/drip?numbytes=n&amp;duration=s&amp;delay=s&amp;code=code</code></a> Drips data over the given duration after an optional initial delay, simulating a slow HTTP server.</li>
+-<li><a href="{{.Prefix}}/dump/request"><code>{{.Prefix}}/dump/request</code></a> Returns the given request in its HTTP/1.x wire approximate representation.</li>
+-<li><a href="{{.Prefix}}/encoding/utf8"><code>{{.Prefix}}/encoding/utf8</code></a> Returns page containing UTF-8 data.</li>
+-<li><a href="{{.Prefix}}/env"><code>{{.Prefix}}/env</code></a> Returns all environment variables named with <code>HTTPBIN_ENV_</code> prefix.</li>
+-<li><a href="{{.Prefix}}/etag/etag"><code>{{.Prefix}}/etag/:etag</code></a> Assumes the resource has the given etag and responds to If-None-Match header with a 200 or 304 and If-Match with a 200 or 412 as appropriate.</li>
+-<li><a href="{{.Prefix}}/forms/post"><code>{{.Prefix}}/forms/post</code></a> HTML form that submits to <em>{{.Prefix}}/post</em></li>
+-<li><a href="{{.Prefix}}/get"><code>{{.Prefix}}/get</code></a> Returns GET data.</li>
+-<li><a href="{{.Prefix}}/gzip"><code>{{.Prefix}}/gzip</code></a> Returns gzip-encoded data.</li>
+-<li><code>{{.Prefix}}/head</code> Returns response headers.  Allows only <code>HEAD</code> requests.</li>
+-<li><a href="{{.Prefix}}/headers"><code>{{.Prefix}}/headers</code></a> Returns request header dict.</li>
+-<li><a href="{{.Prefix}}/hidden-basic-auth/user/password"><code>{{.Prefix}}/hidden-basic-auth/:user/:password</code></a> 404'd BasicAuth.</li>
+-<li><a href="{{.Prefix}}/html"><code>{{.Prefix}}/html</code></a> Renders an HTML Page.</li>
+-<li><a href="{{.Prefix}}/hostname"><code>{{.Prefix}}/hostname</code></a> Returns the name of the host serving the request.</li>
+-<li><a href="{{.Prefix}}/image"><code>{{.Prefix}}/image</code></a> Returns page containing an image based on sent Accept header.</li>
+-<li><a href="{{.Prefix}}/image/jpeg"><code>{{.Prefix}}/image/jpeg</code></a> Returns a JPEG image.</li>
+-<li><a href="{{.Prefix}}/image/png"><code>{{.Prefix}}/image/png</code></a> Returns a PNG image.</li>
+-<li><a href="{{.Prefix}}/image/svg"><code>{{.Prefix}}/image/svg</code></a> Returns a SVG image.</li>
+-<li><a href="{{.Prefix}}/image/webp"><code>{{.Prefix}}/image/webp</code></a> Returns a WEBP image.</li>
+-<li><a href="{{.Prefix}}/ip"><code>{{.Prefix}}/ip</code></a> Returns Origin IP.</li>
+-<li><a href="{{.Prefix}}/json"><code>{{.Prefix}}/json</code></a> Returns JSON.</li>
+-<li><a href="{{.Prefix}}/jsonl?count=10&amp;duration=5s&amp;delay=1s&amp;jitter=0.5"><code>{{.Prefix}}/jsonl?count=10&amp;duration=5s&amp;delay=1s&amp;jitter=0.5</code></a> Streams <em>count</em> lines of <a href="https://jsonlines.org/">JSON Lines</a> data over an optional <em>duration</em> after an optional initial <em>delay</em>, with optional <em>jitter</em> ratio (0.0-1.0) to randomize timing between lines.</li>
+-<li><a href="{{.Prefix}}/links/10"><code>{{.Prefix}}/links/:n</code></a> Returns page containing <em>n</em> HTML links.</li>
+-<li><code>{{.Prefix}}/patch</code> Returns request data.  Allows only <code>PATCH</code> requests.</li>
+-<li><code>{{.Prefix}}/post</code> Returns request data.  Allows only <code>POST</code> requests.</li>
+-<li><code>{{.Prefix}}/put</code> Returns request data.  Allows only <code>PUT</code> requests.</li>
+-<li><a href="{{.Prefix}}/range/:n"><code>{{.Prefix}}/range/1024?duration=s&amp;chunk_size=code</code></a> Streams <em>n</em> bytes, and allows specifying a <em>Range</em> header to select a subset of the data. Accepts a <em>chunk_size</em> and request <em>duration</em> parameter.</li>
+-<li><a href="{{.Prefix}}/redirect-to?status_code=307&amp;url=http%3A%2F%2Fexample.com%2F"><code>{{.Prefix}}/redirect-to?url=foo&status_code=307</code></a> 307 Redirects to the <em>foo</em> URL.</li>
+-<li><a href="{{.Prefix}}/redirect-to?url=http%3A%2F%2Fexample.com%2F"><code>{{.Prefix}}/redirect-to?url=foo</code></a> 302 Redirects to the <em>foo</em> URL.</li>
+-<li><a href="{{.Prefix}}/redirect/6"><code>{{.Prefix}}/redirect/:n</code></a> 302 Redirects <em>n</em> times.</li>
+-<li><a href="{{.Prefix}}/relative-redirect/6"><code>{{.Prefix}}/relative-redirect/:n</code></a> 302 Relative redirects <em>n</em> times.</li>
+-<li><a href="{{.Prefix}}/response-headers?Server=httpbin&amp;Content-Type=text%2Fplain%3B+charset%3DUTF-8"><code>{{.Prefix}}/response-headers?key=val</code></a> Returns given response headers.</li>
+-<li><a href="{{.Prefix}}/robots.txt"><code>{{.Prefix}}/robots.txt</code></a> Returns some robots.txt rules.</li>
+-<li><a href="{{.Prefix}}/sse?delay=1s&amp;duration=5s&count=10"><code>{{.Prefix}}/sse?delay=1s&amp;duration=5s&count=10</code></a> a stream of server-sent events.</li>
+-<li><a href="{{.Prefix}}/status/418"><code>{{.Prefix}}/status/:code</code></a> Returns given HTTP Status code.</li>
+-<li><a href="{{.Prefix}}/stream-bytes/1024"><code>{{.Prefix}}/stream-bytes/:n</code></a> Streams <em>n</em> random bytes of binary data, accepts optional <em>seed</em> and <em>chunk_size</em> integer parameters.</li>
+-<li><a href="{{.Prefix}}/stream/20"><code>{{.Prefix}}/stream/:n</code></a> Streams <em>min(n, 100)</em> lines.</li>
+-<li><a href="{{.Prefix}}/trailers?trailer1=value1&amp;trailer2=value2"><code>{{.Prefix}}/trailers?key=val</code></a> Returns JSON response with query params added as HTTP Trailers.</li>
+-<li><a href="{{.Prefix}}/unstable"><code>{{.Prefix}}/unstable</code></a> Fails half the time, accepts optional <em>failure_rate</em> float and <em>seed</em> integer parameters.</li>
+-<li><code>{{.Prefix}}/upload</code> Discards the body of <code>POST</code>/<code>PUT</code>/<code>PATCH</code> requests, for testing upload performance.</li>
+-<li><a href="{{.Prefix}}/user-agent"><code>{{.Prefix}}/user-agent</code></a> Returns user-agent.</li>
+-<li><a href="{{.Prefix}}/uuid"><code>{{.Prefix}}/uuid</code></a> Generates a <a href="https://en.wikipedia.org/wiki/Universally_unique_identifier">UUIDv4</a> value.</li>
+-<li><a href="{{.Prefix}}/websocket/echo?max_fragment_size=2048&amp;max_message_size=10240"><code>{{.Prefix}}/websocket/echo?max_fragment_size=2048&amp;max_message_size=10240</code></a> A WebSocket echo service.</li>
+-<li><a href="{{.Prefix}}/xml"><code>{{.Prefix}}/xml</code></a> Returns some XML</li>
+-</ul>
+-
+-<h2 id="DESCRIPTION">DESCRIPTION</h2>
+-
+-<p>Testing an HTTP Library can become difficult sometimes. <a href="http://requestb.in">RequestBin</a> is fantastic for testing POST requests, but doesn't let you control the response. This exists to cover all kinds of HTTP scenarios. Additional endpoints are being considered.</p>
+-
+-<p>All endpoint responses are JSON-encoded.</p>
+-
+-<h2 id="EXAMPLES">EXAMPLES</h2>
+-
+-<h3 id="-curl-http-httpbin-org-ip">$ curl https://httpbingo.org/ip</h3>
+-
+-<pre><code>{"origin":"73.238.9.52, 77.83.142.42"}
+-</code></pre>
+-
+-<h3 id="-curl-http-httpbin-org-user-agent">$ curl https://httpbingo.org/user-agent</h3>
+-
+-<pre><code>{"user-agent":"curl/7.64.1"}</code></pre>
+-
+-<h3 id="-curl-http-httpbin-org-get">$ curl https://httpbingo.org/get?foo=bar</h3>
+-
+-<pre><code>{
+-  "args": {
+-    "foo": [
+-      "bar"
+-    ]
+-  },
+-  "headers": {
+-    "Accept": [
+-      "*/*"
+-    ],
+-    "Host": [
+-      "httpbingo.org"
+-    ],
+-    "User-Agent": [
+-      "curl/7.64.1"
+-    ]
+-  },
+-  "origin": "73.238.9.52, 77.83.142.42",
+-  "url": "https://httpbingo.org/get?foo=bar"
+-}
+-</code></pre>
+-
+-<h3 id="-curl-http-httpbin-org-dump-request">$ curl https://httpbingo.org/dump/request?foo=bar</h3>
+-
+-<pre><code>GET /dump/request?foo=bar HTTP/1.1
+-Host: httpbingo.org
+-Accept: */*
+-User-Agent: curl/7.64.1
+-</code></pre>
+-
+-<h3 id="-curl-I-http-httpbin-org-status-418">$ curl -I https://httpbingo.org/status/418</h3>
+-
+-<pre><code>HTTP/1.1 418 I'm a teapot
+-Access-Control-Allow-Credentials: true
+-Access-Control-Allow-Origin: *
+-X-More-Info: http://tools.ietf.org/html/rfc2324
+-Date: Tue, 13 Jul 2021 13:12:37 GMT
+-Content-Length: 0
+-</code></pre>
+-
+-
+-<h2 id="AUTHOR">AUTHOR</h2>
+-
+-<p>Ported to Go by <a href="https://github.com/mccutchen">Will McCutchen</a>.</p>
+-<p>From <a href="https://httpbin.org/">the original</a> <a href="https://kennethreitz.org/">Kenneth Reitz</a> project.</p>
+-
+-<h2 id="SEE-ALSO">SEE ALSO</h2>
+-
+-<p><a href="https://httpbin.org/">httpbin.org</a> &mdash; the original httpbin</p>
+-
+-</div>
+-
+-<a href="https://github.com/mccutchen/go-httpbin" class="github-corner" aria-label="Fork me on GitHub"><svg width="80" height="80" viewBox="0 0 250 250" style="fill:#ff0083; color:#fff; position: absolute; top: 0; border: 0; right: 0;" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"/><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"/><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"/></svg></a><style>.github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}</style>
+-
+-</body>
+-</html>

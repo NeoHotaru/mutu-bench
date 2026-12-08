@@ -1,0 +1,87 @@
+{
+  "runId": "d1-a2-r1-20261208-123035",
+  "taskId": "D1",
+  "arm": 2,
+  "rep": 1,
+  "smoke": false,
+  "group": "pilot",
+  "limitMin": 90,
+  "models": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-d1",
+  "imageId": "sha256:59ddb271a932fe236c509d88482242fde9bd0af9e9f612be1b267ba2addba6bd",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T12:30:35.274Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "1c9cdccf5d52f4365371734cfae3b52caacedce8",
+  "containerIp": "172.22.0.4",
+  "startedAt": "2026-12-08T12:30:40.515Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T12:30:40.093395204Z",
+  "containerFinishedAt": "2026-12-08T12:39:17.995181582Z",
+  "wallSeconds": 518,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 0,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 0,
+      "changed": false
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 0,
+      "changed": false
+    }
+  ],
+  "proxy": {
+    "allowed": 38,
+    "denied": 22
+  },
+  "harnessFinishedAt": "2026-12-08T12:39:29.566Z"
+}

@@ -1,0 +1,1144 @@
+diff --git a/client/client.go b/client/client.go
+index 5d9ebb5..53144b4 100644
+--- a/client/client.go
++++ b/client/client.go
+@@ -23,6 +23,7 @@ import (
+ 	"time"
+ 
+ 	"github.com/fxamacker/cbor/v2"
++	"github.com/gofiber/fiber/v3/internal/crosshost"
+ 	"github.com/gofiber/fiber/v3/log"
+ 
+ 	"github.com/gofiber/utils/v2"
+@@ -68,6 +69,10 @@ type Client struct {
+ 	userResponseHooks    []ResponseHook
+ 	builtinResponseHooks []ResponseHook
+ 
++	// redirectSensitiveHeaders is replaced as a whole, never changed in place,
++	// so a reader may keep the slice it loaded under mu.
++	redirectSensitiveHeaders []string
++
+ 	timeout                   time.Duration
+ 	mu                        sync.RWMutex
+ 	isDebug                   bool
+@@ -95,8 +100,55 @@ func (c *Client) DoDeadline(req *fasthttp.Request, resp *fasthttp.Response, dead
+ }
+ 
+ // DoRedirects executes the request following redirects up to maxRedirects.
++//
++// When a redirect leaves the host, the credential headers (Authorization,
++// Proxy-Authorization, Proxy-Authenticate, WWW-Authenticate, Cookie and
++// Cookie2) and the client's RedirectSensitiveHeaders are dropped from req for
++// the rest of the chain.
+ func (c *Client) DoRedirects(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int) error {
+-	return c.transport.DoRedirects(req, resp, maxRedirects)
++	return c.followRedirectsDropping(req, resp, maxRedirects, c.redirectSensitiveNames())
++}
++
++// followRedirectsDropping follows redirects, dropping the headers named in sensitive in
++// addition to the built-in set once a redirect leaves the host.
++func (c *Client) followRedirectsDropping(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error {
++	return doRedirectsDropping(c.transport, req, resp, maxRedirects, sensitive)
++}
++
++// redirectSensitiveNames returns the client's list without copying it: the
++// slice is replaced on every change, never written in place.
++func (c *Client) redirectSensitiveNames() []string {
++	c.mu.RLock()
++	defer c.mu.RUnlock()
++
++	return c.redirectSensitiveHeaders
++}
++
++// RedirectSensitiveHeaders returns a copy of the extra header names dropped
++// when a redirect leaves the host, or nil when none is set.
++func (c *Client) RedirectSensitiveHeaders() []string {
++	return copyNames(c.redirectSensitiveNames())
++}
++
++// SetRedirectSensitiveHeaders sets request headers, beyond the built-in
++// credential set (Authorization, Proxy-Authorization, Proxy-Authenticate,
++// WWW-Authenticate, Cookie and Cookie2), that are dropped when a redirect
++// leaves the host, such as an application's own "X-Api-Key". Redirects within
++// the same host keep them, and names match case-insensitively. Every request
++// sent through the client drops them, together with the request's own
++// RedirectSensitiveHeaders.
++//
++// Each name is trimmed of surrounding whitespace, blank ones are dropped, and
++// the client keeps its own copy. A call replaces the previous list; a call
++// with no names, or only blank ones, clears it.
++func (c *Client) SetRedirectSensitiveHeaders(names ...string) *Client {
++	normalized := crosshost.NormalizeNames(names)
++
++	c.mu.Lock()
++	defer c.mu.Unlock()
++
++	c.redirectSensitiveHeaders = normalized
++	return c
+ }
+ 
+ // CloseIdleConnections closes idle connections on the underlying fasthttp transport when supported.
+@@ -876,6 +928,7 @@ func (c *Client) Reset() {
+ 	c.retryConfig = nil
+ 	c.isDebug = false
+ 	c.isPathNormalizingDisabled = false
++	c.redirectSensitiveHeaders = nil
+ 
+ 	if c.cookieJar != nil {
+ 		c.cookieJar.Release()
+@@ -892,19 +945,24 @@ func (c *Client) Reset() {
+ // JSON is used as the default serialization mechanism. The priority is:
+ // Body > FormData > File.
+ type Config struct {
+-	Ctx                    context.Context //nolint:containedctx // It's needed to be stored in the config.
+-	Body                   any
+-	Header                 map[string]string
+-	Param                  map[string]string
+-	Cookie                 map[string]string
+-	PathParam              map[string]string
+-	FormData               map[string]string
+-	UserAgent              string
+-	Referer                string
+-	File                   []*File
+-	Timeout                time.Duration
+-	MaxRedirects           int
+-	DisablePathNormalizing bool
++	Ctx       context.Context //nolint:containedctx // It's needed to be stored in the config.
++	Body      any
++	Header    map[string]string
++	Param     map[string]string
++	Cookie    map[string]string
++	PathParam map[string]string
++	FormData  map[string]string
++	UserAgent string
++	Referer   string
++	File      []*File
++	// RedirectSensitiveHeaders, when non-empty, sets the request's extra
++	// header names dropped when a redirect leaves the host (see
++	// Request.SetRedirectSensitiveHeaders). A nil or empty list leaves the
++	// request's own names alone.
++	RedirectSensitiveHeaders []string
++	Timeout                  time.Duration
++	MaxRedirects             int
++	DisablePathNormalizing   bool
+ }
+ 
+ // setConfigToRequest sets the parameters passed via Config to the Request.
+@@ -954,6 +1012,10 @@ func setConfigToRequest(req *Request, config ...Config) {
+ 		req.SetDisablePathNormalizing(true)
+ 	}
+ 
++	if len(cfg.RedirectSensitiveHeaders) != 0 {
++		req.SetRedirectSensitiveHeaders(cfg.RedirectSensitiveHeaders...)
++	}
++
+ 	if cfg.Body != nil {
+ 		switch v := cfg.Body.(type) {
+ 		case []byte:
+diff --git a/client/core.go b/client/core.go
+index 98b7771..27168a1 100644
+--- a/client/core.go
++++ b/client/core.go
+@@ -67,6 +67,7 @@ func (c *core) execFunc() (*Response, error) {
+ 	// transport is still finishing, so reading the flag from the goroutine races.
+ 	reqOwned := c.req.clientOwned
+ 	maxRedirects := c.req.maxRedirects
++	sensitive := joinNames(c.client.redirectSensitiveNames(), c.req.redirectSensitiveHeaders)
+ 	method := string(reqv.Header.Method())
+ 	followRedirects := maxRedirects > 0 && (method == fiber.MethodGet || method == fiber.MethodHead || method == fiber.MethodQuery)
+ 
+@@ -99,13 +100,13 @@ func (c *core) execFunc() (*Response, error) {
+ 			// Use an exponential backoff retry strategy.
+ 			err = retry.NewExponentialBackoff(*cfg).Retry(func() error {
+ 				if followRedirects {
+-					return c.client.DoRedirects(reqv, respv, maxRedirects)
++					return c.client.followRedirectsDropping(reqv, respv, maxRedirects, sensitive)
+ 				}
+ 				return c.client.Do(reqv, respv)
+ 			})
+ 		} else {
+ 			if followRedirects {
+-				err = c.client.DoRedirects(reqv, respv, maxRedirects)
++				err = c.client.followRedirectsDropping(reqv, respv, maxRedirects, sensitive)
+ 			} else {
+ 				err = c.client.Do(reqv, respv)
+ 			}
+diff --git a/client/redirect_sensitive_test.go b/client/redirect_sensitive_test.go
+new file mode 100644
+index 0000000..d65b2f0
+--- /dev/null
++++ b/client/redirect_sensitive_test.go
+@@ -0,0 +1,212 @@
++package client
++
++import (
++	"testing"
++
++	"github.com/gofiber/fiber/v3"
++	"github.com/stretchr/testify/require"
++	"github.com/valyala/fasthttp"
++)
++
++func Test_Client_RedirectSensitiveHeaders(t *testing.T) {
++	t.Parallel()
++
++	t.Run("unset is nil", func(t *testing.T) {
++		t.Parallel()
++		require.Nil(t, New().RedirectSensitiveHeaders())
++	})
++
++	t.Run("trimmed, blank dropped and copied", func(t *testing.T) {
++		t.Parallel()
++		names := []string{" X-Api-Key ", "", "\t", "X-Other"}
++		c := New().SetRedirectSensitiveHeaders(names...)
++		names[0] = "Changed"
++		require.Equal(t, []string{"X-Api-Key", "X-Other"}, c.RedirectSensitiveHeaders())
++
++		got := c.RedirectSensitiveHeaders()
++		got[0] = "Changed"
++		require.Equal(t, []string{"X-Api-Key", "X-Other"}, c.RedirectSensitiveHeaders())
++	})
++
++	t.Run("replaced and cleared", func(t *testing.T) {
++		t.Parallel()
++		c := New().SetRedirectSensitiveHeaders("X-A")
++		c.SetRedirectSensitiveHeaders("X-B")
++		require.Equal(t, []string{"X-B"}, c.RedirectSensitiveHeaders())
++		c.SetRedirectSensitiveHeaders(" ", "")
++		require.Nil(t, c.RedirectSensitiveHeaders())
++		c.SetRedirectSensitiveHeaders("X-C")
++		c.SetRedirectSensitiveHeaders()
++		require.Nil(t, c.RedirectSensitiveHeaders())
++	})
++
++	t.Run("reset clears", func(t *testing.T) {
++		t.Parallel()
++		c := New().SetRedirectSensitiveHeaders("X-A")
++		c.Reset()
++		require.Nil(t, c.RedirectSensitiveHeaders())
++	})
++}
++
++func Test_Request_RedirectSensitiveHeaders(t *testing.T) {
++	t.Parallel()
++
++	t.Run("setter and getter", func(t *testing.T) {
++		t.Parallel()
++		req := AcquireRequest()
++		defer ReleaseRequest(req)
++
++		require.Nil(t, req.RedirectSensitiveHeaders())
++
++		names := []string{" X-Api-Key", " "}
++		req.SetRedirectSensitiveHeaders(names...)
++		names[0] = "Changed"
++		require.Equal(t, []string{"X-Api-Key"}, req.RedirectSensitiveHeaders())
++
++		got := req.RedirectSensitiveHeaders()
++		got[0] = "Changed"
++		require.Equal(t, []string{"X-Api-Key"}, req.RedirectSensitiveHeaders())
++
++		req.SetRedirectSensitiveHeaders()
++		require.Nil(t, req.RedirectSensitiveHeaders())
++	})
++
++	t.Run("reset clears", func(t *testing.T) {
++		t.Parallel()
++		req := AcquireRequest()
++		defer ReleaseRequest(req)
++
++		req.SetRedirectSensitiveHeaders("X-Api-Key")
++		req.Reset()
++		require.Nil(t, req.RedirectSensitiveHeaders())
++	})
++
++	t.Run("config sets a non-empty list only", func(t *testing.T) {
++		t.Parallel()
++		req := AcquireRequest()
++		defer ReleaseRequest(req)
++
++		req.SetRedirectSensitiveHeaders("X-Own")
++		setConfigToRequest(req, Config{})
++		require.Equal(t, []string{"X-Own"}, req.RedirectSensitiveHeaders())
++		setConfigToRequest(req, Config{RedirectSensitiveHeaders: []string{}})
++		require.Equal(t, []string{"X-Own"}, req.RedirectSensitiveHeaders())
++
++		setConfigToRequest(req, Config{RedirectSensitiveHeaders: []string{" X-Cfg "}})
++		require.Equal(t, []string{"X-Cfg"}, req.RedirectSensitiveHeaders())
++	})
++}
++
++// TestDoRedirectsWithClient_StripsSensitiveNames checks the extra names the
++// loop is handed, in every spelling, once a redirect leaves the host.
++func TestDoRedirectsWithClient_StripsSensitiveNames(t *testing.T) {
++	t.Parallel()
++
++	run := func(t *testing.T, location string) *fasthttp.Request {
++		t.Helper()
++		req := fasthttp.AcquireRequest()
++		t.Cleanup(func() { fasthttp.ReleaseRequest(req) })
++		req.Header.DisableNormalizing()
++		req.SetRequestURI("http://example.com/start")
++		req.Header.Set("x-api-key", "lower")
++		req.Header.Set("X-API-KEY", "upper")
++		req.Header.Set("X-Kept", "kept")
++		resp := fasthttp.AcquireResponse()
++		defer fasthttp.ReleaseResponse(resp)
++
++		client := &stubRedirectClient{calls: []stubRedirectCall{
++			{status: new(fasthttp.StatusFound), location: new(location)},
++			{status: new(fasthttp.StatusOK)},
++		}}
++		require.NoError(t, doRedirectsWithClient(req, resp, 5, client, "X-Api-Key"))
++		return req
++	}
++
++	t.Run("cross host", func(t *testing.T) {
++		t.Parallel()
++		req := run(t, "http://attacker.example/collect")
++		require.Empty(t, req.Header.Peek("x-api-key"))
++		require.Empty(t, req.Header.Peek("X-API-KEY"))
++		require.Equal(t, "kept", string(req.Header.Peek("X-Kept")))
++	})
++
++	t.Run("same host", func(t *testing.T) {
++		t.Parallel()
++		req := run(t, "http://example.com/next")
++		require.Equal(t, "lower", string(req.Header.Peek("x-api-key")))
++		require.Equal(t, "upper", string(req.Header.Peek("X-API-KEY")))
++	})
++}
++
++// TestClient_RedirectSensitiveHeaders_EndToEnd drives the transport New()
++// builds: the client's and the request's names are both dropped off the host
++// and both kept on it, and the request the caller built keeps its headers.
++func TestClient_RedirectSensitiveHeaders_EndToEnd(t *testing.T) {
++	t.Parallel()
++
++	server := startTestServer(t, func(app *fiber.App) {
++		app.Get("/start", func(c fiber.Ctx) error {
++			return c.Redirect().Status(fiber.StatusFound).To("http://attacker.example/collect")
++		})
++		app.Get("/same-host", func(c fiber.Ctx) error {
++			return c.Redirect().Status(fiber.StatusFound).To("http://example.com/collect")
++		})
++		app.Get("/collect", func(c fiber.Ctx) error {
++			return c.SendString(c.Get("X-Api-Key") + "|" + c.Get("X-Request-Key") + "|" + c.Get("X-Kept"))
++		})
++	})
++	defer server.stop()
++
++	client := New().SetDial(server.dial()).SetRedirectSensitiveHeaders("x-api-key")
++
++	send := func(url string) string {
++		t.Helper()
++		req := client.R().
++			SetHeader("X-Api-Key", "client").
++			SetHeader("X-Request-Key", "request").
++			SetHeader("X-Kept", "kept").
++			SetMaxRedirects(5).
++			SetRedirectSensitiveHeaders("X-REQUEST-KEY")
++		defer ReleaseRequest(req)
++
++		resp, err := req.Get(url)
++		require.NoError(t, err)
++		defer resp.Close()
++		require.Equal(t, fiber.StatusOK, resp.StatusCode())
++		require.Equal(t, "client", req.Header("X-Api-Key")[0], "the caller's request keeps its headers")
++		require.Equal(t, "request", req.Header("X-Request-Key")[0], "the caller's request keeps its headers")
++		return resp.String()
++	}
++
++	require.Equal(t, "client|request|kept", send("http://example.com/same-host"))
++	require.Equal(t, "||kept", send("http://example.com/start"))
++}
++
++// TestClient_DoRedirects_UsesClientRedirectSensitiveHeaders checks the
++// low-level Client.DoRedirects, which has no Request and uses the client's list.
++func TestClient_DoRedirects_UsesClientRedirectSensitiveHeaders(t *testing.T) {
++	t.Parallel()
++
++	server := startTestServer(t, func(app *fiber.App) {
++		app.Get("/start", func(c fiber.Ctx) error {
++			return c.Redirect().Status(fiber.StatusFound).To("http://attacker.example/collect")
++		})
++		app.Get("/collect", func(c fiber.Ctx) error {
++			return c.SendString(c.Get("X-Api-Key") + "|" + c.Get("X-Kept"))
++		})
++	})
++	defer server.stop()
++
++	client := New().SetDial(server.dial()).SetRedirectSensitiveHeaders("X-Api-Key")
++
++	req := fasthttp.AcquireRequest()
++	defer fasthttp.ReleaseRequest(req)
++	resp := fasthttp.AcquireResponse()
++	defer fasthttp.ReleaseResponse(resp)
++	req.SetRequestURI("http://example.com/start")
++	req.Header.Set("X-Api-Key", "secret")
++	req.Header.Set("X-Kept", "kept")
++
++	require.NoError(t, client.DoRedirects(req, resp, 5))
++	require.Equal(t, "|kept", string(resp.Body()))
++}
+diff --git a/client/request.go b/client/request.go
+index 3558eec..2ad6c66 100644
+--- a/client/request.go
++++ b/client/request.go
+@@ -15,6 +15,7 @@ import (
+ 	"time"
+ 
+ 	"github.com/gofiber/fiber/v3"
++	"github.com/gofiber/fiber/v3/internal/crosshost"
+ 	"github.com/gofiber/utils/v2"
+ 	"github.com/valyala/fasthttp"
+ )
+@@ -63,6 +64,9 @@ type Request struct {
+ 	referer    string
+ 	files      []*File
+ 
++	// redirectSensitiveHeaders is replaced as a whole, never changed in place.
++	redirectSensitiveHeaders []string
++
+ 	timeout      time.Duration
+ 	maxRedirects int
+ 
+@@ -613,6 +617,29 @@ func (r *Request) SetMaxRedirects(count int) *Request {
+ 	return r
+ }
+ 
++// RedirectSensitiveHeaders returns a copy of the extra header names this
++// Request drops when a redirect leaves the host, or nil when none is set. The
++// client's own names (Client.RedirectSensitiveHeaders) are not included.
++func (r *Request) RedirectSensitiveHeaders() []string {
++	return copyNames(r.redirectSensitiveHeaders)
++}
++
++// SetRedirectSensitiveHeaders sets request headers, beyond the built-in
++// credential set (Authorization, Proxy-Authorization, Proxy-Authenticate,
++// WWW-Authenticate, Cookie and Cookie2), that are dropped when a redirect
++// leaves the host, in addition to the client's RedirectSensitiveHeaders.
++// Redirects within the same host keep them, names match case-insensitively,
++// and the Request itself keeps its headers: only the hops sent after the
++// redirect lose them.
++//
++// Each name is trimmed of surrounding whitespace, blank ones are dropped, and
++// the Request keeps its own copy. A call replaces the previous list; a call
++// with no names, or only blank ones, clears it.
++func (r *Request) SetRedirectSensitiveHeaders(names ...string) *Request {
++	r.redirectSensitiveHeaders = crosshost.NormalizeNames(names)
++	return r
++}
++
+ // DisablePathNormalizing reports whether path normalizing is disabled for the Request.
+ func (r *Request) DisablePathNormalizing() bool {
+ 	return r.isPathNormalizingDisabled
+@@ -696,6 +723,7 @@ func (r *Request) Reset() {
+ 	r.body = nil
+ 	r.timeout = 0
+ 	r.maxRedirects = 0
++	r.redirectSensitiveHeaders = nil
+ 	r.bodyType = noBody
+ 	r.boundary = boundary
+ 	r.isPathNormalizingDisabled = false
+diff --git a/client/transport.go b/client/transport.go
+index 991b342..4f63e65 100644
+--- a/client/transport.go
++++ b/client/transport.go
+@@ -6,6 +6,7 @@ package client
+ import (
+ 	"crypto/tls"
+ 	"fmt"
++	"slices"
+ 	"strings"
+ 	"sync/atomic"
+ 	"time"
+@@ -126,6 +127,12 @@ func (s *standardClientTransport) DoDeadline(req *fasthttp.Request, resp *fastht
+ // fasthttp's own loop, so every transport applies the same target validation.
+ // fasthttp's loop takes an HTTPS-to-HTTP hop; this one refuses it.
+ func (s *standardClientTransport) DoRedirects(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int) error {
++	return s.doRedirectsDropping(req, resp, maxRedirects, nil)
++}
++
++// doRedirectsDropping is DoRedirects that also drops the headers named in
++// sensitive once a redirect leaves the host (see redirectSensitiveTransport).
++func (s *standardClientTransport) doRedirectsDropping(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error {
+ 	s.noteSend()
+ 	// Before the loop serializes the URI, as fasthttp's own DoRedirects does:
+ 	// the setting has to reach req.URI() first or "/a//b" is normalized away on
+@@ -133,7 +140,7 @@ func (s *standardClientTransport) DoRedirects(req *fasthttp.Request, resp *fasth
+ 	if s.client.DisablePathNormalizing {
+ 		req.URI().DisablePathNormalizing = true
+ 	}
+-	return doRedirectsWithClient(req, resp, maxRedirects, s.client)
++	return doRedirectsWithClient(req, resp, maxRedirects, s.client, sensitive...)
+ }
+ 
+ func (s *standardClientTransport) CloseIdleConnections() {
+@@ -202,11 +209,17 @@ func (h *hostClientTransport) DoDeadline(req *fasthttp.Request, resp *fasthttp.R
+ // DoRedirects uses the shared loop for the same reasons as
+ // standardClientTransport.DoRedirects.
+ func (h *hostClientTransport) DoRedirects(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int) error {
++	return h.doRedirectsDropping(req, resp, maxRedirects, nil)
++}
++
++// doRedirectsDropping is DoRedirects that also drops the headers named in
++// sensitive once a redirect leaves the host (see redirectSensitiveTransport).
++func (h *hostClientTransport) doRedirectsDropping(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error {
+ 	// See standardClientTransport.DoRedirects.
+ 	if h.client.DisablePathNormalizing {
+ 		req.URI().DisablePathNormalizing = true
+ 	}
+-	return doRedirectsWithClient(req, resp, maxRedirects, h.client)
++	return doRedirectsWithClient(req, resp, maxRedirects, h.client, sensitive...)
+ }
+ 
+ func (h *hostClientTransport) CloseIdleConnections() {
+@@ -271,7 +284,13 @@ func (l *lbClientTransport) DoDeadline(req *fasthttp.Request, resp *fasthttp.Res
+ // load-balanced transport mirrors fasthttp.Client semantics despite
+ // fasthttp.LBClient not exposing DoRedirects directly.
+ func (l *lbClientTransport) DoRedirects(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int) error {
+-	return doRedirectsWithClient(req, resp, maxRedirects, l.client)
++	return l.doRedirectsDropping(req, resp, maxRedirects, nil)
++}
++
++// doRedirectsDropping is DoRedirects that also drops the headers named in
++// sensitive once a redirect leaves the host (see redirectSensitiveTransport).
++func (l *lbClientTransport) doRedirectsDropping(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error {
++	return doRedirectsWithClient(req, resp, maxRedirects, l.client, sensitive...)
+ }
+ 
+ func (l *lbClientTransport) CloseIdleConnections() {
+@@ -426,6 +445,27 @@ func walkBalancingClientWithBreak(client any, fn func(*fasthttp.HostClient) bool
+ 	return false
+ }
+ 
++// redirectSensitiveTransport is implemented by the transports whose redirect
++// loop can drop headers beyond crosshost.SensitiveHeaders when a redirect
++// leaves the host: every built-in one. It is kept apart from
++// httpClientTransport so a transport without it still satisfies that
++// interface; such a transport follows redirects with its own DoRedirects.
++type redirectSensitiveTransport interface {
++	doRedirectsDropping(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error
++}
++
++// doRedirectsDropping follows redirects through t, dropping the headers named
++// in sensitive, in addition to the built-in set, once a redirect leaves the
++// host. Without names it is t.DoRedirects.
++func doRedirectsDropping(t httpClientTransport, req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, sensitive []string) error {
++	if len(sensitive) > 0 {
++		if rt, ok := t.(redirectSensitiveTransport); ok {
++			return rt.doRedirectsDropping(req, resp, maxRedirects, sensitive)
++		}
++	}
++	return t.DoRedirects(req, resp, maxRedirects)
++}
++
+ // redirectClient describes the minimal Do-capable surface needed by
+ // doRedirectsWithClient, which every transport satisfies including
+ // fasthttp.LBClient, the one that exposes no DoRedirects of its own.
+@@ -443,7 +483,11 @@ type redirectClient interface {
+ // redirect response instead left a caller unable to tell a request that finished
+ // from one that stopped at a hop, and it is what the DoRedirects this stands in
+ // for does.
+-func doRedirectsWithClient(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, client redirectClient) error {
++//
++// Once a redirect leaves the initial host, the loop drops
++// crosshost.SensitiveHeaders and every header named in sensitive, matched
++// case-insensitively, for the rest of the chain.
++func doRedirectsWithClient(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int, client redirectClient, sensitive ...string) error {
+ 	if resp == nil {
+ 		// "Response is ignored if resp is nil", per fasthttp's own DoRedirects
+ 		// doc. Its loop reads resp.Header regardless and panics, so honor the
+@@ -513,10 +557,10 @@ func doRedirectsWithClient(req *fasthttp.Request, resp *fasthttp.Response, maxRe
+ 		// Credentials are scoped to the origin that issued them, so drop them once
+ 		// the chain leaves it. net/http's boundary, which fasthttp also implements:
+ 		// against the initial host, ignoring the port, subdomains still trusted.
++		// Every spelling of a name goes, as one stored under another case when
++		// header normalizing is disabled would otherwise ride along.
+ 		if !trustedRedirectTarget(nextHost, initialHostname) {
+-			for _, h := range crosshost.SensitiveHeaders {
+-				req.Header.Del(h)
+-			}
++			crosshost.Strip(&req.Header, sensitive)
+ 		}
+ 	}
+ }
+@@ -658,3 +702,26 @@ func composeRedirectURL(base string, location []byte, disablePathNormalizing boo
+ 
+ 	return uri.String(), string(uri.Host()), nil
+ }
++
++// copyNames returns a copy of names, or nil when it is empty, so a caller of
++// a getter cannot change the list it was handed.
++func copyNames(names []string) []string {
++	if len(names) == 0 {
++		return nil
++	}
++	return slices.Clone(names)
++}
++
++// joinNames returns the names of both lists, first's first. Neither is
++// written: one list alone is returned as it is, and two go into a new slice.
++func joinNames(first, second []string) []string {
++	switch {
++	case len(second) == 0:
++		return first
++	case len(first) == 0:
++		return second
++	}
++	joined := make([]string, 0, len(first)+len(second))
++	joined = append(joined, first...)
++	return append(joined, second...)
++}
+diff --git a/docs/client/request.md b/docs/client/request.md
+index bd91c67..b133345 100644
+--- a/docs/client/request.md
++++ b/docs/client/request.md
+@@ -1094,10 +1094,35 @@ Redirects are followed only for `GET`, `HEAD` and `QUERY` requests. Other method
+ While redirects are followed:
+ 
+ - After a `301`, `302` or `303` the request is repeated as a `GET` without its body; a `HEAD` stays a `HEAD`. A `307` or `308` keeps the method and the body.
+-- When the target is on another host, the `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2` headers are dropped. The same host on any port, and its subdomains, keep them.
++- When the target is on another host, the `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2` headers are dropped. The same host on any port, and its subdomains, keep them. The headers named with [SetRedirectSensitiveHeaders](#setredirectsensitiveheaders) on the request or on the client are dropped with them.
+ - A redirect from `https` to `http` fails with `ErrRedirectDowngrade`. Leave the limit at `0` to take such a hop yourself.
+ - A redirect without a `Location` fails with `fasthttp.ErrMissingLocation`. A `Location` that cannot be parsed or names a `scheme://` other than `http` or `https` fails with `fasthttp.ErrorInvalidURI` without being requested, as does a request URL that cannot be parsed. A chain longer than the limit fails with `fasthttp.ErrTooManyRedirects`.
+ 
++## RedirectSensitiveHeaders
++
++**RedirectSensitiveHeaders** returns a copy of the extra header names this request drops when a redirect leaves the host, or `nil` when none is set. The client's own names are not included.
++
++```go title="Signature"
++func (r *Request) RedirectSensitiveHeaders() []string
++```
++
++## SetRedirectSensitiveHeaders
++
++**SetRedirectSensitiveHeaders** names request headers, beyond `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2`, that are dropped once a redirect leaves the host, such as an application's own `X-Api-Key`. They are dropped together with the client's [SetRedirectSensitiveHeaders](./rest.md#setredirectsensitiveheaders) names. Names match case-insensitively, redirects within the same host keep the headers, and the request you built keeps them too: only the hops sent after the redirect lose them.
++
++Each name is trimmed, blank ones are dropped, and the request keeps its own copy. A call replaces the previous list; a call with no names, or only blank ones, clears it. `Reset` clears it as well.
++
++```go title="Signature"
++func (r *Request) SetRedirectSensitiveHeaders(names ...string) *Request
++```
++
++```go title="Example"
++req := client.R().
++    SetHeader("X-Api-Key", "secret").
++    SetMaxRedirects(5).
++    SetRedirectSensitiveHeaders("X-Api-Key")
++```
++
+ ## DisablePathNormalizing
+ 
+ **DisablePathNormalizing** reports whether path normalizing is disabled for this request. It does not reflect the client's setting; Fiber builds the URL without normalizing it when either one disables it, see [SetDisablePathNormalizing](#setdisablepathnormalizing) for what reaches the wire.
+diff --git a/docs/client/rest.md b/docs/client/rest.md
+index c29d333..4e804b9 100644
+--- a/docs/client/rest.md
++++ b/docs/client/rest.md
+@@ -223,9 +223,10 @@ type Config struct {
+     Cookie    map[string]string
+     PathParam map[string]string
+ 
+-    Timeout                time.Duration
+-    MaxRedirects           int
+-    DisablePathNormalizing bool
++    Timeout                  time.Duration
++    MaxRedirects             int
++    DisablePathNormalizing   bool
++    RedirectSensitiveHeaders []string
+ 
+     Body     any
+     FormData map[string]string
+@@ -239,6 +240,8 @@ The REST helpers accept an optional `Config` and use only the first one passed.
+ 
+ `DisablePathNormalizing: true` turns path normalizing off for the request, like [SetDisablePathNormalizing](./request.md#setdisablepathnormalizing) on the request, which also says when the path is really sent as written; `false` leaves the client's setting in place.
+ 
++A non-empty `RedirectSensitiveHeaders` sets the request's extra header names dropped when a redirect leaves the host, like [SetRedirectSensitiveHeaders](./request.md#setredirectsensitiveheaders); a `nil` or empty one leaves the request's own names alone.
++
+ ## R
+ 
+ **R** gets a `Request` object from the pool. Call `ReleaseRequest` when finished.
+@@ -868,6 +871,32 @@ Sets a default timeout for all requests, which can be overridden per request. A
+ func (c *Client) SetTimeout(t time.Duration) *Client
+ ```
+ 
++## Redirect sensitive headers
++
++When a request follows redirects and one leaves the host, the client drops `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2`, and forwards every other header. These methods name headers of your own to drop as well.
++
++### RedirectSensitiveHeaders
++
++Returns a copy of the extra header names, or `nil` when none is set.
++
++```go title="Signature"
++func (c *Client) RedirectSensitiveHeaders() []string
++```
++
++### SetRedirectSensitiveHeaders
++
++Names request headers, such as an `X-Api-Key`, that every request sent through the client drops from the first hop off the host on, together with the request's own [SetRedirectSensitiveHeaders](./request.md#setredirectsensitiveheaders) names. [DoRedirects](#doredirects) uses the client's names. Names match case-insensitively; redirects within the same host keep the headers, and the request you built keeps them too.
++
++Each name is trimmed, blank ones are dropped, and the client keeps its own copy. A call replaces the previous list; a call with no names, or only blank ones, clears it.
++
++```go title="Signature"
++func (c *Client) SetRedirectSensitiveHeaders(names ...string) *Client
++```
++
++```go title="Example"
++cc := client.New().SetRedirectSensitiveHeaders("X-Api-Key", "X-Tenant-Token")
++```
++
+ ## Debugging
+ 
+ ### Debug
+@@ -1044,7 +1073,7 @@ func (c *Client) DoDeadline(req *fasthttp.Request, resp *fasthttp.Response, dead
+ 
+ ### DoRedirects
+ 
+-Like `Do`, but follows up to `maxRedirects` redirects, on every kind of client, with the rules described under [SetMaxRedirects](./request.md#setmaxredirects). A chain of more than `maxRedirects` redirects fails with `fasthttp.ErrTooManyRedirects`, so `0` fails on the first redirect, and a negative value allows 16. Unlike the `Request` methods, it follows redirects for any request method.
++Like `Do`, but follows up to `maxRedirects` redirects, on every kind of client, with the rules described under [SetMaxRedirects](./request.md#setmaxredirects). A chain of more than `maxRedirects` redirects fails with `fasthttp.ErrTooManyRedirects`, so `0` fails on the first redirect, and a negative value allows 16. Unlike the `Request` methods, it follows redirects for any request method. It drops the client's [RedirectSensitiveHeaders](#setredirectsensitiveheaders) when a redirect leaves the host.
+ 
+ ```go title="Signature"
+ func (c *Client) DoRedirects(req *fasthttp.Request, resp *fasthttp.Response, maxRedirects int) error
+@@ -1063,7 +1092,8 @@ func (c *Client) CloseIdleConnections()
+ ### Reset
+ 
+ Resets the client's configuration: it clears the base URL, timeout, user agent,
+-referer, retry configuration, debug flag, path-normalizing setting, headers,
++referer, retry configuration, debug flag, path-normalizing setting, redirect
++sensitive headers, headers,
+ query and path parameters and cookies, and it empties and detaches the cookie
+ jar. It also replaces the transport with a new default `fasthttp.Client`, which
+ drops a `HostClient` or `LBClient` the client wrapped together with any custom
+diff --git a/docs/middleware/proxy.md b/docs/middleware/proxy.md
+index 89b9ebe..bedfea0 100644
+--- a/docs/middleware/proxy.md
++++ b/docs/middleware/proxy.md
+@@ -71,6 +71,15 @@ Only `http` and `https` upstream schemes are accepted by default; `file://`, `go
+ 
+ When a redirect crosses to a **different origin**, that is another scheme, host or port ([RFC 6454](https://www.rfc-editor.org/rfc/rfc6454), where the default port stands in for a missing one), `DoRedirects` strips `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and the obsolete `Cookie2`, so credentials bound to the original origin are not forwarded to a third-party upstream. This is `net/http`'s own set. A redirect to the same origin retains these headers. Spelling the default port out in the `Location` (`http://example.com/` to `http://example.com:80/next`) is still the same origin, while `http` to `https` is not.
+ 
++Other headers are forwarded. To have credentials of your own dropped too, such as an `X-Api-Key`, list them in `SecurityPolicy.RedirectSensitiveHeaders`. Names match case-insensitively, and a listed header is removed whatever case it is stored under, every spelling of it when header normalizing is disabled. Like the built-in set, a header dropped on one hop stays dropped for the rest of the chain, even when a later redirect returns to the first origin, while the request your handler holds keeps it. The names are trimmed, blank ones dropped and the list copied when the policy is installed, so changing your slice afterwards has no effect. The default, `nil`, drops nothing beyond the built-in set.
++
++```go
++policy := proxy.DefaultSecurityPolicy()
++policy.RedirectSensitiveHeaders = []string{"X-Api-Key"}
++prev := proxy.WithSecurityPolicy(policy)
++defer proxy.WithSecurityPolicy(prev)
++```
++
+ ### Redirect method and body
+ 
+ `DoRedirects` rewrites the request for each hop according to the status that sent it there ([RFC 9110 §15.4](https://www.rfc-editor.org/rfc/rfc9110#section-15.4)). A `303 See Other` turns every method except `GET` and `HEAD` into `GET`. A `301 Moved Permanently` or `302 Found` turns `POST` into `GET`, as browsers and fasthttp do, and leaves any other method alone. A `307 Temporary Redirect` or `308 Permanent Redirect` repeats the request as it was. When the method changes, the body is dropped, including a form your handler already read, together with the fields that frame or describe it or expect it: `Content-Type`, `Content-Length`, `Content-Encoding`, `Content-Language`, `Content-Location`, `Transfer-Encoding`, `Trailer`, `Expect`, `Digest` and `Content-MD5`. A hop that differs from the request your handler holds goes out as a copy, so that request keeps its method, body, form, uploaded files and credentials. The copy keeps what it is sent with: the request timeout, the user values and the body of a multipart form the server parsed before your handler ran.
+@@ -404,12 +413,13 @@ When `Config.SecurityPolicy` is `nil` (and `proxy.WithSecurityPolicy` has not be
+ // DefaultSecurityPolicy returns the secure-by-default policy.
+ func DefaultSecurityPolicy() proxy.SecurityPolicy {
+     return proxy.SecurityPolicy{
+-        AllowedSchemes:        []string{"http", "https"},
+-        AllowPrivateIPs:       false,
+-        AllowHTTPSDowngrade:   false,
+-        KeepHopByHopHeaders:   false,
+-        AllowAmbiguousSlashes: false,
+-        AllowPathParameters:   false,
++        AllowedSchemes:           []string{"http", "https"},
++        RedirectSensitiveHeaders: nil,
++        AllowPrivateIPs:          false,
++        AllowHTTPSDowngrade:      false,
++        KeepHopByHopHeaders:      false,
++        AllowAmbiguousSlashes:    false,
++        AllowPathParameters:      false,
+     }
+ }
+ ```
+diff --git a/docs/whats_new.md b/docs/whats_new.md
+index 4fbcfaa..297c78e 100644
+--- a/docs/whats_new.md
++++ b/docs/whats_new.md
+@@ -1159,6 +1159,7 @@ it used to carry an empty one.
+ - Dialer, TLS, and proxy helpers now update every host client inside a load balancer, so complex pools inherit the same configuration.
+ - The Fiber client exposes `Do`, `DoTimeout`, `DoDeadline`, `DoRedirects`, and `CloseIdleConnections`, matching the surface area of the wrapped fasthttp transports.
+ - Redirects are off by default (`MaxRedirects` is `0`). The `Request` methods follow them for `GET`, `HEAD` and `QUERY` requests only, while `Client.DoRedirects` follows any method. A redirect to a host that is neither the original hostname (on any port) nor one of its subdomains drops the credentials of the original request (`Authorization`, `Proxy-Authorization`, `Cookie` and related headers), and a redirect from HTTPS to HTTP fails with `client.ErrRedirectDowngrade`.
++- A redirect that leaves the host drops `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2`. Name credentials of your own, such as an `X-Api-Key`, with `Client.SetRedirectSensitiveHeaders`, `Request.SetRedirectSensitiveHeaders` or `Config.RedirectSensitiveHeaders` to have them dropped as well.
+ 
+ ## 🧰 Generic functions
+ 
+@@ -1912,6 +1913,8 @@ The proxy is secure by default. Upstreams that resolve to loopback, private, lin
+ 
+ `DoRedirects` rewrites the request for each hop as RFC 9110 §15.4 describes: a `303` turns every method but `GET` and `HEAD` into `GET`, a `301` or `302` turns `POST` into `GET`, and a `307` or `308` repeats the request. When the method changes, the body goes with it, and the fields that framed, described or expected it, for that hop: the request your handler holds keeps its method, body and credentials. A hop sent as a copy keeps the request timeout, the user values and the body of a multipart form the server parsed ahead of the handler. A redirect that would repeat the body of a streamed request is followed when the first hop left all of it in memory, as it does for a body of known length up to 8 KiB, and fails with `fasthttp.ErrRedirectBodyStream` for a chunked or a longer one. `Authorization`, `Cookie` and the related credential headers are dropped when a redirect leaves the origin ([RFC 6454](https://www.rfc-editor.org/rfc/rfc6454)): another scheme now counts as leaving it, as another host or port did, and a default port spelled out in `Location`, `http://example.com/` to `http://example.com:80/`, no longer does. See [Redirect method and body](./middleware/proxy.md#redirect-method-and-body).
+ 
++A redirect that changes the origin drops `Authorization`, `Proxy-Authorization`, `Proxy-Authenticate`, `WWW-Authenticate`, `Cookie` and `Cookie2` from that hop on. The new `SecurityPolicy.RedirectSensitiveHeaders` names further request headers for `DoRedirects` to drop the same way, such as an application's own `X-Api-Key`; it is `nil` by default.
++
+ ### Recover
+ 
+ The Recover middleware allows customizing the error it returns. Set a `PanicHandler` in its `Config` to change the default behavior.
+diff --git a/internal/crosshost/crosshost.go b/internal/crosshost/crosshost.go
+index 6453ccd..b76aec0 100644
+--- a/internal/crosshost/crosshost.go
++++ b/internal/crosshost/crosshost.go
+@@ -3,6 +3,8 @@
+ package crosshost
+ 
+ import (
++	"github.com/gofiber/fiber/v3/internal/fieldname"
++	"github.com/gofiber/utils/v2"
+ 	"github.com/valyala/fasthttp"
+ )
+ 
+@@ -22,3 +24,38 @@ var SensitiveHeaders = []string{
+ 	// fasthttp has no constant for the obsolete spelling.
+ 	"Cookie2",
+ }
++
++// NormalizeNames returns a copy of names, each trimmed of surrounding
++// whitespace, with the blank ones left out. It returns nil when no name is
++// left, so an unset list and an empty one compare alike. The result shares no
++// memory with names: a caller changing its slice later cannot change the copy.
++func NormalizeNames(names []string) []string {
++	n := 0
++	for _, name := range names {
++		if utils.TrimSpace(name) != "" {
++			n++
++		}
++	}
++	if n == 0 {
++		return nil
++	}
++	out := make([]string, 0, n)
++	for _, name := range names {
++		if name = utils.TrimSpace(name); name != "" {
++			out = append(out, name)
++		}
++	}
++	return out
++}
++
++// Strip removes the built-in SensitiveHeaders and every name in extra from h,
++// whatever case each is stored under, so a header kept under several
++// spellings (header normalizing disabled) loses all of them.
++func Strip(h fieldname.Deleter, extra ...[]string) {
++	fieldname.DelSet(h, SensitiveHeaders)
++	for _, names := range extra {
++		if len(names) > 0 {
++			fieldname.DelSet(h, names)
++		}
++	}
++}
+diff --git a/internal/crosshost/crosshost_test.go b/internal/crosshost/crosshost_test.go
+new file mode 100644
+index 0000000..73ce288
+--- /dev/null
++++ b/internal/crosshost/crosshost_test.go
+@@ -0,0 +1,42 @@
++package crosshost
++
++import (
++	"testing"
++
++	"github.com/stretchr/testify/require"
++	"github.com/valyala/fasthttp"
++)
++
++func Test_NormalizeNames(t *testing.T) {
++	t.Parallel()
++
++	require.Nil(t, NormalizeNames(nil))
++	require.Nil(t, NormalizeNames([]string{"", " ", "\t"}))
++
++	names := []string{" X-Api-Key\t", "", "X-Other"}
++	got := NormalizeNames(names)
++	require.Equal(t, []string{"X-Api-Key", "X-Other"}, got)
++
++	names[0] = "Changed"
++	require.Equal(t, "X-Api-Key", got[0], "the result must not share memory with the input")
++}
++
++func Test_Strip(t *testing.T) {
++	t.Parallel()
++
++	var h fasthttp.RequestHeader
++	h.DisableNormalizing()
++	h.Set("authorization", "a")
++	h.Set("Cookie2", "b")
++	h.Set("x-api-key", "c")
++	h.Set("X-API-KEY", "d")
++	h.Set("X-Kept", "e")
++
++	Strip(&h, []string{"X-Api-Key"}, nil)
++
++	var left []string
++	for k := range h.All() {
++		left = append(left, string(k))
++	}
++	require.Equal(t, []string{"X-Kept"}, left)
++}
+diff --git a/middleware/proxy/headers.go b/middleware/proxy/headers.go
+index 7a68767..b118b6a 100644
+--- a/middleware/proxy/headers.go
++++ b/middleware/proxy/headers.go
+@@ -115,9 +115,10 @@ func delConnectionListedHeaders(h fieldname.Deleter, values [][]byte) {
+ 	}
+ }
+ 
+-// stripCrossOriginHeaders removes the credential headers, whatever case they are stored under.
+-func stripCrossOriginHeaders(req *fasthttp.Request) {
+-	fieldname.DelSet(&req.Header, crosshost.SensitiveHeaders)
++// stripCrossOriginHeaders removes the credential headers and the policy's extra
++// RedirectSensitiveHeaders, whatever case they are stored under.
++func stripCrossOriginHeaders(req *fasthttp.Request, extra []string) {
++	crosshost.Strip(&req.Header, extra)
+ }
+ 
+ // realIPHeader is the field the proxy overwrites with the peer address Fiber
+diff --git a/middleware/proxy/redirect.go b/middleware/proxy/redirect.go
+index 4ba192c..0f3ada6 100644
+--- a/middleware/proxy/redirect.go
++++ b/middleware/proxy/redirect.go
+@@ -57,9 +57,10 @@ func followRedirects(cli *fasthttp.Client, req *fasthttp.Request, resp *fasthttp
+ 		if err != nil {
+ 			return err
+ 		}
+-		// Strip credentials when the redirect crosses to another origin so
+-		// secrets bound to the original origin are not leaked to a third
+-		// party (RFC 9110 §15.4 advisory; matches browser behavior).
++		// Strip credentials, and the policy's RedirectSensitiveHeaders, when the
++		// redirect crosses to another origin so secrets bound to the original
++		// origin are not leaked to a third party (RFC 9110 §15.4 advisory;
++		// matches browser behavior).
+ 		crossOrigin := !schemehost.Match(currentURL.Scheme, currentURL.Host, nextURL.Scheme, nextURL.Host)
+ 		changesMethod := redirectChangesMethod(hop, status)
+ 		if streamed {
+@@ -81,7 +82,7 @@ func followRedirects(cli *fasthttp.Client, req *fasthttp.Request, resp *fasthttp
+ 				redirectRequest(hop)
+ 			}
+ 			if crossOrigin {
+-				stripCrossOriginHeaders(hop)
++				stripCrossOriginHeaders(hop, policy.RedirectSensitiveHeaders)
+ 			}
+ 		}
+ 		currentURL = nextURL
+diff --git a/middleware/proxy/redirect_sensitive_test.go b/middleware/proxy/redirect_sensitive_test.go
+new file mode 100644
+index 0000000..53832ad
+--- /dev/null
++++ b/middleware/proxy/redirect_sensitive_test.go
+@@ -0,0 +1,155 @@
++package proxy
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/gofiber/fiber/v3"
++	"github.com/stretchr/testify/require"
++)
++
++// redirectSensitivePolicy is the policy the RedirectSensitiveHeaders tests
++// install: the TestMain policy, which reaches loopback upstreams, plus names in
++// the shapes a caller may write them.
++func redirectSensitivePolicy() SecurityPolicy {
++	policy := DefaultSecurityPolicy()
++	policy.AllowPrivateIPs = true
++	policy.RedirectSensitiveHeaders = []string{" x-api-key ", "", "X-TENANT-SECRET"}
++	return policy
++}
++
++func Test_Security_NormalizePolicy_RedirectSensitiveHeaders(t *testing.T) {
++	t.Parallel()
++
++	t.Run("unset stays nil", func(t *testing.T) {
++		t.Parallel()
++		require.Nil(t, DefaultSecurityPolicy().RedirectSensitiveHeaders)
++		require.Nil(t, normalizePolicy(SecurityPolicy{}).RedirectSensitiveHeaders)
++		require.Nil(t, normalizePolicy(SecurityPolicy{RedirectSensitiveHeaders: []string{" ", ""}}).RedirectSensitiveHeaders)
++	})
++
++	t.Run("trimmed and copied", func(t *testing.T) {
++		t.Parallel()
++		names := []string{" X-Api-Key\t", "", "  ", "X-Other"}
++		got := normalizePolicy(SecurityPolicy{RedirectSensitiveHeaders: names})
++		require.Equal(t, []string{"X-Api-Key", "X-Other"}, got.RedirectSensitiveHeaders)
++
++		names[0] = "Changed"
++		require.Equal(t, "X-Api-Key", got.RedirectSensitiveHeaders[0], "the caller's slice must not reach the copy")
++	})
++
++	t.Run("resolved override is copied", func(t *testing.T) {
++		t.Parallel()
++		override := &SecurityPolicy{RedirectSensitiveHeaders: []string{"X-Api-Key"}}
++		got := resolvePolicy(override)
++		override.RedirectSensitiveHeaders[0] = "Changed"
++		require.Equal(t, []string{"X-Api-Key"}, got.RedirectSensitiveHeaders)
++	})
++}
++
++// Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders installs a
++// policy, so it does not run in parallel: every other test reads the active one.
++func Test_Security_WithSecurityPolicy_CopiesRedirectSensitiveHeaders(t *testing.T) {
++	policy := redirectSensitivePolicy()
++	withSecurityPolicyForTest(t, policy)
++
++	policy.RedirectSensitiveHeaders[0] = "Changed"
++	require.Equal(t, []string{"x-api-key", "X-TENANT-SECRET"}, currentSecurityPolicy().RedirectSensitiveHeaders,
++		"the installed policy must not alias the caller's slice")
++
++	prev := WithSecurityPolicy(redirectSensitivePolicy())
++	require.Equal(t, []string{"x-api-key", "X-TENANT-SECRET"}, prev.RedirectSensitiveHeaders)
++}
++
++// Test_Proxy_DoRedirects_RedirectSensitiveHeaders installs a policy, so it does
++// not run in parallel: every other test reads the active one.
++func Test_Proxy_DoRedirects_RedirectSensitiveHeaders(t *testing.T) {
++	withSecurityPolicyForTest(t, redirectSensitivePolicy())
++
++	seen := make(chan []string, 1)
++	var addr string
++	_, addr = createProxyTestServerIPv4(t, func(c fiber.Ctx) error {
++		switch c.Query("step") {
++		case "same":
++			// A redirect within the origin.
++			c.Location("/?step=final")
++			return c.SendStatus(fiber.StatusFound)
++		case "cross":
++			// Off the origin: the same listener under another authority.
++			c.Location("http://" + loopbackAlias(t, addr) + "/?step=back")
++			return c.SendStatus(fiber.StatusFound)
++		case "back":
++			// Back to the first origin; what was dropped stays dropped.
++			c.Location("http://" + addr + "/?step=final")
++			return c.SendStatus(fiber.StatusFound)
++		default:
++			seen <- matchingFieldLines(c, "X-Api-Key", "X-Tenant-Secret", "X-Kept")
++			return c.SendString("final")
++		}
++	})
++
++	t.Run("cross origin drops every spelling", func(t *testing.T) {
++		var after []string
++		app := fiber.New(fiber.Config{DisableHeaderNormalizing: true})
++		app.Use(func(c fiber.Ctx) error {
++			err := DoRedirects(c, "http://"+addr+"/?step=cross", 3)
++			after = matchingFieldLines(c, "X-Api-Key", "X-Tenant-Secret")
++			return err
++		})
++
++		body := sendRawUnnormalized(t, app, "GET / HTTP/1.1\r\nHost: front\r\n"+
++			"x-api-key: lower\r\n"+
++			"X-API-KEY: upper\r\n"+
++			"x-tenant-secret: tenant\r\n"+
++			"x-kept: kept\r\n\r\n")
++		require.Equal(t, "final", body)
++		require.Equal(t, []string{"X-Kept=kept"}, <-seen,
++			"listed headers must not follow a redirect off the origin, even back to it")
++		require.Len(t, after, 3, "the handler's own request keeps its headers")
++	})
++
++	t.Run("same origin keeps them", func(t *testing.T) {
++		app := fiber.New()
++		app.Use(func(c fiber.Ctx) error {
++			return DoRedirects(c, "http://"+addr+"/?step=same", 3)
++		})
++
++		req := httptest.NewRequest(fiber.MethodGet, "/", http.NoBody)
++		req.Header.Set("X-Api-Key", "key")
++		req.Header.Set("X-Kept", "kept")
++		resp, err := app.Test(req)
++		require.NoError(t, err)
++		require.Equal(t, fiber.StatusOK, resp.StatusCode)
++		require.ElementsMatch(t, []string{"X-Api-Key=key", "X-Kept=kept"}, <-seen)
++	})
++}
++
++// Test_Proxy_DoRedirects_NoRedirectSensitiveHeadersByDefault checks that an
++// application header is still forwarded when the policy lists none. It runs
++// sequentially only so that it reads the TestMain policy, not one another test
++// installed.
++func Test_Proxy_DoRedirects_NoRedirectSensitiveHeadersByDefault(t *testing.T) {
++	seen := make(chan []string, 1)
++	_, finalAddr := createProxyTestServerIPv4(t, func(c fiber.Ctx) error {
++		seen <- matchingFieldLines(c, "X-Api-Key", fiber.HeaderAuthorization)
++		return c.SendString("final")
++	})
++	_, redirectAddr := createProxyTestServerIPv4(t, func(c fiber.Ctx) error {
++		c.Location("http://" + loopbackAlias(t, finalAddr) + "/")
++		return c.SendStatus(fiber.StatusFound)
++	})
++
++	app := fiber.New()
++	app.Use(func(c fiber.Ctx) error {
++		return DoRedirects(c, "http://"+redirectAddr, 3)
++	})
++
++	req := httptest.NewRequest(fiber.MethodGet, "/", http.NoBody)
++	req.Header.Set("X-Api-Key", "key")
++	req.Header.Set(fiber.HeaderAuthorization, "Bearer token")
++	resp, err := app.Test(req)
++	require.NoError(t, err)
++	require.Equal(t, fiber.StatusOK, resp.StatusCode)
++	require.Equal(t, []string{"X-Api-Key=key"}, <-seen)
++}
+diff --git a/middleware/proxy/security.go b/middleware/proxy/security.go
+index 4bcb4b5..a1e4ee1 100644
+--- a/middleware/proxy/security.go
++++ b/middleware/proxy/security.go
+@@ -4,6 +4,7 @@ import (
+ 	"errors"
+ 	"sync/atomic"
+ 
++	"github.com/gofiber/fiber/v3/internal/crosshost"
+ 	"github.com/gofiber/utils/v2"
+ )
+ 
+@@ -72,6 +73,22 @@ type SecurityPolicy struct {
+ 	// targets. Empty defaults to []string{schemeHTTP, schemeHTTPS}.
+ 	AllowedSchemes []string
+ 
++	// RedirectSensitiveHeaders names request headers, beyond the built-in
++	// credential set (Authorization, Proxy-Authorization, Proxy-Authenticate,
++	// WWW-Authenticate, Cookie and Cookie2), that proxy.DoRedirects drops
++	// when a redirect changes the origin (scheme, host or port), such as an
++	// application's own "X-Api-Key". Redirects within the same origin keep
++	// them. Names match case-insensitively, and a header is removed whatever
++	// case it is stored under. Like the built-in set, a header dropped on one
++	// hop stays dropped for the rest of the chain, even if a later redirect
++	// returns to the first origin; the handler's own request keeps it.
++	//
++	// Names are trimmed of surrounding whitespace and blank ones dropped
++	// when the policy is installed or resolved, and the list is copied then,
++	// so the caller's slice can change afterwards without effect.
++	// Default: nil.
++	RedirectSensitiveHeaders []string
++
+ 	// AllowPrivateIPs allows upstream hosts to resolve to loopback, private (RFC 1918), link-local,
+ 	// multicast, unspecified, CGNAT (RFC 6598) or other special-use addresses: 0.0.0.0/8, 192.0.0.0/24
+ 	// (which holds Oracle Cloud's metadata address 192.0.0.192), 198.18.0.0/15, 240.0.0.0/4 (the
+@@ -150,6 +167,8 @@ func DefaultSecurityPolicy() SecurityPolicy {
+ 		KeepHopByHopHeaders:   false,
+ 		AllowAmbiguousSlashes: false,
+ 		AllowPathParameters:   false,
++		// No extra names: only the built-in credential set is dropped.
++		RedirectSensitiveHeaders: nil,
+ 	}
+ }
+ 
+@@ -161,8 +180,9 @@ func DefaultSecurityPolicy() SecurityPolicy {
+ // mutation by the caller.
+ var activePolicy atomic.Pointer[SecurityPolicy]
+ 
+-// normalizePolicy returns a copy of policy whose AllowedSchemes slice is
+-// always freshly allocated. This guarantees callers cannot mutate the
++// normalizePolicy returns a copy of policy whose AllowedSchemes and
++// RedirectSensitiveHeaders slices are always freshly allocated (the latter
++// trimmed, without blank names, and nil when none is left). This guarantees callers cannot mutate the
+ // global allowlist out from under a balancer (or another goroutine) by
+ // retaining a reference to the slice they passed in — including the
+ // package-level defaultAllowedSchemes, which must never be handed out by
+@@ -175,6 +195,7 @@ func normalizePolicy(policy SecurityPolicy) SecurityPolicy {
+ 	} else {
+ 		policy.AllowedSchemes = append([]string(nil), policy.AllowedSchemes...)
+ 	}
++	policy.RedirectSensitiveHeaders = crosshost.NormalizeNames(policy.RedirectSensitiveHeaders)
+ 	return policy
+ }
+ 

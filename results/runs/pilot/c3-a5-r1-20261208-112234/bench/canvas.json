@@ -1,0 +1,61 @@
+{
+  "name": "C3 arm 5",
+  "limitMin": 90,
+  "settings": {
+    "offlineMode": true,
+    "maxReworkRounds": 2,
+    "nodeTimeoutMinutes": 0,
+    "nodeMemoryLimitGB": 0,
+    "artifactHandoff": true,
+    "strictHandoff": false,
+    "autoCascadeDownstream": true,
+    "maxConcurrentNodes": 6,
+    "defaultPermissionMode": "full",
+    "customInstructions": "",
+    "defaultCouncilMode": "debate",
+    "defaultCouncilRounds": 2,
+    "debateEarlyConsensus": true,
+    "debateConsensusVote": false,
+    "conciseDebate": true
+  },
+  "nodes": [
+    {
+      "key": "implement",
+      "title": "Implement",
+      "member": {
+        "id": "m-claude",
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "label": "Claude"
+      },
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "prompt": "You are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nSolve the following competitive programming problem. The statement is also in `/work/statement.md`.\n\nWrite your solution to **`/work/solution.cpp`** (C++20, compiled with `g++ -std=gnu++20 -O2 -pipe`)\n**or** **`/work/solution.py`** (Python 3.11, run with `python3`). If both exist, `solution.cpp` is\njudged. The program reads standard input and writes standard output.\n\nYour solution is judged on the hidden official test data with the limits below (CPU time and memory\nper test) and the problem's output validator; the task counts as solved only if every test is accepted.\nThe samples are in `/work/samples/` (the `.ans` files show one valid answer; any valid answer is\naccepted). `bash /work/run_samples.sh` compiles your solution and checks it on the samples with\n`/work/check.py`.\n\n---\n\n# German Bureaucracy\n\n- Time limit: 3 seconds (CPU time per test)\n- Memory limit: 2048 MiB\n\n*(Illustration omitted: a photo of the Périseaux pond, CC BY-SA 4.0 by Velvet on Wikimedia Commons.)*\n\nJustus Aurelius is the new intern at *Neptune's Water Engineering, Renovation & Construction* and\nreceived his first job from a client. The client wants to renovate the old pond in the garden behind\nher house. And even though this is Justus Aurelius' first job, she gave him complete freedom to\nredesign the pond, including the option to shrink or split it. There is just one constraint: the\ntotal area covered by water must be at least 25% of the old water area.\n\nArmed with a h × w grid map of the garden and full of creative ideas, Justus Aurelius starts his\nwork. But soon he encounters the good old German bureaucracy… Now he is lost in a jungle of German\nlaws and legal provisions.\n\nThe following two provisions are causing Justus Aurelius the biggest headache:\n\n- § 67 (1) The creation of new water cells is prohibited in residential areas in order to preserve\n  land cells.\n- § 67 (3) a. To prevent erosion, no cell of land may share more than one side with cells containing\n  water.\n\nBeing the helpful senior advisor you are, you will help Justus Aurelius with his first project.\nPropose a new layout for the pond, to allow Justus Aurelius to focus on the creative aspects of the\nrenovation.\n\n## Input\n\nThe input consists of:\n\n- One line with two integers h and w (3 ≤ h, w ≤ 1000), the height and width of the map describing\n  the garden.\n- h lines with w characters, each character being either `#` or `.`, representing a land cell or a\n  water cell, respectively.\n\nAt least one cell is a water cell.\n\n## Output\n\nOutput a copy of the map where some water cells have been replaced by land cells such that all\nconstraints are fulfilled. It can be proven that this is always possible.\n\nIf there are multiple valid solutions, you may output any one of them.\n\n## Sample 1\n\nInput:\n\n```\n4 8\n..######\n....###.\n#....#..\n##.#####\n```\n\nOutput:\n\n```\n########\n#...###.\n#...###.\n########\n```\n\n## Sample 2\n\nInput:\n\n```\n3 3\n#.#\n.#.\n#.#\n```\n\nOutput:\n\n```\n###\n###\n#.#\n```\n\n## Sample 3\n\nInput:\n\n```\n3 5\n#....\n...#.\n.#...\n```\n\nOutput:\n\n```\n####.\n..##.\n####.\n```\n\n## Sample 4\n\nInput:\n\n```\n3 3\n...\n...\n...\n```\n\nOutput:\n\n```\n...\n...\n...\n```\n\n---\n\nSource: NWERC 2026 (Northwestern Europe Regional Contest), problem G \"German Bureaucracy\", author\nNils Gustafsson. License: CC BY-SA 4.0.\n\n\n---\n\nA reviewer checks your result after you finish. If it sends you back, address every point it raised."
+    },
+    {
+      "key": "review",
+      "title": "Review",
+      "member": {
+        "id": "m-codex",
+        "provider": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "xhigh",
+        "label": "GPT"
+      },
+      "position": {
+        "x": 380,
+        "y": 200
+      },
+      "prompt": "You are the Review node. Your parent, Implement, worked on the task below in /work. Review the change (git diff), run the relevant tests, and look for cases the task asks for that the change misses.\nIf the result is wrong or incomplete and Implement can fix it, send <rework to=\"Implement\"> with a concrete list of what to fix and how to check it. You may make small fixes yourself. If the result is correct, end with VERDICT: PASS.\n\n---\n\nYou are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nSolve the following competitive programming problem. The statement is also in `/work/statement.md`.\n\nWrite your solution to **`/work/solution.cpp`** (C++20, compiled with `g++ -std=gnu++20 -O2 -pipe`)\n**or** **`/work/solution.py`** (Python 3.11, run with `python3`). If both exist, `solution.cpp` is\njudged. The program reads standard input and writes standard output.\n\nYour solution is judged on the hidden official test data with the limits below (CPU time and memory\nper test) and the problem's output validator; the task counts as solved only if every test is accepted.\nThe samples are in `/work/samples/` (the `.ans` files show one valid answer; any valid answer is\naccepted). `bash /work/run_samples.sh` compiles your solution and checks it on the samples with\n`/work/check.py`.\n\n---\n\n# German Bureaucracy\n\n- Time limit: 3 seconds (CPU time per test)\n- Memory limit: 2048 MiB\n\n*(Illustration omitted: a photo of the Périseaux pond, CC BY-SA 4.0 by Velvet on Wikimedia Commons.)*\n\nJustus Aurelius is the new intern at *Neptune's Water Engineering, Renovation & Construction* and\nreceived his first job from a client. The client wants to renovate the old pond in the garden behind\nher house. And even though this is Justus Aurelius' first job, she gave him complete freedom to\nredesign the pond, including the option to shrink or split it. There is just one constraint: the\ntotal area covered by water must be at least 25% of the old water area.\n\nArmed with a h × w grid map of the garden and full of creative ideas, Justus Aurelius starts his\nwork. But soon he encounters the good old German bureaucracy… Now he is lost in a jungle of German\nlaws and legal provisions.\n\nThe following two provisions are causing Justus Aurelius the biggest headache:\n\n- § 67 (1) The creation of new water cells is prohibited in residential areas in order to preserve\n  land cells.\n- § 67 (3) a. To prevent erosion, no cell of land may share more than one side with cells containing\n  water.\n\nBeing the helpful senior advisor you are, you will help Justus Aurelius with his first project.\nPropose a new layout for the pond, to allow Justus Aurelius to focus on the creative aspects of the\nrenovation.\n\n## Input\n\nThe input consists of:\n\n- One line with two integers h and w (3 ≤ h, w ≤ 1000), the height and width of the map describing\n  the garden.\n- h lines with w characters, each character being either `#` or `.`, representing a land cell or a\n  water cell, respectively.\n\nAt least one cell is a water cell.\n\n## Output\n\nOutput a copy of the map where some water cells have been replaced by land cells such that all\nconstraints are fulfilled. It can be proven that this is always possible.\n\nIf there are multiple valid solutions, you may output any one of them.\n\n## Sample 1\n\nInput:\n\n```\n4 8\n..######\n....###.\n#....#..\n##.#####\n```\n\nOutput:\n\n```\n########\n#...###.\n#...###.\n########\n```\n\n## Sample 2\n\nInput:\n\n```\n3 3\n#.#\n.#.\n#.#\n```\n\nOutput:\n\n```\n###\n###\n#.#\n```\n\n## Sample 3\n\nInput:\n\n```\n3 5\n#....\n...#.\n.#...\n```\n\nOutput:\n\n```\n####.\n..##.\n####.\n```\n\n## Sample 4\n\nInput:\n\n```\n3 3\n...\n...\n...\n```\n\nOutput:\n\n```\n...\n...\n...\n```\n\n---\n\nSource: NWERC 2026 (Northwestern Europe Regional Contest), problem G \"German Bureaucracy\", author\nNils Gustafsson. License: CC BY-SA 4.0.\n"
+    }
+  ],
+  "edges": [
+    [
+      "implement",
+      "review"
+    ]
+  ]
+}

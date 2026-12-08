@@ -1,0 +1,7 @@
+{
+  "solved": true,
+  "passed": 5,
+  "total": 5,
+  "regression": false,
+  "detail": "hidden 5/5 passed; regressions 0/212; config-layer tests left out for every candidate (unexported function)"
+}

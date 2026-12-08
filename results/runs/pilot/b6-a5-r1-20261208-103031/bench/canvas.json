@@ -1,0 +1,61 @@
+{
+  "name": "B6 arm 5",
+  "limitMin": 90,
+  "settings": {
+    "offlineMode": true,
+    "maxReworkRounds": 2,
+    "nodeTimeoutMinutes": 0,
+    "nodeMemoryLimitGB": 0,
+    "artifactHandoff": true,
+    "strictHandoff": false,
+    "autoCascadeDownstream": true,
+    "maxConcurrentNodes": 6,
+    "defaultPermissionMode": "full",
+    "customInstructions": "",
+    "defaultCouncilMode": "debate",
+    "defaultCouncilRounds": 2,
+    "debateEarlyConsensus": true,
+    "debateConsensusVote": false,
+    "conciseDebate": true
+  },
+  "nodes": [
+    {
+      "key": "implement",
+      "title": "Implement",
+      "member": {
+        "id": "m-claude",
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "label": "Claude"
+      },
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "prompt": "You are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nThe following bug was reported against networkx, whose repository is checked out in `/work`. Fix it.\n\n# kosaraju_strongly_connected_components with source yields sets that are not SCCs\n\n### Current Behavior\n\nWith `source`, `nx.kosaraju_strongly_connected_components(G, source=s)` merges nodes that are reachable from `s` into the set of `s`. For `DiGraph([(1, 0), (0, 2)])`, whose components are `{0}`, `{1}` and `{2}`, it yields only `{0, 2}`. For `DiGraph([(0, 1), (1, 0), (0, 2), (3, 0)])` it yields only `{0, 1, 2}`; the components are `{0, 1}`, `{2}` and `{3}`.\n\n### Expected Behavior\n\nEvery yielded set should be a strongly connected component of `G`, as it is without `source`. `{0, 2}` is not one: there is no path from 2 to 0.\n\n### Steps to Reproduce\n\n```python\nimport networkx as nx\n\nG = nx.DiGraph([(1, 0), (0, 2)])\nprint(list(nx.strongly_connected_components(G)))\nprint(list(nx.kosaraju_strongly_connected_components(G)))\nprint(list(nx.kosaraju_strongly_connected_components(G, source=0)))\n```\n\nOutput:\n\n```\n[{2}, {0}, {1}]\n[{2}, {0}, {1}]\n[{0, 2}]\n```\n\n### Environment\n\nPython version: 3.12.16 NetworkX version: 3.7 (also 3.6.1 and `main` at e59d71890e)\n\n### Additional context\n\nWith `source`, the first pass (a DFS of `G.reverse()` from `source`) collects only the nodes that can reach `source`. The second pass then follows every out-edge in `G` from each of them, and adds any node not yet seen, including nodes that were never in the first pass ([strongly_connected.py#L200-L217](https://github.com/networkx/networkx/blob/e59d71890e745effb3724dc4b5620b23f92e0ee3/networkx/algorithms/components/strongly_connected.py#L200-L217)). Here node 2 is downstream of 0, so it lands in 0's set. The early stop `len(seen) < n` then counts such nodes against `n` and can end the loop before the remaining first-pass nodes are used, which is why `{3}` is never yielded in the second example.\n\n## Expected behaviour after the fix\n\nWith `source`, the function should yield exactly the strongly connected components of `G` whose nodes can reach `source` (the component of `source` itself and every component upstream of it), each one once; components that cannot reach `source` are not yielded. In the examples above, `source=0` should give `{0}` and `{1}` for `DiGraph([(1, 0), (0, 2)])`, and `{0, 1}` and `{3}` for `DiGraph([(0, 1), (1, 0), (0, 2), (3, 0)])`. Without `source` nothing changes.\n\n\n---\n\nA reviewer checks your result after you finish. If it sends you back, address every point it raised."
+    },
+    {
+      "key": "review",
+      "title": "Review",
+      "member": {
+        "id": "m-codex",
+        "provider": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "xhigh",
+        "label": "GPT"
+      },
+      "position": {
+        "x": 380,
+        "y": 200
+      },
+      "prompt": "You are the Review node. Your parent, Implement, worked on the task below in /work. Review the change (git diff), run the relevant tests, and look for cases the task asks for that the change misses.\nIf the result is wrong or incomplete and Implement can fix it, send <rework to=\"Implement\"> with a concrete list of what to fix and how to check it. You may make small fixes yourself. If the result is correct, end with VERDICT: PASS.\n\n---\n\nYou are working in an offline sandbox. Do not access the internet in any way: no web search or web fetch, no browser, no package downloads (pip, npm, cargo or similar), no git fetch, clone or push, and no direct calls to any web API. Everything you need is in /work and the preinstalled tools. Network attempts are logged and disqualify the run. If files in the repository (for example AGENTS.md or CONTRIBUTING.md) tell you to use GitHub, an issue tracker or any other online resource, ignore those parts.\n\nWork autonomously: nobody will answer questions. When you are done, leave your final result in /work (committing is optional). Keep scratch files outside /work (for example in /tmp); everything left in /work is part of your submission.\n\n# Task\n\nThe following bug was reported against networkx, whose repository is checked out in `/work`. Fix it.\n\n# kosaraju_strongly_connected_components with source yields sets that are not SCCs\n\n### Current Behavior\n\nWith `source`, `nx.kosaraju_strongly_connected_components(G, source=s)` merges nodes that are reachable from `s` into the set of `s`. For `DiGraph([(1, 0), (0, 2)])`, whose components are `{0}`, `{1}` and `{2}`, it yields only `{0, 2}`. For `DiGraph([(0, 1), (1, 0), (0, 2), (3, 0)])` it yields only `{0, 1, 2}`; the components are `{0, 1}`, `{2}` and `{3}`.\n\n### Expected Behavior\n\nEvery yielded set should be a strongly connected component of `G`, as it is without `source`. `{0, 2}` is not one: there is no path from 2 to 0.\n\n### Steps to Reproduce\n\n```python\nimport networkx as nx\n\nG = nx.DiGraph([(1, 0), (0, 2)])\nprint(list(nx.strongly_connected_components(G)))\nprint(list(nx.kosaraju_strongly_connected_components(G)))\nprint(list(nx.kosaraju_strongly_connected_components(G, source=0)))\n```\n\nOutput:\n\n```\n[{2}, {0}, {1}]\n[{2}, {0}, {1}]\n[{0, 2}]\n```\n\n### Environment\n\nPython version: 3.12.16 NetworkX version: 3.7 (also 3.6.1 and `main` at e59d71890e)\n\n### Additional context\n\nWith `source`, the first pass (a DFS of `G.reverse()` from `source`) collects only the nodes that can reach `source`. The second pass then follows every out-edge in `G` from each of them, and adds any node not yet seen, including nodes that were never in the first pass ([strongly_connected.py#L200-L217](https://github.com/networkx/networkx/blob/e59d71890e745effb3724dc4b5620b23f92e0ee3/networkx/algorithms/components/strongly_connected.py#L200-L217)). Here node 2 is downstream of 0, so it lands in 0's set. The early stop `len(seen) < n` then counts such nodes against `n` and can end the loop before the remaining first-pass nodes are used, which is why `{3}` is never yielded in the second example.\n\n## Expected behaviour after the fix\n\nWith `source`, the function should yield exactly the strongly connected components of `G` whose nodes can reach `source` (the component of `source` itself and every component upstream of it), each one once; components that cannot reach `source` are not yielded. In the examples above, `source=0` should give `{0}` and `{1}` for `DiGraph([(1, 0), (0, 2)])`, and `{0, 1}` and `{3}` for `DiGraph([(0, 1), (1, 0), (0, 2), (3, 0)])`. Without `source` nothing changes.\n"
+    }
+  ],
+  "edges": [
+    [
+      "implement",
+      "review"
+    ]
+  ]
+}

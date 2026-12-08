@@ -1,0 +1,34 @@
+{
+  "runId": "c06-a2-r1-20261208-165134",
+  "timeToSolveMin": 1,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": true,
+      "passed": 200,
+      "total": 200,
+      "regression": false,
+      "bytes": 2297
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": true,
+      "passed": 200,
+      "total": 200,
+      "regression": false,
+      "bytes": 2297
+    },
+    {
+      "label": "final",
+      "minute": 2.3,
+      "solved": true,
+      "passed": 200,
+      "total": 200,
+      "regression": false,
+      "bytes": 2297
+    }
+  ]
+}

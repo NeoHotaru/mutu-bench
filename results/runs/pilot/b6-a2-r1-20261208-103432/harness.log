@@ -1,0 +1,5 @@
+[10:34:32] b6-a2-r1-20261208-103432 create volumes, logins for arm 2
+[10:34:35] b6-a2-r1-20261208-103432 started bench-run-b6-a2-r1-20261208-103432 (172.22.0.3), limit 90 min
+[10:35:36] b6-a2-r1-20261208-103432 snapshot t001: 2877 bytes
+[10:36:27] b6-a2-r1-20261208-103432 finished: exit 0, 104 s, final patch 2877 bytes
+[10:36:39] b6-a2-r1-20261208-103432 grade: {"solved":true,"passed":1,"total":1,"regression":false,"detail":"hidden 1/1 passed; regressions 0/1687"}

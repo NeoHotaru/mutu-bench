@@ -1,0 +1,51 @@
+{
+  "runId": "b16-a2-r1-20261208-104445",
+  "taskId": "B16",
+  "arm": 2,
+  "rep": 1,
+  "smoke": false,
+  "group": "pilot",
+  "limitMin": 90,
+  "models": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-b16",
+  "imageId": "sha256:8187801bf671644beecbd11f5089733ad1b03c7471aa89a85a922050dadc144a",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T10:44:45.337Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "37f3c85e70774678981c868dfff16d12479832f4",
+  "containerIp": "172.22.0.4",
+  "startedAt": "2026-12-08T10:44:55.611Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T10:44:55.235242362Z",
+  "containerFinishedAt": "2026-12-08T10:47:29.643503325Z",
+  "wallSeconds": 154,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 0,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 2763,
+      "changed": true
+    }
+  ],
+  "proxy": {
+    "allowed": 29,
+    "denied": 16
+  },
+  "harnessFinishedAt": "2026-12-08T10:47:42.623Z"
+}

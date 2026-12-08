@@ -1,0 +1,202 @@
+diff --git a/crates/toml/src/ser/document/map.rs b/crates/toml/src/ser/document/map.rs
+index c6f9782..0daa859 100644
+--- a/crates/toml/src/ser/document/map.rs
++++ b/crates/toml/src/ser/document/map.rs
+@@ -1,5 +1,6 @@
+ use core::fmt::Write as _;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Buffer;
+@@ -125,13 +126,13 @@ impl<'d> serde_core::ser::SerializeStruct for SerializeDocumentTable<'d> {
+                 let value_serializer = ArrayOfTablesSerializer::new(
+                     self.buf,
+                     self.table.clone(),
+-                    key.to_owned(),
++                    key.to_toml_key(),
+                     self.style,
+                 );
+                 value.serialize(value_serializer)?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, key.to_owned());
++                let child = self.buf.child_table(&mut self.table, key.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+diff --git a/crates/toml/src/ser/document/mod.rs b/crates/toml/src/ser/document/mod.rs
+index 0d692b1..8a7b72a 100644
+--- a/crates/toml/src/ser/document/mod.rs
++++ b/crates/toml/src/ser/document/mod.rs
+@@ -10,12 +10,12 @@ mod buffer;
+ mod map;
+ mod strategy;
+ 
++use toml_writer::ToTomlKey as _;
+ use toml_writer::TomlWrite as _;
+ 
+ use super::Error;
+ use super::style;
+ use super::value;
+-use crate::alloc_prelude::*;
+ use buffer::Table;
+ use strategy::SerializationStrategy;
+ 
+@@ -202,7 +202,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+                 dst.newline()?;
+             }
+             SerializationStrategy::Table | SerializationStrategy::Unknown => {
+-                let child = self.buf.child_table(&mut self.table, variant.to_owned());
++                let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+                 let value_serializer = Serializer::with_table(self.buf, child, self.style);
+                 value.serialize(value_serializer)?;
+             }
+@@ -259,7 +259,7 @@ impl<'d> serde_core::ser::Serializer for Serializer<'d> {
+         variant: &'static str,
+         _len: usize,
+     ) -> Result<Self::SerializeStructVariant, Self::Error> {
+-        let child = self.buf.child_table(&mut self.table, variant.to_owned());
++        let child = self.buf.child_table(&mut self.table, variant.to_toml_key());
+         self.buf.push(self.table);
+         map::SerializeDocumentTable::map(self.buf, child, self.style)
+     }
+diff --git a/crates/toml/tests/serde/ser_enum.rs b/crates/toml/tests/serde/ser_enum.rs
+index 775dfd5..93eb579 100644
+--- a/crates/toml/tests/serde/ser_enum.rs
++++ b/crates/toml/tests/serde/ser_enum.rs
+@@ -342,6 +342,46 @@ value = -123
+     }
+ }
+ 
++#[test]
++fn quoted_enum_variant_table_keys() {
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Config {
++        newtype: Variant,
++        structure: Variant,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    enum Variant {
++        #[serde(rename = "new.type")]
++        NewType(Inner),
++        #[serde(rename = "struct.type")]
++        Struct { value: i64 },
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Inner {
++        value: i64,
++    }
++
++    let expected = str![[r#"
++[newtype."new.type"]
++value = 1
++
++[structure."struct.type"]
++value = 2
++
++"#]];
++    let input = Config {
++        newtype: Variant::NewType(Inner { value: 1 }),
++        structure: Variant::Struct { value: 2 },
++    };
++
++    let toml = t!(crate::to_string(&input));
++    assert_data_eq!(&toml, expected);
++    let roundtrip = t!(crate::from_str::<Config>(&toml));
++    assert_eq!(roundtrip, input);
++}
++
+ mod array_enum {
+     use super::*;
+ 
+diff --git a/crates/toml/tests/serde/ser_key.rs b/crates/toml/tests/serde/ser_key.rs
+index 26a07da..ec9583e 100644
+--- a/crates/toml/tests/serde/ser_key.rs
++++ b/crates/toml/tests/serde/ser_key.rs
+@@ -139,6 +139,83 @@ key = "value"
+     }
+ }
+ 
++#[test]
++fn quoted_struct_table_keys() {
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Config {
++        #[serde(rename = r#"cfg(target_os = "linux")"#)]
++        target_linux: Inner,
++        #[serde(rename = "io.containerd.grpc.v1.cri")]
++        containerd_cri: Inner,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Inner {
++        value: String,
++    }
++
++    let expected = str![[r#"
++['cfg(target_os = "linux")']
++value = "some value"
++
++["io.containerd.grpc.v1.cri"]
++value = "other value"
++
++"#]];
++    let input = Config {
++        target_linux: Inner {
++            value: "some value".to_owned(),
++        },
++        containerd_cri: Inner {
++            value: "other value".to_owned(),
++        },
++    };
++    let map = BTreeMap::from([
++        (r#"cfg(target_os = "linux")"#, &input.target_linux),
++        ("io.containerd.grpc.v1.cri", &input.containerd_cri),
++    ]);
++
++    let toml = t!(crate::to_string(&input));
++    assert_data_eq!(&toml, expected);
++    assert_eq!(toml, t!(crate::to_string(&map)));
++    let roundtrip = t!(crate::from_str::<Config>(&toml));
++    assert_eq!(roundtrip, input);
++}
++
++#[test]
++fn quoted_struct_array_of_tables_key() {
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Collection {
++        #[serde(rename = "items.with.dot")]
++        items: Vec<Item>,
++    }
++
++    #[derive(Debug, Deserialize, Serialize, PartialEq)]
++    struct Item {
++        value: i64,
++    }
++
++    let expected = str![[r#"
++[["map.key"."items.with.dot"]]
++value = 1
++
++[["map.key"."items.with.dot"]]
++value = 2
++
++"#]];
++    let input = BTreeMap::from([(
++        "map.key".to_owned(),
++        Collection {
++            items: vec![Item { value: 1 }, Item { value: 2 }],
++        },
++    )]);
++
++    let toml = t!(crate::to_string(&input));
++    assert_data_eq!(&toml, expected);
++    let roundtrip = t!(crate::from_str::<BTreeMap<String, Collection>>(&toml));
++    assert_eq!(roundtrip, input);
++}
++
+ mod variant_key {
+     use super::*;
+ 

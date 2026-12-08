@@ -1,0 +1,5 @@
+[10:15:50] a7-a3-r1-20261208-101549 create volumes, logins for arm 3
+[10:15:54] a7-a3-r1-20261208-101549 started bench-run-a7-a3-r1-20261208-101549 (172.22.0.3), limit 90 min
+[10:20:57] a7-a3-r1-20261208-101549 snapshot t005: 2471 bytes
+[10:23:51] a7-a3-r1-20261208-101549 finished: exit 0, 472 s, final patch 6509 bytes
+[10:23:54] a7-a3-r1-20261208-101549 grade: {"solved":true,"passed":7,"total":7,"regression":false,"detail":"hidden 7/7, guards 10/10, existing 70/70"}

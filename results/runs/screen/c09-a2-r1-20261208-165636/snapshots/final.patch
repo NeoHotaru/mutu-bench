@@ -1,0 +1,97 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..6dbdffa
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,85 @@
++#include <bits/stdc++.h>
++using namespace std;
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++
++    int n, start_row, start_col;
++    cin >> n >> start_row >> start_col;
++
++    const string directions = "urdl";
++    const int stride = n + 2;
++    const array<int, 4> offset = {-stride, 1, stride, -1};
++    vector<int> desired(stride * stride, -1);
++    for (int row = 1; row <= n; ++row) {
++        string line;
++        cin >> line;
++        for (int col = 1; col <= n; ++col) {
++            desired[row * stride + col] = directions.find(line[col - 1]);
++        }
++    }
++
++    // Following arrows from the start reaches a boundary exit or a cycle.
++    // The finish must be the last square before the exit or a square on that cycle.
++    vector<bool> seen(desired.size());
++    int finish = start_row * stride + start_col;
++    while (!seen[finish]) {
++        seen[finish] = true;
++        int next = finish + offset[desired[finish]];
++        if (desired[next] == -1) {
++            break;
++        }
++        finish = next;
++    }
++
++    // The last step paints its departure square and the finish alike.
++    const int first_candidate = finish;
++    while (desired[finish - offset[desired[finish]]] != desired[finish]) {
++        finish += offset[desired[finish]];
++        if (desired[finish] == -1 || finish == first_candidate) {
++            cout << "impossible\n";
++            return 0;
++        }
++    }
++
++    vector<pair<int, int>> moves;
++    moves.reserve(2 * n * n + 2);
++    int row_diff = finish / stride - start_row;
++    int col_diff = finish % stride - start_col;
++    if (row_diff != 0) {
++        moves.emplace_back(abs(row_diff), row_diff > 0 ? 2 : 0);
++    }
++    if (col_diff != 0) {
++        moves.emplace_back(abs(col_diff), col_diff > 0 ? 1 : 3);
++    }
++
++    // Ignore the finish's outgoing arrow. Each visited child leaves for the
++    // last time in its desired direction when the traversal returns to its parent.
++    int visited = 0;
++    auto traverse = [&](auto&& self, int square) -> void {
++        ++visited;
++        for (int dir = 0; dir < 4; ++dir) {
++            int child = square - offset[dir];
++            if (child != finish && desired[child] == dir) {
++                moves.emplace_back(1, (dir + 2) % 4);
++                self(self, child);
++                moves.emplace_back(1, dir);
++            }
++        }
++    };
++    traverse(traverse, finish);
++    if (visited != n * n) {
++        cout << "impossible\n";
++        return 0;
++    }
++
++    int final_direction = desired[finish];
++    moves.emplace_back(1, (final_direction + 2) % 4);
++    moves.emplace_back(1, final_direction);
++
++    cout << moves.size() << '\n';
++    for (auto [distance, dir] : moves) {
++        cout << distance << ' ' << directions[dir] << '\n';
++    }
++}

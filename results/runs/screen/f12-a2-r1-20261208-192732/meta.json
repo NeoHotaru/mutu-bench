@@ -1,0 +1,105 @@
+{
+  "runId": "f12-a2-r1-20261208-192732",
+  "taskId": "F12",
+  "arm": 2,
+  "rep": 1,
+  "smoke": false,
+  "group": "screen",
+  "limitMin": 30,
+  "models": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-f12",
+  "imageId": "sha256:5b6d76a904edebd6e2372fe880be8260047fbc4bee86810a7195f63ef5024ea8",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T19:27:32.266Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "5267c13c72a27ac0feee10ef44e6748abe7cf503",
+  "containerIp": "172.22.0.4",
+  "startedAt": "2026-12-08T19:27:36.525Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T19:27:36.168485875Z",
+  "containerFinishedAt": "2026-12-08T19:39:38.865867365Z",
+  "wallSeconds": 723,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 0,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 6483,
+      "changed": true
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 6483,
+      "changed": false
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 18811,
+      "changed": true
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 32240,
+      "changed": true
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 38547,
+      "changed": true
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 35525,
+      "changed": true
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 35525,
+      "changed": false
+    },
+    {
+      "label": "t009",
+      "min": 9,
+      "bytes": 35800,
+      "changed": true
+    },
+    {
+      "label": "t010",
+      "min": 10,
+      "bytes": 35836,
+      "changed": true
+    },
+    {
+      "label": "t011",
+      "min": 11,
+      "bytes": 35836,
+      "changed": false
+    }
+  ],
+  "proxy": {
+    "allowed": 57,
+    "denied": 26
+  },
+  "harnessFinishedAt": "2026-12-08T19:39:53.610Z"
+}

@@ -1,0 +1,7 @@
+{
+  "solved": true,
+  "passed": 12,
+  "total": 12,
+  "regression": false,
+  "detail": "hidden 12/12 passed; regressions 0/575; base transport/core tests left out for every candidate (unexported interface)"
+}

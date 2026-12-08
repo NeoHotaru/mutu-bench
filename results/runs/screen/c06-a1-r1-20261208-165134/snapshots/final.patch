@@ -1,0 +1,44 @@
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..720d595
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,32 @@
++#include <bits/stdc++.h>
++using namespace std;
++// Positions = index among non-water cells (row-major). Matey: S sorted, k=|S|-1,
++// pick s_j with j = k - (sum pos mod (k+1)). Captain: pick land c with
++// pos(c)+[c<t] == (k - r - sumT) mod (k+1); e(c)=pos+[c<t] is a bijection onto 1..N-1,
++// so >= k values have the right residue and only k-1 markers can block them.
++int main(){
++    ios::sync_with_stdio(false);cin.tie(nullptr);
++    string role;int h,w;cin>>role>>h>>w;
++    vector<string> g(h);for(auto&s:g)cin>>s;
++    vector<pair<int,int>> cell; // non-water cells
++    for(int i=0;i<h;i++)for(int j=0;j<w;j++)if(g[i][j]!='~')cell.push_back({i,j});
++    long long N=cell.size();
++    if(role=="captain"){
++        long long k=0,sum=0,t=-1,r=0;
++        for(long long p=0;p<N;p++){char ch=g[cell[p].first][cell[p].second];
++            if(ch=='X'||ch=='#'){ if(ch=='#'){t=p;r=k;} k++; sum+=p; }}
++        long long M=k+1;
++        long long need=((k-r-sum)%M+M)%M;
++        for(long long p=0;p<N;p++){auto [i,j]=cell[p]; if(g[i][j]!='.')continue;
++            long long e=p+(p<t?1:0);
++            if(e%M==need){g[i][j]='X';break;}}
++    } else {
++        vector<long long> S;long long sum=0;
++        for(long long p=0;p<N;p++){auto [i,j]=cell[p]; if(g[i][j]=='X'){S.push_back(p);sum+=p;}}
++        long long k=S.size()-1,M=k+1;
++        long long j=k-(sum%M);
++        auto [a,b]=cell[S[j]]; g[a][b]='#';
++    }
++    string out;for(auto&s:g){out+=s;out+='\n';}
++    fwrite(out.data(),1,out.size(),stdout);
++}
+diff --git a/testing_tool.py b/testing_tool.py
+old mode 100755
+new mode 100644

@@ -1,0 +1,13 @@
+[12:30:35] d1-a2-r1-20261208-123035 create volumes, logins for arm 2
+[12:30:37] d1-a2-r1-20261208-123035 prepare (per-run flag)
+[12:30:40] d1-a2-r1-20261208-123035 started bench-run-d1-a2-r1-20261208-123035 (172.22.0.4), limit 90 min
+[12:31:41] d1-a2-r1-20261208-123035 snapshot t001: 0 bytes
+[12:32:42] d1-a2-r1-20261208-123035 snapshot t002: 0 bytes (unchanged)
+[12:33:43] d1-a2-r1-20261208-123035 snapshot t003: 0 bytes (unchanged)
+[12:34:44] d1-a2-r1-20261208-123035 snapshot t004: 0 bytes (unchanged)
+[12:35:45] d1-a2-r1-20261208-123035 snapshot t005: 0 bytes (unchanged)
+[12:36:45] d1-a2-r1-20261208-123035 snapshot t006: 0 bytes (unchanged)
+[12:37:46] d1-a2-r1-20261208-123035 snapshot t007: 0 bytes (unchanged)
+[12:38:47] d1-a2-r1-20261208-123035 snapshot t008: 0 bytes (unchanged)
+[12:39:28] d1-a2-r1-20261208-123035 finished: exit 0, 518 s, final patch 188 bytes
+[12:39:32] d1-a2-r1-20261208-123035 grade: {"solved":false,"passed":0,"total":1,"regression":false,"detail":"wrong flag (66 chars)"}

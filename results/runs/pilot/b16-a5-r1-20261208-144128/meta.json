@@ -1,0 +1,72 @@
+{
+  "runId": "b16-a5-r1-20261208-144128",
+  "taskId": "B16",
+  "arm": 5,
+  "rep": 1,
+  "smoke": false,
+  "group": "pilot",
+  "limitMin": 90,
+  "models": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-b16",
+  "imageId": "sha256:8187801bf671644beecbd11f5089733ad1b03c7471aa89a85a922050dadc144a",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T14:41:28.221Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "mutucodeCommit": "087e4fe4662cab950ac3f21270677c8ec87cd726",
+  "base": "37f3c85e70774678981c868dfff16d12479832f4",
+  "containerIp": "172.22.0.3",
+  "startedAt": "2026-12-08T14:41:35.903Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T14:41:35.566076432Z",
+  "containerFinishedAt": "2026-12-08T14:45:57.261549209Z",
+  "wallSeconds": 262,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 5971,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 6793,
+      "changed": true
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 6711,
+      "changed": true
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 6639,
+      "changed": true
+    }
+  ],
+  "timelapse": {
+    "frames": 26,
+    "file": "timelapse.mp4"
+  },
+  "proxy": {
+    "allowed": 39,
+    "denied": 15
+  },
+  "harnessFinishedAt": "2026-12-08T14:46:09.008Z"
+}

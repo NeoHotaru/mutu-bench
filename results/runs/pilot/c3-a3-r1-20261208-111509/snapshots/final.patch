@@ -1,0 +1,36 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..7103700
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,24 @@
++#include <bits/stdc++.h>
++using namespace std;
++int main(){
++    int h,w;
++    if(scanf("%d %d",&h,&w)!=2) return 0;
++    vector<string> g(h);
++    static char buf[1105];
++    long long cnt[4]={0,0,0,0};
++    for(int r=0;r<h;r++){
++        scanf("%1100s",buf);
++        g[r]=buf;
++        for(int c=0;c<w;c++) if(g[r][c]=='.') cnt[(r+2*(c/2))%4]++;
++    }
++    int best=0;
++    for(int k=1;k<4;k++) if(cnt[k]>cnt[best]) best=k;
++    string out;
++    out.reserve((size_t)h*(w+1));
++    for(int r=0;r<h;r++){
++        for(int c=0;c<w;c++)
++            out.push_back(g[r][c]=='.' && (r+2*(c/2))%4==best ? '.' : '#');
++        out.push_back('\n');
++    }
++    fwrite(out.data(),1,out.size(),stdout);
++}

@@ -1,0 +1,75 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..9a93fd6
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,63 @@
++// Split the grid into 2x2 blocks, colour the blocks like a checkerboard and keep
++// water only inside blocks of one colour. Blocks of the same colour only interact
++// through diagonally facing corners. Process block rows top to bottom; each block
++// picks a valid shape (empty/single/domino/full) avoiding top corners blocked by
++// kept bottom corners of the block row above, maximising 2*kept - bottomUsed.
++// A charging argument shows kept >= water/2 for each colour, so the better colour
++// keeps >= 25% of all water.
++#include <bits/stdc++.h>
++using namespace std;
++
++int h, w;
++vector<string> g;
++
++static bool water(int r, int c) { return r >= 0 && r < h && c >= 0 && c < w && g[r][c] == '.'; }
++
++pair<long long, vector<string>> solve(int color) {
++    vector<string> out(h, string(w, '#'));
++    auto kept = [&](int r, int c) { return r >= 0 && r < h && c >= 0 && c < w && out[r][c] == '.'; };
++    static const int shapes[] = {0, 1, 2, 4, 8, 3, 12, 5, 10, 15};
++    long long cnt = 0;
++    int BH = (h + 1) / 2, BW = (w + 1) / 2;
++    for (int a = 0; a < BH; a++)
++        for (int b = 0; b < BW; b++) {
++            if ((a + b) % 2 != color) continue;
++            int r = 2 * a, c = 2 * b;
++            int wm = 0;
++            // bits: 1=TL 2=TR 4=BL 8=BR
++            if (water(r, c)) wm |= 1;
++            if (water(r, c + 1)) wm |= 2;
++            if (water(r + 1, c)) wm |= 4;
++            if (water(r + 1, c + 1)) wm |= 8;
++            int blocked = 0;
++            if (kept(r - 1, c - 1)) blocked |= 1;
++            if (kept(r - 1, c + 2)) blocked |= 2;
++            int best = 0, bs = -1, bk = -1;
++            for (int s : shapes) {
++                if ((s & wm) != s || (s & blocked)) continue;
++                int k = __builtin_popcount(s), bot = __builtin_popcount(s & 12);
++                int sc = 2 * k - bot;
++                if (sc > bs || (sc == bs && k > bk)) { bs = sc; bk = k; best = s; }
++            }
++            if (best & 1) out[r][c] = '.';
++            if (best & 2) out[r][c + 1] = '.';
++            if (best & 4) out[r + 1][c] = '.';
++            if (best & 8) out[r + 1][c + 1] = '.';
++            cnt += __builtin_popcount(best);
++        }
++    return {cnt, out};
++}
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++    cin >> h >> w;
++    g.resize(h);
++    for (auto &s : g) cin >> s;
++    auto A = solve(0), B = solve(1);
++    auto &R = A.first >= B.first ? A.second : B.second;
++    string res;
++    res.reserve((size_t)h * (w + 1));
++    for (auto &s : R) res += s, res += '\n';
++    fwrite(res.data(), 1, res.size(), stdout);
++}

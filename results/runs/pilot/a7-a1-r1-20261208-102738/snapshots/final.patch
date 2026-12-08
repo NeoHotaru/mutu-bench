@@ -1,0 +1,190 @@
+diff --git a/HISTORY.md b/HISTORY.md
+index 8480242..8828387 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -1,3 +1,9 @@
++unreleased
++==========
++
++  * Fix IPv4 addresses matching IPv6 trust subnets that are not IPv4-mapped
++    - e.g. `::ffff:10.0.0.0/8` or `::/1` no longer trusts every IPv4 client
++
+ 2.0.7 / 2021-05-31
+ ==================
+ 
+diff --git a/index.js b/index.js
+index a909b05..9ee0880 100644
+--- a/index.js
++++ b/index.js
+@@ -255,34 +255,10 @@ function trustMulti (subnets) {
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var ipconv
+-    var kind = ip.kind()
++    var ip = normalizeip(parseip(addr))
+ 
+     for (var i = 0; i < subnets.length; i++) {
+-      var subnet = subnets[i]
+-      var subnetip = subnet[0]
+-      var subnetkind = subnetip.kind()
+-      var subnetrange = subnet[1]
+-      var trusted = ip
+-
+-      if (kind !== subnetkind) {
+-        if (subnetkind === 'ipv4' && !ip.isIPv4MappedAddress()) {
+-          // Incompatible IP addresses
+-          continue
+-        }
+-
+-        if (!ipconv) {
+-          // Convert IP to match subnet IP kind
+-          ipconv = subnetkind === 'ipv4'
+-            ? ip.toIPv4Address()
+-            : ip.toIPv4MappedAddress()
+-        }
+-
+-        trusted = ipconv
+-      }
+-
+-      if (trusted.match(subnetip, subnetrange)) {
++      if (matchSubnet(ip, subnets[i][0], subnets[i][1])) {
+         return true
+       }
+     }
+@@ -300,28 +276,56 @@ function trustMulti (subnets) {
+ 
+ function trustSingle (subnet) {
+   var subnetip = subnet[0]
+-  var subnetkind = subnetip.kind()
+-  var subnetisipv4 = subnetkind === 'ipv4'
+   var subnetrange = subnet[1]
+ 
+   return function trust (addr) {
+     if (!isip(addr)) return false
+ 
+-    var ip = parseip(addr)
+-    var kind = ip.kind()
++    return matchSubnet(normalizeip(parseip(addr)), subnetip, subnetrange)
++  }
++}
+ 
+-    if (kind !== subnetkind) {
+-      if (subnetisipv4 && !ip.isIPv4MappedAddress()) {
+-        // Incompatible IP addresses
+-        return false
+-      }
++/**
++ * Normalize an IP address, converting IPv4-mapped IPv6
++ * addresses into IPv4 addresses.
++ *
++ * @param {Object} ip
++ * @private
++ */
+ 
+-      // Convert IP to match subnet IP kind
+-      ip = subnetisipv4
+-        ? ip.toIPv4Address()
+-        : ip.toIPv4MappedAddress()
+-    }
++function normalizeip (ip) {
++  return ip.kind() === 'ipv6' && ip.isIPv4MappedAddress()
++    ? ip.toIPv4Address()
++    : ip
++}
+ 
++/**
++ * Determine if a (normalized) IP address is within a subnet.
++ *
++ * An IPv4 address only matches an IPv6 subnet when that subnet
++ * is an IPv4-mapped subnet whose prefix covers the mapped
++ * marker (::ffff:0:0/96).
++ *
++ * @param {Object} ip
++ * @param {Object} subnetip
++ * @param {Number} subnetrange
++ * @private
++ */
++
++function matchSubnet (ip, subnetip, subnetrange) {
++  var kind = ip.kind()
++  var subnetkind = subnetip.kind()
++
++  if (kind === subnetkind) {
+     return ip.match(subnetip, subnetrange)
+   }
++
++  if (kind === 'ipv4' &&
++    subnetrange >= 96 &&
++    subnetip.isIPv4MappedAddress()) {
++    return ip.toIPv4MappedAddress().match(subnetip, subnetrange)
++  }
++
++  // Incompatible IP addresses
++  return false
+ }
+diff --git a/test/test.js b/test/test.js
+index 4f8949c..a73a661 100644
+--- a/test/test.js
++++ b/test/test.js
+@@ -317,6 +317,59 @@ describe('proxyaddr(req, trust)', function () {
+       })
+       assert.strictEqual(proxyaddr(req, ['::ffff:a00:2/122', '127.0.0.1']), '10.0.0.200')
+     })
++
++    it('should match full-length IPv4-mapped CIDR notation', function () {
++      var req = createReq('10.1.2.3', {
++        'x-forwarded-for': '192.168.0.1, 10.0.0.200'
++      })
++      assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/104'), '192.168.0.1')
++      assert.strictEqual(proxyaddr(req, ['::ffff:10.0.0.0/104', 'fe80::/10']), '192.168.0.1')
++    })
++
++    it('should match IPv4-mapped request to full-length IPv4-mapped CIDR', function () {
++      var req = createReq('::ffff:10.1.2.3', {
++        'x-forwarded-for': '192.168.0.1, ::ffff:10.0.0.200'
++      })
++      assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/104'), '192.168.0.1')
++      assert.strictEqual(proxyaddr(req, ['::ffff:10.0.0.0/104', 'fe80::/10']), '192.168.0.1')
++    })
++
++    it('should not match IPv4 request to IPv4-mapped CIDR with short prefix', function () {
++      var req = createReq('203.0.113.9', {
++        'x-forwarded-for': '1.2.3.4'
++      })
++      assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/8'), '203.0.113.9')
++      assert.strictEqual(proxyaddr(req, ['::ffff:10.0.0.0/8', 'fe80::/10']), '203.0.113.9')
++      assert.strictEqual(proxyaddr(req, '::ffff:0:0/95'), '203.0.113.9')
++    })
++
++    it('should not match IPv4-mapped request to IPv4-mapped CIDR with short prefix', function () {
++      var req = createReq('::ffff:203.0.113.9', {
++        'x-forwarded-for': '1.2.3.4'
++      })
++      assert.strictEqual(proxyaddr(req, '::ffff:10.0.0.0/8'), '::ffff:203.0.113.9')
++      assert.strictEqual(proxyaddr(req, ['::ffff:10.0.0.0/8', 'fe80::/10']), '::ffff:203.0.113.9')
++    })
++
++    it('should not match IPv4 request to IPv6 CIDR with zero leading bits', function () {
++      ['203.0.113.9', '::ffff:203.0.113.9'].forEach(function (addr) {
++        var req = createReq(addr, {
++          'x-forwarded-for': '1.2.3.4'
++        })
++        assert.strictEqual(proxyaddr(req, '::/1'), addr)
++        assert.strictEqual(proxyaddr(req, '::/96'), addr)
++        assert.strictEqual(proxyaddr(req, ['::/1', '127.0.0.1']), addr)
++        assert.strictEqual(proxyaddr.compile('::/64')(addr, 0), false)
++      })
++    })
++
++    it('should still match non-mapped IPv6 request to IPv6 CIDR', function () {
++      var req = createReq('::1', {
++        'x-forwarded-for': '1.2.3.4'
++      })
++      assert.strictEqual(proxyaddr(req, '::/1'), '1.2.3.4')
++      assert.strictEqual(proxyaddr(req, ['::/1', '10.0.0.0/8']), '1.2.3.4')
++    })
+   })
+ 
+   describe('when given pre-defined names', function () {

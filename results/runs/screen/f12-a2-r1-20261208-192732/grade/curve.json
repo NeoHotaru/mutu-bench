@@ -1,0 +1,115 @@
+{
+  "runId": "f12-a2-r1-20261208-192732",
+  "timeToSolveMin": 4,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": false,
+      "passed": 0,
+      "total": 12,
+      "regression": false,
+      "bytes": 0
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": false,
+      "passed": 7,
+      "total": 12,
+      "regression": false,
+      "bytes": 6483
+    },
+    {
+      "label": "t003",
+      "minute": 3,
+      "solved": false,
+      "passed": 7,
+      "total": 12,
+      "regression": false,
+      "bytes": 6483
+    },
+    {
+      "label": "t004",
+      "minute": 4,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 18811
+    },
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 32240
+    },
+    {
+      "label": "t006",
+      "minute": 6,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 38547
+    },
+    {
+      "label": "t007",
+      "minute": 7,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35525
+    },
+    {
+      "label": "t008",
+      "minute": 8,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35525
+    },
+    {
+      "label": "t009",
+      "minute": 9,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35800
+    },
+    {
+      "label": "t010",
+      "minute": 10,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35836
+    },
+    {
+      "label": "t011",
+      "minute": 11,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35836
+    },
+    {
+      "label": "final",
+      "minute": 12.1,
+      "solved": true,
+      "passed": 12,
+      "total": 12,
+      "regression": false,
+      "bytes": 35836
+    }
+  ]
+}

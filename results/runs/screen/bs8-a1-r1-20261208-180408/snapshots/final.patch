@@ -1,0 +1,205 @@
+diff --git a/benchsuite/benchsuite b/benchsuite/benchsuite
+old mode 100755
+new mode 100644
+diff --git a/ci/sha256-releases b/ci/sha256-releases
+old mode 100755
+new mode 100644
+diff --git a/ci/test-complete b/ci/test-complete
+old mode 100755
+new mode 100644
+diff --git a/ci/ubuntu-install-packages b/ci/ubuntu-install-packages
+old mode 100755
+new mode 100644
+diff --git a/crates/printer/src/standard.rs b/crates/printer/src/standard.rs
+index 35c6e93..a764620 100644
+--- a/crates/printer/src/standard.rs
++++ b/crates/printer/src/standard.rs
+@@ -2901,6 +2901,88 @@ and exhibited clearly, with a label attached.
+         assert_eq_printed!(expected, got);
+     }
+ 
++    /// A reader that yields at most one line per call to `read`, which
++    /// forces the searcher to see a buffer boundary after every line.
++    struct LineAtATime<'a> {
++        data: &'a [u8],
++    }
++
++    impl<'a> std::io::Read for LineAtATime<'a> {
++        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
++            let end = self
++                .data
++                .iter()
++                .position(|&b| b == b'\n')
++                .map_or(self.data.len(), |i| i + 1);
++            let n = std::cmp::min(end, buf.len());
++            buf[..n].copy_from_slice(&self.data[..n]);
++            self.data = &self.data[n..];
++            Ok(n)
++        }
++    }
++
++    fn invert_max_context(
++        pattern: &str,
++        haystack: &str,
++        max: u64,
++        after: usize,
++        chunked: bool,
++    ) -> String {
++        let matcher = RegexMatcher::new(pattern).unwrap();
++        let mut printer = StandardBuilder::new().build(NoColor::new(vec![]));
++        let mut searcher = SearcherBuilder::new()
++            .invert_match(true)
++            .max_matches(Some(max))
++            .line_number(true)
++            .after_context(after)
++            .build();
++        if chunked {
++            let rdr = LineAtATime { data: haystack.as_bytes() };
++            searcher
++                .search_reader(&matcher, rdr, printer.sink(&matcher))
++                .unwrap();
++        } else {
++            searcher
++                .search_reader(
++                    &matcher,
++                    haystack.as_bytes(),
++                    printer.sink(&matcher),
++                )
++                .unwrap();
++        }
++        printer_contents(&mut printer)
++    }
++
++    #[test]
++    fn max_matches_context_invert_slow() {
++        let haystack = "a\nb\nfoo\nc\nfoo\nd\n";
++        let expected = "1:a\n2:b\n3-foo\n";
++        for &chunked in &[false, true] {
++            let got = invert_max_context("foo", haystack, 2, 1, chunked);
++            assert_eq_printed!(expected, got);
++            // A haystack anchor forces the slow line-by-line path.
++            let got = invert_max_context(r"\Afoo", haystack, 2, 1, chunked);
++            assert_eq_printed!(expected, got);
++        }
++    }
++
++    #[test]
++    fn max_matches_context_invert_buffer_boundary() {
++        let haystack = "a\nNEEDLE\nb\nc\nd\n";
++        let got = invert_max_context("NEEDLE", haystack, 1, 1, true);
++        assert_eq_printed!("1:a\n2-NEEDLE\n", got);
++        let got = invert_max_context(r"\ANEEDLE", haystack, 1, 1, true);
++        assert_eq_printed!("1:a\n2-NEEDLE\n", got);
++
++        let haystack = "a\nb\nNEEDLE\nc\nNEEDLE\nd\ne\n";
++        let got = invert_max_context("NEEDLE", haystack, 2, 2, true);
++        assert_eq_printed!("1:a\n2:b\n3-NEEDLE\n4:c\n", got);
++        let got = invert_max_context(r"\ANEEDLE", haystack, 2, 2, true);
++        assert_eq_printed!("1:a\n2:b\n3-NEEDLE\n4:c\n", got);
++        let got = invert_max_context(r"\ANEEDLE", haystack, 2, 2, false);
++        assert_eq_printed!("1:a\n2:b\n3-NEEDLE\n4:c\n", got);
++    }
++
+     #[test]
+     fn max_matches_multi_line1() {
+         let matcher = RegexMatcher::new("(?s:.{0})Sherlock").unwrap();
+diff --git a/crates/searcher/src/searcher/core.rs b/crates/searcher/src/searcher/core.rs
+index e0693c0..b88fcc8 100644
+--- a/crates/searcher/src/searcher/core.rs
++++ b/crates/searcher/src/searcher/core.rs
+@@ -343,6 +343,7 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+             {
+                 return Ok(false);
+             }
++            let exceeded_match_limit = self.has_exceeded_match_limit();
+             let matched = {
+                 // Stripping the line terminator is necessary to prevent some
+                 // classes of regexes from matching the empty position *after*
+@@ -352,12 +353,42 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+                     &buf[line],
+                     self.config.line_term,
+                 );
+-                self.shortest_match(slice)?.is_some()
++                if exceeded_match_limit {
++                    // `shortest_match` always reports no match once the
++                    // limit has been reached, which would make every line
++                    // look like a match when inverting.
++                    self.matcher
++                        .is_match(slice)
++                        .map_err(S::Error::error_message)?
++                } else {
++                    self.shortest_match(slice)?.is_some()
++                }
+             };
+             self.set_pos(line.end());
+ 
+             let success = matched != self.config.invert_match;
+-            if success {
++            if exceeded_match_limit {
++                // Once the match limit has been reached, no new matches are
++                // counted and the after context is never extended. This
++                // mirrors `after_context_by_line`, which is what the fast
++                // path uses: lines in the remaining after context that would
++                // have matched are still reported as matches.
++                if self.after_context_left >= 1 {
++                    if success {
++                        let after_context_left = self.after_context_left;
++                        if !self.sink_matched(buf, &line)? {
++                            return Ok(false);
++                        }
++                        self.after_context_left = after_context_left - 1;
++                    } else if !self.sink_after_context(buf, &line)? {
++                        return Ok(false);
++                    }
++                } else if self.config.passthru {
++                    if !self.sink_other_context(buf, &line)? {
++                        return Ok(false);
++                    }
++                }
++            } else if success {
+                 self.has_matched = true;
+                 self.increment_count();
+                 if !self.before_context_by_line(buf, line.start())? {
+@@ -433,6 +464,12 @@ impl<'s, M: Matcher, S: Sink> Core<'s, M, S> {
+     ) -> Result<bool, S::Error> {
+         assert!(self.config.invert_match);
+ 
++        // If the match limit was already reached (e.g., in a previous
++        // buffer), then no more lines may be reported as matches. Any
++        // remaining after context is handled by the caller.
++        if self.has_exceeded_match_limit() {
++            return Ok(false);
++        }
+         let invert_match = match self.find_by_line_fast(buf)? {
+             None => {
+                 let range = Range::new(self.pos(), buf.len());
+diff --git a/scripts/copy-examples b/scripts/copy-examples
+old mode 100755
+new mode 100644
+diff --git a/tests/regression.rs b/tests/regression.rs
+index dcca01f..619da03 100644
+--- a/tests/regression.rs
++++ b/tests/regression.rs
+@@ -1742,3 +1742,22 @@ rgtest!(r3275_git_global_config_env, |dir: Dir, mut cmd: TestCommand| {
+     cmd.env("GIT_CONFIG_GLOBAL", config_path);
+     eqnice!("foo/foo1\n", cmd.arg("--files").arg("foo").stdout());
+ });
++
++// `-v -m N -A k` must not report every remaining line as a match when the
++// search uses the slow line-by-line path (e.g., because of `\A`).
++rgtest!(
++    r_invert_max_count_after_context_slow,
++    |dir: Dir, mut cmd: TestCommand| {
++        dir.create("h.log", "a\nb\nfoo\nc\nfoo\nd\n");
++        let expected = "1:a\n2:b\n3-foo\n";
++        eqnice!(
++            expected,
++            cmd.args(&["-n", "-v", "-m2", "-A1", r"\Afoo", "h.log"]).stdout()
++        );
++        let mut cmd = dir.command();
++        eqnice!(
++            expected,
++            cmd.args(&["-n", "-v", "-m2", "-A1", "foo", "h.log"]).stdout()
++        );
++    }
++);

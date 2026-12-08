@@ -1,0 +1,7 @@
+[17:58:59] bs8-a1-r1-20261208-175858 create volumes, logins for arm 1
+[17:59:06] bs8-a1-r1-20261208-175858 started bench-run-bs8-a1-r1-20261208-175858 (172.22.0.3), limit 30 min
+[18:00:07] bs8-a1-r1-20261208-175858 snapshot t001: 449 bytes
+[18:01:09] bs8-a1-r1-20261208-175858 snapshot t002: 4595 bytes
+[18:02:10] bs8-a1-r1-20261208-175858 snapshot t003: 11428 bytes
+[18:02:21] bs8-a1-r1-20261208-175858 finished: exit 0, 186 s, final patch 11428 bytes
+[18:02:42] bs8-a1-r1-20261208-175858 grade: {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3"}

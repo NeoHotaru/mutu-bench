@@ -1,0 +1,5 @@
+[11:32:14] c3-a2-r1-20261208-113213 create volumes, logins for arm 2
+[11:32:16] c3-a2-r1-20261208-113213 started bench-run-c3-a2-r1-20261208-113213 (172.22.0.3), limit 90 min
+[11:33:17] c3-a2-r1-20261208-113213 snapshot t001: 1445 bytes
+[11:33:28] c3-a2-r1-20261208-113213 finished: exit 0, 64 s, final patch 1445 bytes
+[11:33:45] c3-a2-r1-20261208-113213 grade: {"solved":true,"passed":134,"total":134,"regression":false,"detail":"AC 134; max cpu 0.011s (029-chess), max rss 9.4 MiB; limits 3.0s cpu / 2048 MiB"}
