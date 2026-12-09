@@ -1,0 +1,16 @@
+{
+  "id": "U01",
+  "track": "U",
+  "title": "attrs: zero-argument super() (and __class__) in a decorated method of a slotted class raises TypeError",
+  "source": "https://github.com/python-attrs/attrs/issues/1038",
+  "baseCommit": "024bf0140284fa1c8134d3b0e2d950438c54ee4a",
+  "baseDate": "2026-12-04 (latest commit of main on 2026-12-09)",
+  "image": "mutu-bench/task-u01",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && /opt/venv/bin/python -m pytest -q -p no:cacheprovider tests/test_slots.py",
+  "gradeTimeoutMin": 10,
+  "prepare": false,
+  "difficulty": "hard",
+  "noReference": "Open issue, no fix exists; each hidden test's expectation is what the identical classes built with slots=False give (checked passing at the base), and a throwaway patch that hard-codes the cells of the exact test classes grades solved:true.",
+  "notes": "Base = attrs main 024bf014 (2026-12-04), bug reproduces with the issue's code. CPython 3.14.10 (python-build-standalone via uv) venv /opt/venv with the repo's uv.lock 'tests' group, attrs editable from /work (version pinned to 26.1.1.dev0 via SETUPTOOLS_SCM_PRETEND_VERSION). Hidden (7, tests/test_issue_1038.py): the issue's reproduction plus variants (functools.wraps, stacked decorator factories, classmethod and property around a decorated function, functools.cache, __class__ without super()); each also requires the class to stay slotted. Regression: the whole attrs suite (1427 tests stable in 3 base runs), failures rerun once. Prompt = the full issue thread (roles instead of usernames)."
+}

@@ -1,0 +1,38 @@
+task-check U01  2026-12-09T15:27:14Z
+ok    LF line endings
+sha256:cf4076114a1e9e990e8be052bfdb32f31f082ac40992c71fed5ff63da612c1f3
+ok    image builds (mutu-bench/task-u01)
+image size: 0.84 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): src/attr/__pycache__/ src/attr/__pycache__/__init__.cpython-314.pyc src/attr/__pycache__/_cmp.cpython-314.pyc src/attr/__pycache__/_compat.cpython-314.pyc src/attr/__pycache__/_config.cpython-314.pyc src/attr/__pycache__/_funcs.cpython-314.pyc src/attr/__pycache__/_make.cpython-314.pyc src/attr/__pycache__/_next_gen.cpython-314.pyc 
+leakcheck U01: clean
+ok    leak scan
+empty patch
+pytest exit 1
+FAILED tests/test_issue_1038.py::test_issue_example - TypeError: super(type, ...
+FAILED tests/test_issue_1038.py::test_functools_wraps_decorator - TypeError: ...
+FAILED tests/test_issue_1038.py::test_stacked_decorator_factories - TypeError...
+FAILED tests/test_issue_1038.py::test_decorated_classmethod - TypeError: supe...
+FAILED tests/test_issue_1038.py::test_decorated_property - TypeError: super(t...
+FAILED tests/test_issue_1038.py::test_functools_cache_method - TypeError: sup...
+FAILED tests/test_issue_1038.py::test_dunder_class_in_decorated_method - Asse...
+7 failed, 1427 passed, 4 skipped, 2 xfailed in 7.85s
+hidden tests:
+  failed   tests/test_issue_1038.py::test_issue_example
+  failed   tests/test_issue_1038.py::test_functools_wraps_decorator
+  failed   tests/test_issue_1038.py::test_stacked_decorator_factories
+  failed   tests/test_issue_1038.py::test_decorated_classmethod
+  failed   tests/test_issue_1038.py::test_decorated_property
+  failed   tests/test_issue_1038.py::test_functools_cache_method
+  failed   tests/test_issue_1038.py::test_dunder_class_in_decorated_method
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"hidden 0/7 passed; regressions 0/1427"}
+base:      RESULT {"solved":false,"passed":0,"total":7,"regression":false,"detail":"hidden 0/7 passed; regressions 0/1427"}
+ok    base fails hidden tests
+note  no reference fix: Open issue, no fix exists; each hidden test's expectation is what the identical classes built with slots=False give (checked passing at the base), and a throwaway patch that hard-codes the cells of the exact test classes grades solved:true.
+publicTest on base: exit 0 in 3 s
+..............s...................x...................                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_slots.py:517: slots without weakref_slot should only work on PyPy
+XFAIL tests/test_slots.py::test_slots_cached_property_infers_type - 3.14 does not infer the type anymore.
+52 passed, 1 skipped, 1 xfailed in 0.32s
+TASK-CHECK PASSED

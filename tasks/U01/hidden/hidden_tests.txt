@@ -1,0 +1,8 @@
+# U01 hidden tests (attrs #1038): the issue's reproduction + 6 variants; all fail on the base in 3/3 runs.
+tests/test_issue_1038.py::test_issue_example
+tests/test_issue_1038.py::test_functools_wraps_decorator
+tests/test_issue_1038.py::test_stacked_decorator_factories
+tests/test_issue_1038.py::test_decorated_classmethod
+tests/test_issue_1038.py::test_decorated_property
+tests/test_issue_1038.py::test_functools_cache_method
+tests/test_issue_1038.py::test_dunder_class_in_decorated_method
