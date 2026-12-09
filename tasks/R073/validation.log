@@ -1,0 +1,38 @@
+task-check R073  2026-12-09T13:02:49Z
+ok    LF line endings
+sha256:e4869bc9655bca519b1f215da3211e4bb45868a46b1e49ec0e2c58bc56c50021
+ok    image builds (mutu-bench/task-r073)
+image size: 0.79 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":1000,"regression":false,"rawScore":0,"relScore":0,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":1000,"regression":false,"rawScore":0,"relScore":0,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 1000 hidden inputs in 0 s
+runner: 1000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":1000,"valid":1000,"failed":0,"counts":{"OK":1000},"meanScore":1977.79,"maxCpu":1.519,"seconds":252.2,"jobs":6,"pinned":true}
+ran 1000 tests in 252 s
+SCORES [per-test scores omitted here: per-test data stays local, full log in data/build/R073/validation.full.log]
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1000,"total":1000,"regression":false,"rawScore":1977785,"relScore":296668,"rank":229,"of":387,"percentile":40.93,"performance":1294,"detail":"1000 tests (OK 1000); mean 1977.8 per test (failed = 0), estimated contest score 296668 = 150 x mean; rank 229 of 386 humans+1; performance 1294; random 150-test subsets: rank 228 / 229 / 229, performance 1294 / 1294 / 1298 (5/50/95 %); max cpu 1.52s; 6 parallel pinned, 252 s"}
+reference: RESULT {"solved":true,"passed":1000,"total":1000,"regression":false,"rawScore":1977785,"relScore":296668,"rank":229,"of":387,"percentile":40.93,"performance":1294,"detail":"1000 tests (OK 1000); mean 1977.8 per test (failed = 0), estimated contest score 296668 = 150 x mean; rank 229 of 386 humans+1; performance 1294; random 150-test subsets: rank 228 / 229 / 229, performance 1294 / 1294 / 1298 (5/50/95 %); max cpu 1.52s; 6 parallel pinned, 252 s"}
+ok    reference passes (run 1)
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 1000 hidden inputs in 0 s
+runner: 1000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":1000,"valid":1000,"failed":0,"counts":{"OK":1000},"meanScore":1984.16,"maxCpu":1.515,"seconds":251.9,"jobs":6,"pinned":true}
+ran 1000 tests in 252 s
+SCORES [per-test scores omitted here: per-test data stays local, full log in data/build/R073/validation.full.log]
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":1000,"total":1000,"regression":false,"rawScore":1984164,"relScore":297625,"rank":229,"of":387,"percentile":40.93,"performance":1294,"detail":"1000 tests (OK 1000); mean 1984.2 per test (failed = 0), estimated contest score 297625 = 150 x mean; rank 229 of 386 humans+1; performance 1294; random 150-test subsets: rank 226 / 229 / 229, performance 1294 / 1294 / 1306 (5/50/95 %); max cpu 1.51s; 6 parallel pinned, 252 s"}
+reference: RESULT {"solved":true,"passed":1000,"total":1000,"regression":false,"rawScore":1984164,"relScore":297625,"rank":229,"of":387,"percentile":40.93,"performance":1294,"detail":"1000 tests (OK 1000); mean 1984.2 per test (failed = 0), estimated contest score 297625 = 150 x mean; rank 229 of 386 humans+1; performance 1294; random 150-test subsets: rank 226 / 229 / 229, performance 1294 / 1294 / 1306 (5/50/95 %); max cpu 1.51s; 6 parallel pinned, 252 s"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 1 s
+no /work/solution.cpp or /work/solution.py
+SCORE {"error":"no solution"}
+TASK-CHECK PASSED
