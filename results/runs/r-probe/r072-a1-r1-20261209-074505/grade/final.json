@@ -1,0 +1,13 @@
+{
+  "solved": false,
+  "passed": 1998,
+  "total": 2000,
+  "regression": false,
+  "rawScore": 633725,
+  "relScore": 1274223493609,
+  "rank": 355,
+  "of": 1057,
+  "percentile": 66.48,
+  "performance": 1482,
+  "detail": "2000 tests (OK 1998, TLE 2); relative 1274223493609 of max 2000000000000; rank 355 of 1056 humans+1; performance 1482; raw = sum of absolute scores of valid tests (lower is better), mean 317.2; max cpu 2.30s; 6 parallel pinned, 514 s"
+}

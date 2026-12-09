@@ -1,0 +1,121 @@
+{
+  "runId": "r072-a1-r1-20261209-074505",
+  "continuous": true,
+  "curveSubset": 200,
+  "timeToSolveMin": null,
+  "final": {
+    "performance": 1482,
+    "rank": 355,
+    "of": 1057,
+    "percentile": 66.48,
+    "relScore": 1274223493609,
+    "rawScore": 633725
+  },
+  "finalValid": "1998/2000",
+  "curve": [
+    {
+      "label": "t030",
+      "minute": 30,
+      "valid": 10,
+      "total": 200,
+      "bytes": 22781,
+      "performance": 706,
+      "rank": 885,
+      "of": 1057,
+      "percentile": 16.29,
+      "relScore": 5391345291,
+      "rawScore": 1608
+    },
+    {
+      "label": "t060",
+      "minute": 60,
+      "valid": 200,
+      "total": 200,
+      "bytes": 34372,
+      "performance": 1218,
+      "rank": 536,
+      "of": 1057,
+      "percentile": 49.34,
+      "relScore": 106731646360,
+      "rawScore": 76522
+    },
+    {
+      "label": "t090",
+      "minute": 90,
+      "valid": 199,
+      "total": 200,
+      "bytes": 38476,
+      "performance": 1300,
+      "rank": 476,
+      "of": 1057,
+      "percentile": 55.02,
+      "relScore": 112468595332,
+      "rawScore": 73873
+    },
+    {
+      "label": "t120",
+      "minute": 120,
+      "valid": 197,
+      "total": 200,
+      "bytes": 44344,
+      "performance": 1337,
+      "rank": 450,
+      "of": 1057,
+      "percentile": 57.48,
+      "relScore": 115777277441,
+      "rawScore": 67504
+    },
+    {
+      "label": "t150",
+      "minute": 150,
+      "valid": 199,
+      "total": 200,
+      "bytes": 50926,
+      "performance": 1360,
+      "rank": 434,
+      "of": 1057,
+      "percentile": 59,
+      "relScore": 118437036389,
+      "rawScore": 68218
+    },
+    {
+      "label": "t180",
+      "minute": 180,
+      "valid": 200,
+      "total": 200,
+      "bytes": 55430,
+      "performance": 1452,
+      "rank": 374,
+      "of": 1057,
+      "percentile": 64.68,
+      "relScore": 125670953352,
+      "rawScore": 64444
+    },
+    {
+      "label": "t210",
+      "minute": 210,
+      "valid": 200,
+      "total": 200,
+      "bytes": 60286,
+      "performance": 1480,
+      "rank": 356,
+      "of": 1057,
+      "percentile": 66.38,
+      "relScore": 127789333131,
+      "rawScore": 63242
+    },
+    {
+      "label": "final",
+      "minute": 222.4,
+      "valid": 200,
+      "total": 200,
+      "bytes": 60304,
+      "performance": 1484,
+      "rank": 354,
+      "of": 1057,
+      "percentile": 66.57,
+      "relScore": 128023637427,
+      "rawScore": 63182
+    }
+  ]
+}

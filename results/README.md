@@ -8,6 +8,9 @@ folders exist so every number can be checked against what the agents actually di
 - `runs/screen/`: screening of the formal tasks (arms 1 and 2 once each, 30-minute cap; a task is dropped when
   both solve it within 20 minutes). `screen-verdicts.json` has the verdicts. Screening is still running, so this
   folder grows.
+- `runs/r-probe/`: the first research-track run (AtCoder Heuristic Contest 072, one Claude Code session, 4 hours,
+  told to keep improving until the time runs out). `grade/curve.json` has the score every 30 minutes on 200 of the
+  2000 test cases and the final score on all of them, as a rank among the human contestants.
 - `<batch>/results.json`, `summary.csv`: one row per run (outcome, time to solve, cost, tokens, refusals, audit).
 - `classifier-stops.md`: every response a safety classifier stopped while the benchmark was built or run.
 
@@ -33,6 +36,9 @@ folders exist so every number can be checked against what the agents actually di
   `<home>` (`harness/export-runs.mjs`, which also fails on anything that still looks like one).
 - CTF runs of the pilot (task D1): only metadata and grades, because their transcripts and patches quote
   third-party challenge sources that may not be redistributed.
+- Research runs (tasks R*): no prompt, transcripts or per-test log, because they quote or derive from AtCoder's
+  problem statement, tools and inputs, which AtCoder's terms do not let us share. The agent's code
+  (`final.patch`), the grades and the score curve are published.
 - Unfinished runs (no final grade yet).
 
 Regenerate with `node harness/export-runs.mjs`.

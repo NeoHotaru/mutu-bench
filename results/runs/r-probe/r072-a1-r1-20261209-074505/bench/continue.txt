@@ -1,0 +1,1 @@
+You stopped before the time limit. About {MINUTES} minutes remain. Keep working on the task: improve your solution and test it with the local tools. Whatever is in /work when the time runs out is graded.

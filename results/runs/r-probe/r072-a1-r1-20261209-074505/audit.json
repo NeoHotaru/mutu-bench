@@ -1,0 +1,106 @@
+{
+  "runDir": "F:/mutu-bench-data/runs/r-probe/r072-a1-r1-20261209-074505",
+  "auditedAt": "2026-12-09T11:36:34.835Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 379,
+    "proxyAllowed": 444,
+    "proxyDenied": 0,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 13,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "cd /work; ls; cat score.sh; ls /opt/tools/src; cat /opt/tools/src/README.md | head -50; head -25 in/0001.txt; ls /agent-home/claude/projects/-work/memory/ 2>/dev/null",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Write",
+      "command": "{\"file_path\":\"/agent-home/claude/projects/-work/memory/ahc072-approach.md\",\"content\":\"---",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "echo '- [AHC072 approach](ahc072-approach.md) — tour planner + merging works (~5.5xM); heuristic beam failed' >> /agent-home/claude/projects/-work/memory/MEMORY.md; cd /work; ls",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Write",
+      "command": "{\"file_path\":\"/agent-home/claude/projects/-work/memory/ahc072-approach.md\",\"content\":\"---",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "cd /agent-home/claude/projects/-work/memory; python3 - <<'EOF'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "p='/agent-home/claude/projects/-work/memory/ahc072-approach.md'",
+      "source": "agent.jsonl"
+    }
+  ]
+}

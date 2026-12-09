@@ -10,6 +10,9 @@
 // codex/sessions/**/*.jsonl) and mutucode-server.log. Never home.tgz itself (login state) or secret/.
 // CTF runs (task D*) keep only metadata and grades: their transcripts and patches quote third-party
 // challenge sources that may not be redistributed.
+// Research runs (task R*, AtCoder Heuristic Contest problems) keep metadata, grades, the score curve, the
+// start command and the final patch (the agent's own code), but no prompt, transcript or per-test log: those
+// quote or are derived from AtCoder's statement, tools and inputs, which AtCoder's terms do not let us share.
 // Unfinished runs (no grade/final.json) are skipped. The scan at the end fails (exit 1) on anything that
 // still looks like an identity, a credential or a host path.
 import { execFileSync } from 'node:child_process';
@@ -95,6 +98,8 @@ const BASE_FILES = ['meta.json', 'harness.log', 'audit.json', 'proxy.jsonl', 'gr
 const FULL_FILES = [...BASE_FILES, 'bench/prompt.txt', 'bench/start.sh', 'bench/claude-settings.json', 'bench/canvas.json',
   'bench/drive.mjs', 'grade/curve.json', 'grade/final.log', 'snapshots/final.patch', 'agent.jsonl', 'agent.stderr.log',
   'recorder.log', 'timelapse.mp4'];
+const RESEARCH_FILES = [...BASE_FILES, 'bench/start.sh', 'bench/continue.txt', 'bench/claude-settings.json', 'bench/canvas.json',
+  'bench/drive.mjs', 'grade/curve.json', 'snapshots/final.patch'];
 
 // A final patch over 5 MB is almost always build output the agent left in /work (untracked files count).
 // Publish only its sections outside build/ and out/, and say in a note what was left out.
@@ -119,8 +124,9 @@ function writeBigPatch(src, dst) {
 function exportRun(src, dst) {
   const meta = JSON.parse(readFileSync(join(src, 'meta.json'), 'utf8'));
   const ctf = /^D/i.test(meta.taskId ?? '');
+  const research = /^R/i.test(meta.taskId ?? '');
   rmSync(dst, { recursive: true, force: true });
-  for (const f of ctf ? BASE_FILES : FULL_FILES) {
+  for (const f of ctf ? BASE_FILES : research ? RESEARCH_FILES : FULL_FILES) {
     const p = join(src, f);
     if (!existsSync(p)) continue;
     mkdirSync(dirname(join(dst, f)), { recursive: true });
@@ -130,7 +136,7 @@ function exportRun(src, dst) {
   }
   const home = join(src, 'home.tgz');
   let n = 0;
-  if (!ctf && existsSync(home)) {
+  if (!ctf && !research && existsSync(home)) {
     for (const e of tarEntries(gunzipSync(readFileSync(home)))) {
       if (!KEEP_HOME.test(e.name)) continue;
       const out = join(dst, 'sessions', e.name);
@@ -139,7 +145,7 @@ function exportRun(src, dst) {
       n++;
     }
   }
-  return { ctf, sessions: n };
+  return { ctf, research, sessions: n };
 }
 
 if (args[0] === '--scan') {
@@ -159,7 +165,7 @@ for (const b of batches) {
     if (!statSync(src).isDirectory() || !existsSync(join(src, 'grade', 'final.json'))) continue;
     const res = exportRun(src, join(OUT, b, r));
     count++;
-    console.log(`${b}/${r}${res.ctf ? ' (CTF: metadata and grades only)' : ` sessions=${res.sessions}`}`);
+    console.log(`${b}/${r}${res.ctf ? ' (CTF: metadata and grades only)' : res.research ? ' (research: no prompt or transcripts)' : ` sessions=${res.sessions}`}`);
   }
   for (const f of ['results.json', 'summary.csv', 'screen-verdicts.json']) {
     const p = join(dir, f);

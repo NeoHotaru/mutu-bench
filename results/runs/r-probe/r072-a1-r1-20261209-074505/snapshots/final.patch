@@ -1,0 +1,1400 @@
+diff --git a/score.sh b/score.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..e0e937f
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,1391 @@
++// AHC072 solution
++#include <bits/stdc++.h>
++using namespace std;
++
++static int N, K, NN;
++static bool isFloor[400];
++static int nestColor[400];  // -1 if none
++static int nestPos[12];
++static int ray[400][4][9];  // ray[p][d][l]: cell l steps in dir d, -1 if blocked
++static const int DI[4] = {-1, 1, 0, 0}, DJ[4] = {0, 0, -1, 1};
++static const char DC[4] = {'U', 'D', 'L', 'R'};
++static int OPP[4] = {1, 0, 3, 2};
++
++struct Timer {
++    chrono::steady_clock::time_point s = chrono::steady_clock::now();
++    double el() { return chrono::duration<double>(chrono::steady_clock::now() - s).count(); }
++};
++
++struct State {
++    uint8_t h[400];
++    uint8_t s[400][8];
++};
++
++struct Op {
++    int p, k, d, l;
++};
++
++static const int INF = 1000;
++static int ROPT = 1;
++static double beamDeadline = 1e9;
++struct Timer;
++static int DEFER = getenv("DEFER") ? atoi(getenv("DEFER")) : 0;
++static int ORDMODE = 0;
++static int SAMEDST = getenv("SAMEDST") ? atoi(getenv("SAMEDST")) : 8;
++static int GMERGE = getenv("GMERGE") ? atoi(getenv("GMERGE")) : 8;
++static int TRIDEL = getenv("TRIDEL") ? atoi(getenv("TRIDEL")) : 1;
++static int WINDEL = getenv("WINDEL") ? atoi(getenv("WINDEL")) : 0;
++static int PAIRDEL = getenv("PAIRDEL") ? atoi(getenv("PAIRDEL")) : 1;
++static double COMPF = getenv("COMPF") ? atof(getenv("COMPF")) : 1.15;
++static int INCOMP = getenv("INCOMP") ? atoi(getenv("INCOMP")) : 1;
++static int PAIRM = getenv("PAIRM") ? atoi(getenv("PAIRM")) : 1;
++static int POSTRM = getenv("POSTRM") ? atoi(getenv("POSTRM")) : 1;
++static int PICKUP = getenv("PICKUP") ? atoi(getenv("PICKUP")) : 0;
++static int STEPWALLM = getenv("STEPWALLM") ? atoi(getenv("STEPWALLM")) : 100;
++static int MC2 = getenv("MC2") ? atoi(getenv("MC2")) : 0;
++static double STEPWALL = getenv("STEPWALL") ? atof(getenv("STEPWALL")) : 0.2;
++static int DEFP = getenv("DEFP") ? atoi(getenv("DEFP")) : 0;
++static int LOCRAD = getenv("LOCRAD") ? atoi(getenv("LOCRAD")) : 0;
++static int RPRUNE = getenv("RPRUNE") ? atoi(getenv("RPRUNE")) : 0;
++static int INNERD = getenv("INNERD") ? atoi(getenv("INNERD")) : 1;
++static int NOREEVAL = getenv("NOREEVAL") ? atoi(getenv("NOREEVAL")) : 0;
++static int BIGCUT = getenv("BIGCUT") ? atoi(getenv("BIGCUT")) : 50;
++static double abortAt = 1e9;
++static int BEAMFIRST = getenv("BEAMFIRST") ? atoi(getenv("BEAMFIRST")) : 0;
++static int SUFIT = getenv("SUFIT") ? atoi(getenv("SUFIT")) : 3;
++static int EQACC = getenv("EQACC") ? atoi(getenv("EQACC")) : 0;
++static int NESTM = getenv("NESTM") ? atoi(getenv("NESTM")) : 0;
++static int SBEAM0 = getenv("SBEAM0") ? atoi(getenv("SBEAM0")) : 1000;
++static int SUFLATE = getenv("SUFLATE") ? atoi(getenv("SUFLATE")) : 30;
++static int BIGM = getenv("BIGM") ? atoi(getenv("BIGM")) : 100;
++static int SUFP = getenv("SUFP") ? atoi(getenv("SUFP")) : 95;
++static int MAXCOL = getenv("MAXCOL") ? atoi(getenv("MAXCOL")) : 8;
++static int GPW = getenv("GPW") ? atoi(getenv("GPW")) : 0;
++static double PASSFRAC = getenv("PASSFRAC") ? atof(getenv("PASSFRAC")) : 0.6, tourDeadline = 1.0;
++static int STEPFIRSTM = getenv("SFM") ? atoi(getenv("SFM")) : 0;
++static int RELAYANY = getenv("RELAYANY") ? atoi(getenv("RELAYANY")) : 0;
++static int LEAVE = getenv("LEAVE") ? atoi(getenv("LEAVE")) : 1, LEAVEPEN = getenv("LEAVEPEN") ? atoi(getenv("LEAVEPEN")) : 0;
++static int PHASE1 = 1, MODE = 2, MAXT = 8, MERGEL = 10, GAIN0 = 0, RELAY = 1, RELAYPEN = 0;
++static int PW = 10, BASEW = 10, BASEF = 10, RUNW = 10, ALPHA = 10;
++static int BEAMW = 1;
++static uint64_t zob[400][8][12];
++// D[c][q]: hops from top of q to nest c
++static int Dist[12][400];
++// R[c][p][z]: min D over cells reachable from p with range z+1
++static int R[12][400][8];
++
++static int dver = 1, Rst[12][400];
++static const State *dState;
++inline int getR(int c, int p, int z) {
++    if (Rst[c][p] != dver) {
++        Rst[c][p] = dver;
++        const State &st = *dState;
++        int *D = Dist[c];
++        int best = INF;
++        for (int zz = 0; zz < 8; zz++) {
++            for (int d = 0; d < 4; d++) {
++                int q = ray[p][d][zz + 1];
++                if (q < 0) continue;
++                if (st.h[q] >= 8) continue;
++                int v = (q == nestPos[c]) ? 0 : D[q];
++                if (v < best) best = v;
++            }
++            R[c][p][zz] = best;
++        }
++    }
++    return R[c][p][z];
++}
++void computeD(const State &st) {
++    dver++;
++    dState = &st;
++    static int que[400];
++    for (int c = 0; c < K; c++) {
++        int *D = Dist[c];
++        for (int p = 0; p < NN; p++) D[p] = INF;
++        int qh = 0, qt = 0;
++        D[nestPos[c]] = 0;
++        que[qt++] = nestPos[c];
++        while (qh < qt) {
++            int q = que[qh++];
++            if (st.h[q] >= 8) continue;
++            int nd = D[q] + 1;
++            for (int d = 0; d < 4; d++) {
++                for (int t = 1; t <= 8; t++) {
++                    int p = ray[q][d][t];
++                    if (p < 0) break;
++                    if (max((int)st.h[p] + 1, ROPT) >= t && D[p] == INF) {
++                        D[p] = nd;
++                        que[qt++] = p;
++                    }
++                }
++            }
++        }
++    }
++}
++
++// cost of a stack at p
++inline int stackCost(int p, const uint8_t *s, int h) {
++    int cost = 0;
++    int nc = nestColor[p];
++    int z = 0;
++    if (nc < 0) cost += PW;
++    while (z < h) {
++        int c = s[z];
++        int z0 = z;
++        while (z < h && s[z] == c) z++;
++        if (c == nc) continue;
++        cost += RUNW + (z0 == 0 ? BASEF : ALPHA) * getR(c, p, z0);
++    }
++    return cost;
++}
++
++// apply op to state, returns number returned home
++int applyOp(State &st, const Op &o) {
++    int p = o.p;
++    int q = ray[p][o.d][o.l];
++    int h = st.h[p];
++    int g = st.h[q];
++    for (int i = h - 1; i >= o.k; i--) st.s[q][g++] = st.s[p][i];
++    st.h[q] = g;
++    st.h[p] = o.k;
++    int ret = 0;
++    for (int c : {q, p}) {
++        int nc = nestColor[c];
++        if (nc >= 0) {
++            while (st.h[c] > 0 && st.s[c][st.h[c] - 1] == nc) st.h[c]--, ret++;
++        }
++    }
++    return ret;
++}
++
++
++struct Node {
++    State st;
++    int H;
++    int rem;
++    int hist;  // index into history
++    uint64_t hash;
++};
++struct Cand {
++    int val;
++    int node;
++    Op op;
++    uint64_t hash;
++};
++static vector<pair<int, Op>> history;  // (parent hist, op)
++
++uint64_t hashStack(int p, const uint8_t *s, int h) {
++    uint64_t v = 0;
++    for (int z = 0; z < h; z++) v ^= zob[p][z][s[z]];
++    return v;
++}
++
++vector<Op> solveBeam(State init, int remaining, int W, Timer &timer) {
++    history.clear();
++    vector<Node> beam(1), nbeam;
++    beam[0].st = init;
++    beam[0].rem = remaining;
++    beam[0].hist = -1;
++    beam[0].hash = 0;
++    for (int p = 0; p < NN; p++) beam[0].hash ^= hashStack(p, init.s[p], init.h[p]);
++    vector<Cand> cands;
++    unordered_set<uint64_t> seen;
++    seen.insert(beam[0].hash);
++    mt19937 rng(1);
++    int finalHist = -1;
++    for (int step = 0; step < 100000; step++) {
++        if (timer.el() > beamDeadline) return {};
++        cands.clear();
++        for (int ni = 0; ni < (int)beam.size(); ni++) {
++            Node &nd0 = beam[ni];
++            const State &st = nd0.st;
++            computeD(st);
++            int cost[400];
++            int H = 0;
++            for (int p = 0; p < NN; p++) {
++                cost[p] = st.h[p] ? stackCost(p, st.s[p], st.h[p]) : 0;
++                H += cost[p];
++            }
++            uint8_t ns[8], nd[16];
++            for (int p = 0; p < NN; p++) {
++                int h = st.h[p];
++                if (!h) continue;
++                uint64_t hp = hashStack(p, st.s[p], h);
++                for (int k = 0; k < h; k++) {
++                    int m = h - k;
++                    int nsh = k;
++                    for (int i = 0; i < k; i++) ns[i] = st.s[p][i];
++                    if (nestColor[p] >= 0)
++                        while (nsh > 0 && ns[nsh - 1] == nestColor[p]) nsh--;
++                    int srcCost = nsh ? stackCost(p, ns, nsh) : 0;
++                    uint64_t hs = hashStack(p, ns, nsh);
++                    for (int d = 0; d < 4; d++) {
++                        for (int l = 1; l <= k + 1; l++) {
++                            int q = ray[p][d][l];
++                            if (q < 0) break;
++                            int g = st.h[q];
++                            if (g + m > 8) continue;
++                            for (int i = 0; i < g; i++) nd[i] = st.s[q][i];
++                            int ndh = g;
++                            for (int i = h - 1; i >= k; i--) nd[ndh++] = st.s[p][i];
++                            if (nestColor[q] >= 0)
++                                while (ndh > 0 && nd[ndh - 1] == nestColor[q]) ndh--;
++                            int dstCost = ndh ? stackCost(q, nd, ndh) : 0;
++                            int v = H + srcCost + dstCost - cost[p] - cost[q];
++                            uint64_t hh = nd0.hash ^ hp ^ hs ^ hashStack(q, st.s[q], g) ^ hashStack(q, nd, ndh);
++                            v = v * 1024 + (rng() & 1023);
++                            cands.push_back({v, ni, {p, k, d, l}, hh});
++                        }
++                    }
++                }
++            }
++        }
++        if (cands.empty()) break;
++        int take = min((int)cands.size(), W * 4);
++        partial_sort(cands.begin(), cands.begin() + take, cands.end(),
++                     [](const Cand &a, const Cand &b) { return a.val < b.val; });
++        nbeam.clear();
++        for (int i = 0; i < take && (int)nbeam.size() < W; i++) {
++            Cand &c = cands[i];
++            if (seen.count(c.hash)) continue;
++            seen.insert(c.hash);
++            Node nn;
++            nn.st = beam[c.node].st;
++            nn.rem = beam[c.node].rem - applyOp(nn.st, c.op);
++            nn.hash = c.hash;
++            nn.H = c.val >> 10;
++            history.push_back({beam[c.node].hist, c.op});
++            nn.hist = history.size() - 1;
++            nbeam.push_back(nn);
++            if (nn.rem == 0) {
++                finalHist = nn.hist;
++                break;
++            }
++        }
++        if (finalHist >= 0) break;
++        if (nbeam.empty()) break;
++        swap(beam, nbeam);
++        if (getenv("DBG") && step % 20 == 0) fprintf(stderr, "step %d H=%d rem=%d\n", step, beam[0].H, beam[0].rem);
++    }
++    vector<Op> res;
++    for (int h = finalHist; h >= 0; h = history[h].first) res.push_back(history[h].second);
++    reverse(res.begin(), res.end());
++    return res;
++}
++
++
++vector<Op> solveGreedy2(State st, int remaining) {
++    vector<Op> ops;
++    auto doOp = [&](Op o) {
++        remaining -= applyOp(st, o);
++        ops.push_back(o);
++    };
++    // phase 1: adjacent merges
++    while (true) {
++        int bestS = -1;
++        Op bo{};
++        for (int p = 0; p < NN; p++) {
++            int h = st.h[p];
++            if (!h || nestColor[p] >= 0) continue;
++            for (int d = 0; d < 4; d++) {
++                int q = ray[p][d][1];
++                if (q < 0) continue;
++                int g = st.h[q];
++                if (nestColor[q] >= 0) {
++                    if (st.s[p][0] == nestColor[q] && g + h <= 8) {
++                        int sc = 1000;
++                        if (sc > bestS) bestS = sc, bo = {p, 0, d, 1};
++                    }
++                    continue;
++                }
++                if (!g || g + h > 8) continue;
++                int sc = 100 + (st.s[p][h - 1] == st.s[q][g - 1] ? 50 : 0) + g * 3 - h;
++                if (sc > bestS) bestS = sc, bo = {p, 0, d, 1};
++            }
++        }
++        if (bestS < 0 || PHASE1 == 0) break;
++        doOp(bo);
++    }
++    // phase 2: hop routing
++    unordered_set<uint64_t> seen;
++    while (remaining > 0 && ops.size() < 100000) {
++        computeD(st);
++        double best = 1e18;
++        Op bo{-1, 0, 0, 0};
++        for (int p = 0; p < NN; p++) {
++            int h = st.h[p];
++            if (!h) continue;
++            int c = st.s[p][h - 1];
++            int z0 = h - 1;
++            while (z0 > 0 && st.s[p][z0 - 1] == c) z0--;
++            int m = h - z0;
++            for (int d = 0; d < 4; d++) {
++                for (int l = 1; l <= z0 + 1; l++) {
++                    int q = ray[p][d][l];
++                    if (q < 0) break;
++                    if (st.h[q] + m > 8) continue;
++                    int v = (q == nestPos[c]) ? 0 : Dist[c][q];
++                    if (v >= INF) continue;
++                    double sc = (1.0 + v) / m + (v > 0 ? 0.001 * st.h[q] : 0);
++                    if (sc < best) {
++                        State t = st;
++                        applyOp(t, {p, z0, d, l});
++                        uint64_t hv = 0;
++                        for (int x = 0; x < NN; x++) hv ^= hashStack(x, t.s[x], t.h[x]);
++                        if (seen.count(hv)) continue;
++                        best = sc, bo = {p, z0, d, l};
++                    }
++                }
++            }
++        }
++        if (bo.p < 0) break;
++        doOp(bo);
++        uint64_t hv = 0;
++        for (int x = 0; x < NN; x++) hv ^= hashStack(x, st.s[x], st.h[x]);
++        seen.insert(hv);
++    }
++    return ops;
++}
++
++
++// ---------- tower tour planner ----------
++static int alignD[400][12];  // straight-line clear distance from p to nest c (<=8) or INF
++static uint8_t D8[12][400];
++void computeAlign() {
++    for (int c = 0; c < K; c++) {
++        static int q[400];
++        int qh = 0, qt = 0;
++        for (int p = 0; p < NN; p++) D8[c][p] = 255;
++        for (int p = 0; p < NN; p++) {
++            if (!isFloor[p]) continue;
++            bool al = p == nestPos[c];
++            for (int d = 0; d < 4; d++)
++                for (int l = 1; l <= 8; l++) {
++                    int x = ray[p][d][l];
++                    if (x < 0) break;
++                    if (x == nestPos[c]) al = true;
++                }
++            if (al) D8[c][p] = 0, q[qt++] = p;
++        }
++        while (qh < qt) {
++            int x = q[qh++];
++            for (int d = 0; d < 4; d++)
++                for (int l = 1; l <= 8; l++) {
++                    int y = ray[x][d][l];
++                    if (y < 0) break;
++                    if (D8[c][y] == 255) D8[c][y] = D8[c][x] + 1, q[qt++] = y;
++                }
++        }
++    }
++    for (int p = 0; p < NN; p++)
++        for (int c = 0; c < K; c++) {
++            alignD[p][c] = INF;
++            for (int d = 0; d < 4; d++)
++                for (int l = 1; l <= 8; l++) {
++                    int q = ray[p][d][l];
++                    if (q < 0) break;
++                    if (q == nestPos[c]) alignD[p][c] = l;
++                }
++        }
++}
++static uint8_t Dal[12][400];
++void computeDal(const State &st) {
++    static vector<int> bk[20];
++    for (int c = 0; c < K; c++) {
++        uint8_t *D = Dal[c];
++        for (int p = 0; p < NN; p++) D[p] = 255;
++        for (int b = 0; b < 20; b++) bk[b].clear();
++        for (int p = 0; p < NN; p++)
++            if (isFloor[p] && (alignD[p][c] <= 8 || p == nestPos[c])) D[p] = 0, bk[0].push_back(p);
++        for (int b = 0; b < 20; b++)
++            for (size_t i = 0; i < bk[b].size(); i++) {
++                int y = bk[b][i];
++                if (D[y] != b) continue;
++                for (int d = 0; d < 4; d++)
++                    for (int t = 1; t <= 8; t++) {
++                        int x = ray[y][d][t];
++                        if (x < 0) break;
++                        int nd = b + ((st.h[x] + 1 >= t) ? 1 : 2);
++                        if (nd < D[x] && nd < 20) D[x] = nd, bk[nd].push_back(x);
++                    }
++            }
++    }
++}
++struct PlanRes {
++    int cost;
++    vector<Op> ops;
++};
++static int bfsDist[400 * 81 * 2];
++static int bfsPrev[400 * 81 * 2];
++static uint8_t hArr[400 * 81 * 2];
++static int bfsOp[400 * 81 * 2];
++static int touched[400 * 81 * 2], ntouched;
++// plan for the whole stack at p0
++static long long PCNT = 0, PST = 0;
++static bool DBG2 = getenv("DBG2") != nullptr, DBGF = getenv("DBG") != nullptr, planNeedOps = true;
++static int ASTAR = getenv("ASTAR") ? atoi(getenv("ASTAR")) : 2;
++PlanRes planTower(const State &st, int p0, int maxCost = 1 << 29, int kb = 0) {
++    PCNT++;
++    int H0 = st.h[p0] - kb;
++    uint8_t seq[8];
++    for (int i = 0; i < H0; i++) seq[i] = st.s[p0][kb + i];
++    auto gh = [&](int q) { return q == p0 ? kb : (int)st.h[q]; };
++    auto key = [&](int pos, int lo, int hi, int rev) { return ((lo * 9 + hi) * 2 + rev) * 400 + pos; };
++    // normalize: remove top runs matching nest at pos
++    auto norm = [&](int pos, int &lo, int &hi, int rev) {
++        int x = nestColor[pos];
++        if (x < 0) return;
++        if (gh(pos) > 0) {
++            // tower sits on junk; returns only from tower top
++        }
++        if (rev == 0)
++            while (hi > lo && seq[hi - 1] == x) hi--;
++        else
++            while (hi > lo && seq[lo] == x) lo++;
++    };
++    static vector<int> bucket[256];
++    int maxB = 0;
++    for (int i = 0; i < ntouched; i++) bfsDist[touched[i]] = -1;
++    ntouched = 0;
++    int s0 = key(p0, 0, H0, 0);
++    bfsDist[s0] = 0;
++    bfsPrev[s0] = -1;
++    touched[ntouched++] = s0;
++    int goal = -1;
++    int runsUpTo[9];  // runsUpTo[i] = number of boundaries j in [1,i) with seq[j]!=seq[j-1]
++    runsUpTo[0] = runsUpTo[1] = 0;
++    for (int i = 2; i <= H0; i++) runsUpTo[i] = runsUpTo[i - 1] + (seq[i - 1] != seq[i - 2]);
++    auto hfun = [&](int ns) {
++        int seg = ns / 400, hi = (seg >> 1) % 9, lo = (seg >> 1) / 9;
++        if (hi <= lo || !ASTAR) return 0;
++        int pos = ns % 400;
++        int mx = 0;
++        if (ASTAR == 3)
++            for (int i = lo; i < hi; i++) {
++                int v = Dal[seq[i]][pos];
++                if (v == 255) v = D8[seq[i]][pos];
++                mx = max(mx, v);
++            }
++        else if (ASTAR >= 2)
++            for (int i = lo; i < hi; i++) mx = max(mx, (int)D8[seq[i]][pos]);
++        return 1 + runsUpTo[hi] - runsUpTo[lo + 1] + mx;
++    };
++    auto relax = [&](int ns, int nd, int s, Op op) {
++        if (bfsDist[ns] >= 0 && bfsDist[ns] <= nd) return;
++        int hv = bfsDist[ns] >= 0 ? hArr[ns] : (hArr[ns] = hfun(ns));
++        int f = nd + hv;
++        if (f > 255 || f > maxCost) return;
++        if (bfsDist[ns] >= 0 && bfsDist[ns] <= nd) return;
++        if (bfsDist[ns] < 0) touched[ntouched++] = ns;
++        bfsDist[ns] = nd;
++        bfsPrev[ns] = s;
++        bfsOp[ns] = op.p | op.k << 9 | op.d << 13 | op.l << 15;
++        bucket[f].push_back(ns);
++        if (f > maxB) maxB = f;
++    };
++    {
++        int f0 = hArr[s0] = hfun(s0);
++        if (f0 > 255 || f0 > maxCost) {
++            bfsDist[s0] = -1;
++            ntouched = 0;
++            PlanRes r;
++            r.cost = 1 << 29;
++            return r;
++        }
++        bucket[f0].push_back(s0);
++        maxB = f0;
++    }
++    for (int cd = 0; cd <= maxB && goal < 0; cd++) {
++        for (size_t qi = 0; qi < bucket[cd].size(); qi++) {
++            int s = bucket[cd][qi];
++            if (bfsDist[s] + hArr[s] != cd) continue;
++            int dcur = bfsDist[s];
++            int seg = s / 400, pos = s % 400, rev = seg & 1, hi = (seg >> 1) % 9, lo = (seg >> 1) / 9;
++            int H = hi - lo;
++            if (H == 0) {
++                goal = s;
++                break;
++            }
++            int g = gh(pos);
++            // fire top run
++            {
++                int c, a, b;
++                if (rev == 0) {
++                    c = seq[hi - 1];
++                    a = hi - 1;
++                    while (a > lo && seq[a - 1] == c) a--;
++                    b = hi;
++                } else {
++                    c = seq[lo];
++                    b = lo + 1;
++                    while (b < hi && seq[b] == c) b++;
++                    a = lo;
++                }
++                int m = b - a;
++                int range = g + (H - m) + 1;
++                int nlo = rev == 0 ? lo : b, nhi = rev == 0 ? a : hi;
++                norm(pos, nlo, nhi, rev);
++                int nrev = rev;
++                if (nhi <= nlo) nlo = nhi = 0, nrev = 0;
++                int ns = key(pos, nlo, nhi, nrev);
++                for (int d = 0; d < 4; d++) {
++                    for (int l = 1; l <= range && l <= 8; l++) {
++                        int q = ray[pos][d][l];
++                        if (q < 0) break;
++                        if (gh(q) + m > 8) continue;
++                        int extra;
++                        if (q == nestPos[c])
++                            extra = 0;
++                        else {
++                            if (!RELAY || H == m) continue;
++                            int gq = gh(q);
++                            if (gq > 0 ? (st.s[q][gq - 1] != c && !RELAYANY) : nestColor[q] >= 0) continue;
++                            extra = Dist[c][q];
++                            if (RPRUNE && extra >= Dist[c][pos]) continue;
++                            if (extra >= INF) continue;
++                            extra += RELAYPEN;
++                        }
++                        relax(ns, dcur + 1 + extra, s, {pos, g + H - m, d, l});
++                    }
++                }
++            }
++            // move whole tower
++            for (int d = 0; d < 4; d++) {
++                for (int l = 1; l <= g + 1; l++) {
++                    int q = ray[pos][d][l];
++                    if (q < 0) break;
++                    int gq = gh(q);
++                    if (gq + H > 8) continue;
++                    int nrev = rev ^ 1, nlo = lo, nhi = hi;
++                    norm(q, nlo, nhi, nrev);
++                    if (nhi <= nlo) nlo = nhi = 0, nrev = 0;
++                    int ns = key(q, nlo, nhi, nrev);
++                    relax(ns, dcur + 1, s, {pos, g, d, l});
++                }
++            }
++            // leave bottom runs behind, move the rest
++            if (LEAVE) {
++                int mb = 0, extra = 0;
++                for (int j = 0; j < LEAVE; j++) {
++                    // next bottom run above the already left mb slimes
++                    int c, len = 0;
++                    if (rev == 0) {
++                        if (lo + mb >= hi) break;
++                        c = seq[lo + mb];
++                        while (lo + mb + len < hi && seq[lo + mb + len] == c) len++;
++                    } else {
++                        if (hi - 1 - mb < lo) break;
++                        c = seq[hi - 1 - mb];
++                        while (hi - 1 - mb - len >= lo && seq[hi - 1 - mb - len] == c) len++;
++                    }
++                    if (j > 0 && nestColor[pos] >= 0) break;
++                    int e = (nestPos[c] == pos && j == 0) ? 0 : 1 + getR(c, pos, g + mb);
++                    if (e >= INF) break;
++                    extra += e;
++                    mb += len;
++                    if (mb >= H) break;
++                    int mlo = rev == 0 ? lo + mb : lo, mhi = rev == 0 ? hi : hi - mb;
++                    int Hm = mhi - mlo;
++                    for (int d = 0; d < 4; d++) {
++                        for (int l = 1; l <= g + mb + 1 && l <= 8; l++) {
++                            int q = ray[pos][d][l];
++                            if (q < 0) break;
++                            int gq = gh(q);
++                            if (gq + Hm > 8) continue;
++                            int nrev = rev ^ 1, nlo = mlo, nhi = mhi;
++                            norm(q, nlo, nhi, nrev);
++                            if (nhi <= nlo) nlo = nhi = 0, nrev = 0;
++                            int ns = key(q, nlo, nhi, nrev);
++                            relax(ns, dcur + 1 + extra + LEAVEPEN, s, {pos, g + mb, d, l});
++                        }
++                    }
++                }
++            }
++        }
++    }
++    if (DBG2 && goal < 0) fprintf(stderr, "plan fail p0=%d H0=%d ntouched=%d maxB=%d b0=%d\n", p0, H0, ntouched, maxB, (int)bucket[0].size());
++    PST += ntouched;
++    for (int i = 0; i <= maxB; i++) bucket[i].clear();
++    PlanRes res;
++    if (goal < 0) {
++        res.cost = 1 << 29;
++        return res;
++    }
++    res.cost = bfsDist[goal];
++    if (planNeedOps)
++        for (int s = goal; bfsPrev[s] >= 0; s = bfsPrev[s]) { int v = bfsOp[s]; res.ops.push_back({v & 511, (v >> 9) & 15, (v >> 13) & 3, v >> 15}); }
++    reverse(res.ops.begin(), res.ops.end());
++    return res;
++}
++
++static State tmpState;
++static Timer timer0;
++static double MERGE_TL = 1.2, mergeDeadline = 1.2, ORDNOISE = 0;
++static int MRELAY = getenv("MRELAY") ? atoi(getenv("MRELAY")) : 1, STEP = getenv("STEP") ? atoi(getenv("STEP")) : 0, GNOISE = 0, HOPM = getenv("HOPM") ? atoi(getenv("HOPM")) : 0;
++static mt19937 rngT(7);
++int planTowerTmp(const State &t, const State &orig, int p, int maxc) { return planTower(t, p, maxc).cost; }
++
++// remove redundant ops / merge pairs while keeping validity
++static vector<State> prefixSt;
++static bool simFrom(int start, const vector<Op> &ops, int from, int skipTo, const Op *rep) {
++    // state before op 'start' is prefixSt[start]; apply rep (if any) then ops[from..]
++    static State t;
++    t = prefixSt[start];
++    int rem = 0;
++    for (int p = 0; p < NN; p++) rem += t.h[p];
++    if (rep) {
++        const Op &o = *rep;
++        int q = ray[o.p][o.d][o.l];
++        if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) return false;
++        rem -= applyOp(t, o);
++    }
++    for (int j = from; j < (int)ops.size(); j++) {
++        if (j == skipTo) continue;
++        const Op &o = ops[j];
++        int q = ray[o.p][o.d][o.l];
++        if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) return false;
++        rem -= applyOp(t, o);
++    }
++    return rem == 0;
++}
++void compactOps(const State &st, vector<Op> &ops, double deadline) {
++    bool changed = true;
++    while (changed) {
++        changed = false;
++        int n = ops.size();
++        prefixSt.resize(n + 1);
++        prefixSt[0] = st;
++        for (int i = 0; i < n; i++) {
++            prefixSt[i + 1] = prefixSt[i];
++            applyOp(prefixSt[i + 1], ops[i]);
++        }
++        for (int i = (int)ops.size() - 1; i >= 0; i--) {
++            if (timer0.el() > deadline) return;
++            if (i >= (int)ops.size()) continue;
++            // delete op i
++            if (simFrom(i, ops, i + 1, -1, nullptr)) {
++                ops.erase(ops.begin() + i);
++                changed = true;
++                continue;
++            }
++            // delete ops i and i+1
++            if (PAIRDEL && i + 1 < (int)ops.size() && simFrom(i, ops, i + 2, -1, nullptr)) {
++                ops.erase(ops.begin() + i, ops.begin() + i + 2);
++                changed = true;
++                continue;
++            }
++            if (TRIDEL && i + 2 < (int)ops.size() && simFrom(i, ops, i + 3, -1, nullptr)) {
++                ops.erase(ops.begin() + i, ops.begin() + i + 3);
++                changed = true;
++                continue;
++            }
++            if (TRIDEL >= 2 && i + 3 < (int)ops.size() && simFrom(i, ops, i + 4, -1, nullptr)) {
++                ops.erase(ops.begin() + i, ops.begin() + i + 4);
++                changed = true;
++                continue;
++            }
++            // delete op i and op j (non-consecutive, small window)
++            if (WINDEL > 0) {
++                bool done = false;
++                for (int j = i + 2; j <= i + WINDEL && j < (int)ops.size(); j++)
++                    if (simFrom(i, ops, i + 1, j, nullptr)) {
++                        ops.erase(ops.begin() + j);
++                        ops.erase(ops.begin() + i);
++                        changed = done = true;
++                        break;
++                    }
++                if (done) continue;
++            }
++            // generalized merge: op i to q1, later op j from q1 to q2 -> direct op to q2
++            if (GMERGE && i + 2 < (int)ops.size()) {
++                const Op o1 = ops[i];
++                int q1 = ray[o1.p][o1.d][o1.l];
++                int j = -1;
++                for (int jj = i + 2; jj < (int)ops.size() && jj <= i + GMERGE; jj++) {
++                    if (ops[jj].p == q1) { j = jj; break; }
++                    int qq = ray[ops[jj].p][ops[jj].d][ops[jj].l];
++                    if (qq == q1) break;
++                }
++                if (j > 0) {
++                    const Op o2 = ops[j];
++                    int q2 = ray[o2.p][o2.d][o2.l];
++                    bool done = false;
++                    for (int d = 0; d < 4 && !done; d++)
++                        for (int l = 1; l <= o1.k + 1 && l <= 8; l++) {
++                            int x = ray[o1.p][d][l];
++                            if (x < 0) break;
++                            if (x != q2) continue;
++                            Op nw{o1.p, o1.k, d, l};
++                            if (simFrom(i, ops, i + 1, j, &nw)) {
++                                ops[i] = nw;
++                                ops.erase(ops.begin() + j);
++                                changed = done = true;
++                            }
++                            break;
++                        }
++                    if (done) continue;
++                }
++            }
++            // combine two moves from same source to same destination
++            if (SAMEDST) {
++                const Op o1 = ops[i];
++                int q1 = ray[o1.p][o1.d][o1.l];
++                bool done = false;
++                for (int j = i + 1; j < (int)ops.size() && j <= i + SAMEDST && !done; j++) {
++                    const Op &oj = ops[j];
++                    if (oj.p != o1.p) continue;
++                    int qj = ray[oj.p][oj.d][oj.l];
++                    if (qj != q1) break;
++                    if (oj.k >= o1.k || o1.l > oj.k + 1) break;
++                    Op nw{o1.p, oj.k, o1.d, o1.l};
++                    if (simFrom(i, ops, i + 1, j, &nw)) {
++                        ops[i] = nw;
++                        ops.erase(ops.begin() + j);
++                        changed = done = true;
++                    }
++                    break;
++                }
++                if (done) continue;
++            }
++            // merge op i and i+1 into one op if op i+1 starts at op i's destination
++            if (PAIRM && i + 1 < (int)ops.size()) {
++                const Op o1 = ops[i], o2 = ops[i + 1];
++                int q1 = ray[o1.p][o1.d][o1.l];
++                if (o2.p != q1) continue;
++                int q2 = ray[o2.p][o2.d][o2.l];
++                if (q2 < 0) continue;
++                bool done = false;
++                for (int d = 0; d < 4 && !done; d++)
++                    for (int l = 1; l <= o1.k + 1 && l <= 8; l++) {
++                        int x = ray[o1.p][d][l];
++                        if (x < 0) break;
++                        if (x != q2) continue;
++                        Op nw{o1.p, o1.k, d, l};
++                        if (simFrom(i, ops, i + 2, -1, &nw)) {
++                            ops[i] = nw;
++                            ops.erase(ops.begin() + i + 1);
++                            changed = true;
++                            done = true;
++                        }
++                        break;
++                    }
++            }
++        }
++    }
++}
++vector<Op> solveTour(State st, int remaining) {
++    int remainingInit = remaining;
++    computeAlign();
++    memset(bfsDist, -1, sizeof(bfsDist));
++    vector<Op> ops;
++    auto doOp = [&](Op o) {
++        remaining -= applyOp(st, o);
++        ops.push_back(o);
++    };
++    // phase 1: gain-based merging (lazy priority queue)
++    int savedRelay = RELAY;
++    auto mergePhase = [&](double mdl) {
++        int sr = RELAY;
++        RELAY = MRELAY;
++        static int tc[400], ver[400];
++        computeD(st); if (ASTAR == 3) computeDal(st);
++        for (int p = 0; p < NN; p++) tc[p] = st.h[p] ? planTower(st, p).cost : 0, ver[p] = 0;
++        static int wd2[400][2], wprev2[400][2];
++        static int wd[400], wpar[400];
++        static Op wop[400][2];
++        // BFS for moving whole stack at a (height H) with stepping over stacks
++        auto walkBFS = [&](int a, int maxd) {
++            static int q[800];
++            int H = st.h[a];
++            for (int i = 0; i < NN; i++) wd2[i][0] = wd2[i][1] = -1, wd[i] = -1;
++            int qh = 0, qt = 0;
++            wd2[a][0] = 0;
++            q[qt++] = a * 2;
++            while (qh < qt) {
++                int s = q[qh++];
++                int x = s >> 1, par = s & 1;
++                int dx = wd2[x][par];
++                if (x != a && st.h[x] && !STEP) continue;
++                if (x != a && st.h[x] && wd[x] == dx && wpar[x] == par) {
++                    // x is a potential target; still can step through
++                }
++                if (dx >= maxd) continue;
++                int g = x == a ? 0 : st.h[x];
++                for (int d = 0; d < 4; d++)
++                    for (int l = 1; l <= g + 1; l++) {
++                        int y = ray[x][d][l];
++                        if (y < 0) break;
++                        if (y == a) continue;
++                        if (st.h[y] + H > 8) continue;
++                        int np = par ^ 1;
++                        if (nestColor[y] >= 0) {
++                            if (!NESTM || wd2[y][np] >= 0) continue;
++                            wd2[y][np] = dx + 1;
++                            wprev2[y][np] = s;
++                            wop[y][np] = {x, g, d, l};
++                            if (wd[y] < 0) wd[y] = dx + 1, wpar[y] = np;
++                            continue;
++                        }
++                        if (wd2[y][np] >= 0) continue;
++                        wd2[y][np] = dx + 1;
++                        wprev2[y][np] = s;
++                        wop[y][np] = {x, g, d, l};
++                        q[qt++] = y * 2 + np;
++                        if (wd[y] < 0) wd[y] = dx + 1, wpar[y] = np;
++                    }
++            }
++        };
++        State &t = tmpState;
++        t = st;
++        auto evalPair = [&](int a, int b) -> int {  // walk merge; walkBFS(a) must be done
++            if (MAXCOL < 8) {
++                int mask = 0;
++                for (int i = 0; i < st.h[a]; i++) mask |= 1 << st.s[a][i];
++                for (int i = 0; i < st.h[b]; i++) mask |= 1 << st.s[b][i];
++                if (__builtin_popcount(mask) > MAXCOL) return -1000;
++            }
++            int w = wd[b];
++            if (w >= tc[a] + tc[b]) return -1000;
++            int ha = st.h[a], hb = st.h[b];
++            for (int i = 0; i < ha; i++) t.s[b][hb + i] = (wpar[b] & 1) ? st.s[a][ha - 1 - i] : st.s[a][i];
++            t.h[b] = ha + hb;
++            t.h[a] = 0;
++            if (nestColor[b] >= 0)
++                while (t.h[b] > 0 && t.s[b][t.h[b] - 1] == nestColor[b]) t.h[b]--;
++            planNeedOps = false;
++            int mc = t.h[b] ? planTower(t, b, tc[a] + tc[b] - w - GAIN0 - 1).cost : 0;
++            planNeedOps = true;
++            t.h[a] = st.h[a];
++            t.h[b] = st.h[b];
++            memcpy(t.s[b], st.s[b], 8);
++            return tc[a] + tc[b] - w - mc;
++        };
++        auto evalHop = [&](int a, int k, int d, int l) -> int {
++            int b = ray[a][d][l];
++            Op o{a, k, d, l};
++            applyOp(t, o);
++            int bud = tc[a] + tc[b] - 1;
++            int c1 = t.h[a] ? planTower(t, a, bud).cost : 0;
++            int c2 = c1 >= bud ? (1 << 29) : (t.h[b] ? planTower(t, b, bud - c1).cost : 0);
++            memcpy(t.s[a], st.s[a], 8);
++            memcpy(t.s[b], st.s[b], 8);
++            t.h[a] = st.h[a];
++            t.h[b] = st.h[b];
++            if (c2 >= (1 << 29)) return -1000;
++            return bud - c1 - c2;
++        };
++        struct PE {
++            int gain, a, b, k, d, l, va, vb, stamp;
++            bool operator<(const PE &o) const { return gain < o.gain; }
++        };
++        priority_queue<PE> pq;
++        int stamp = 0;
++        vector<pair<int, int>> mergeLoc;
++        auto pushG = [&](int gn, int a, int b, int k, int d, int l) {
++            if (gn <= GAIN0) return;
++            if (GPW) {
++                int w = k < 0 ? wd[b] : 1;
++                gn = gn * 64 / (w + GPW) + (GNOISE ? (int)(rngT() % (GNOISE * 4)) : 0);
++            } else
++                gn = gn * 4 + (GNOISE ? (int)(rngT() % GNOISE) : 0);
++            pq.push({gn, a, b, k, d, l, ver[a], ver[b], stamp});
++        };
++        auto addWalkFrom = [&](int a) {
++            if (nestColor[a] >= 0 || !st.h[a]) return;
++            walkBFS(a, MERGEL);
++            for (int b = 0; b < NN; b++) {
++                if (b == a || wd[b] < 0) continue;
++                if (!st.h[b] && nestColor[b] < 0) continue;
++                if (st.h[a] + st.h[b] > MAXT || (nestColor[b] >= 0 && !NESTM)) continue;
++                pushG(evalPair(a, b), a, b, -1, 0, 0);
++            }
++        };
++        auto addHopsFrom = [&](int a) {
++            int h = st.h[a];
++            if (!HOPM || h < 2) return;
++            for (int k = 1; k < h; k++) {
++                if (st.s[a][k - 1] == st.s[a][k]) continue;
++                int m = h - k;
++                for (int d = 0; d < 4; d++)
++                    for (int l = 1; l <= k + 1; l++) {
++                        int q = ray[a][d][l];
++                        if (q < 0) break;
++                        if (!st.h[q] || nestColor[q] >= 0 || st.h[q] + m > 8) continue;
++                        pushG(evalHop(a, k, d, l), a, q, k, d, l);
++                    }
++            }
++        };
++        auto addWalkTo = [&](int b) {
++            if (!st.h[b] || nestColor[b] >= 0) return;
++            walkBFS(b, MERGEL);
++            vector<int> near;
++            for (int x = 0; x < NN; x++)
++                if (x != b && st.h[x] && wd[x] >= 0) near.push_back(x);
++            for (int x : near) {
++                walkBFS(x, MERGEL);
++                if (wd[b] < 0 || st.h[x] + st.h[b] > MAXT || nestColor[x] >= 0) continue;
++                pushG(evalPair(x, b), x, b, -1, 0, 0);
++            }
++        };
++        auto addHopsTo = [&](int b) {
++            if (!HOPM) return;
++            for (int d = 0; d < 4; d++)
++                for (int l = 1; l <= 8; l++) {
++                    int x = ray[b][d][l];
++                    if (x < 0) break;
++                    int h = st.h[x];
++                    if (h < 2) continue;
++                    int od = OPP[d];
++                    for (int k = max(1, l - 1); k < h; k++) {
++                        if (st.s[x][k - 1] == st.s[x][k]) continue;
++                        if (st.h[b] + h - k > 8 || !st.h[b] || nestColor[b] >= 0) continue;
++                        pushG(evalHop(x, k, od, l), x, b, k, od, l);
++                    }
++                }
++        };
++        for (int a = 0; a < NN; a++)
++            if (st.h[a]) addWalkFrom(a), addHopsFrom(a);
++        if (DBGF) fprintf(stderr, "init plans=%lld states=%lld t=%.2f pq=%d\n", PCNT, PST, timer0.el(), (int)pq.size());
++        while (!pq.empty()) {
++            if (timer0.el() > mdl) break;
++            PE e = pq.top();
++            pq.pop();
++            if (!st.h[e.a] || (!st.h[e.b] && nestColor[e.b] < 0) || ver[e.a] != e.va || ver[e.b] != e.vb) continue;
++            bool stale = e.stamp != stamp && !NOREEVAL;
++            if (stale && LOCRAD > 0 && stamp - e.stamp <= 30) {
++                stale = false;
++                int ai = e.a / N, aj = e.a % N, bi2 = e.b / N, bj = e.b % N;
++                for (int s2 = e.stamp; s2 < stamp && !stale; s2++)
++                    for (int x : {mergeLoc[s2].first, mergeLoc[s2].second}) {
++                        int xi = x / N, xj = x % N;
++                        if (abs(xi - ai) + abs(xj - aj) <= LOCRAD || abs(xi - bi2) + abs(xj - bj) <= LOCRAD) stale = true;
++                    }
++            }
++            if (stale) {
++                int gn;
++                if (e.k < 0) {
++                    walkBFS(e.a, MERGEL);
++                    if (wd[e.b] < 0) continue;
++                    gn = evalPair(e.a, e.b);
++                } else
++                    gn = evalHop(e.a, e.k, e.d, e.l);
++                pushG(gn, e.a, e.b, e.k, e.d, e.l);
++                continue;
++            }
++            int ba = e.a, bb = e.b;
++            if (e.k < 0) {
++                walkBFS(ba, MERGEL);
++                if (wd[bb] < 0) continue;
++                vector<Op> path;
++                int s = bb * 2 + wpar[bb];
++                while ((s >> 1) != ba || (s & 1)) {
++                    path.push_back(wop[s >> 1][s & 1]);
++                    s = wprev2[s >> 1][s & 1];
++                }
++                reverse(path.begin(), path.end());
++                for (auto &o : path) doOp(o);
++            } else
++                doOp({e.a, e.k, e.d, e.l});
++            t = st;
++            mergeLoc.push_back({ba, bb});
++            stamp++;
++            ver[ba]++;
++            ver[bb]++;
++            computeD(st); if (ASTAR == 3) computeDal(st);
++            tc[ba] = st.h[ba] ? planTower(st, ba).cost : 0;
++            tc[bb] = st.h[bb] ? planTower(st, bb).cost : 0;
++            for (int x : {ba, bb}) {
++                if (!st.h[x]) continue;
++                addWalkFrom(x);
++                addHopsFrom(x);
++                addWalkTo(x);
++                addHopsTo(x);
++            }
++        }
++        RELAY = sr;
++    };
++    if (PHASE1) mergePhase(mergeDeadline);
++    RELAY = savedRelay;
++    int startOps = ops.size();
++    if (DBGF) fprintf(stderr, "merge phase ops=%d rem=%d t=%.2f plans=%lld states=%lld\n", (int)ops.size(), remaining, timer0.el(), PCNT, PST);
++    int passNo = 0;
++    while (remaining > 0) {
++        if (timer0.el() > abortAt) return {};
++        if (passNo > 0 && PASSFRAC < 1 && timer0.el() < tourDeadline) {
++            double rest = tourDeadline - timer0.el();
++            mergePhase(timer0.el() + rest * 0.3);
++        }
++        passNo++;
++        if (timer0.el() > 1.7 || (int)ops.size() - startOps > 6 * remainingInit + 200) RELAY = 0, LEAVE = 0;
++        if (DBGF) { int mh=0; for(int x=0;x<NN;x++) mh=max(mh,(int)st.h[x]); fprintf(stderr, "loop rem=%d ops=%d t=%.2f maxh=%d\n", remaining, (int)ops.size(), timer0.el(), mh); }
++        computeD(st); if (ASTAR == 3) computeDal(st);
++        // evaluate all stacks
++        vector<pair<double, int>> cand;
++        for (int p = 0; p < NN; p++)
++            if (st.h[p]) {
++                PlanRes r = planTower(st, p);
++                if (r.cost >= (1 << 29))
++                    for (int kb = st.h[p] - 1; kb >= 1; kb--) {
++                        r = planTower(st, p, 1 << 29, kb);
++                        if (r.cost < (1 << 29)) {
++                            r.cost += 1000;
++                            break;
++                        }
++                    }
++                if (r.cost < (1 << 29)) cand.push_back({(ORDMODE == 0 ? (double)r.cost / st.h[p] : ORDMODE == 1 ? (double)r.cost * 0.2 : -(double)st.h[p] + r.cost * 0.01) + (r.cost >= 1000 ? 1000 : 0) + ORDNOISE * (rngT() % 1000) / 1000.0, p});
++                else if (DBGF) { int sv=RELAY; RELAY=0; int c2=planTower(st,p).cost; RELAY=sv; fprintf(stderr, "noplan p=%d h=%d top=%d norelay=%d maxD=%d\n", p, st.h[p], st.s[p][st.h[p]-1], c2, 0); }
++            }
++        if (cand.empty()) {
++            // fallback: split something to unblock
++            bool moved = false;
++            {
++                int bp = -1, bq = -1, bd = 0, bl = 0, bh = 1;
++                for (int p = 0; p < NN; p++) {
++                    int h = st.h[p];
++                    if (h <= bh) continue;
++                    for (int d = 0; d < 4; d++)
++                        for (int l = 1; l <= h; l++) {
++                            int q = ray[p][d][l];
++                            if (q < 0) break;
++                            if (st.h[q] == 0) bp = p, bq = q, bd = d, bl = l, bh = h;
++                        }
++                }
++                if (bp >= 0) {
++                    doOp({bp, bh - 1, bd, bl});
++                    moved = true;
++                    (void)bq;
++                }
++            }
++            for (int pass = 0; pass < 2 && !moved; pass++)
++                for (int p = 0; p < NN && !moved; p++) {
++                    int h = st.h[p];
++                    if (!h) continue;
++                    int k = pass == 0 ? h / 2 : 0;
++                    if (pass == 0 && h < 2) continue;
++                    for (int d = 0; d < 4 && !moved; d++) {
++                        int q = ray[p][d][1];
++                        if (q < 0 || st.h[q] + h - k > 8) continue;
++                        doOp({p, k, d, 1});
++                        moved = true;
++                    }
++                }
++            RELAY = 0;
++            if (!moved || ops.size() > 90000) break;
++            continue;
++        }
++        sort(cand.begin(), cand.end());
++        int done = 0;
++        bool anyFull = false;
++        for (auto &[v, p] : cand) if (v < 900) anyFull = true;
++        int maxExec = PASSFRAC < 1 && timer0.el() < tourDeadline ? max(1, (int)(PASSFRAC * cand.size())) : 1 << 30;
++        for (int pass = 0; pass < 2 && !done; pass++) {
++        if (pass == 1) anyFull = false;
++        for (auto &[v, p] : cand) {
++            if (timer0.el() > abortAt) return {};
++            if (done >= maxExec) break;
++            if (!st.h[p]) continue;
++            if (timer0.el() > 1.7) RELAY = 0, LEAVE = 0;
++            if (!INNERD || (done % INNERD) == 0) { computeD(st); if (ASTAR == 3) computeDal(st); }
++            PlanRes r = planTower(st, p);
++            if (r.cost >= (1 << 29) && anyFull && DEFER) continue;
++            if (r.cost >= (1 << 29)) {
++                for (int kb = st.h[p] - 1; kb >= 1; kb--) {
++                    r = planTower(st, p, 1 << 29, kb);
++                    if (r.cost < (1 << 29)) break;
++                }
++                if (r.cost >= (1 << 29)) continue;
++            }
++            if (DBGF) fprintf(stderr, "exec p=%d h=%d cost=%d nops=%d\n", p, st.h[p], r.cost, (int)r.ops.size());
++            for (auto &o : r.ops) {
++                int q = ray[o.p][o.d][o.l];
++                if (q < 0 || o.k >= st.h[o.p] || o.l > o.k + 1 || st.h[q] + st.h[o.p] - o.k > 8) break;
++                if (PICKUP && nestColor[q] >= 0) {
++                    int c = nestColor[q];
++                    bool pure = true;
++                    for (int i = o.k; i < st.h[o.p]; i++) pure &= st.s[o.p][i] == c;
++                    if (pure) {
++                        for (int d = 0; d < 4; d++) {
++                            int y = ray[o.p][d][1];
++                            if (y < 0 || y == q || !st.h[y] || nestColor[y] >= 0) continue;
++                            int hy = st.h[y];
++                            bool py = true;
++                            for (int i = 0; i < hy; i++) py &= st.s[y][i] == c;
++                            if (!py) continue;
++                            if (st.h[o.p] + hy > 8 || st.h[q] + st.h[o.p] - o.k + hy > 8) continue;
++                            // skip if y could reach the nest directly in one op (cheap anyway)
++                            if (alignD[y][c] <= hy) continue;
++                            doOp({y, 0, OPP[d], 1});
++                        }
++                    }
++                }
++                doOp(o);
++            }
++            done++;
++        }
++        }
++        if (!done) break;
++    }
++    return ops;
++}
++
++int main() {
++    Timer timer;
++    cin >> N >> K;
++    NN = N * N;
++    State st;
++    memset(&st, 0, sizeof(st));
++    for (int i = 0; i < N; i++) {
++        string row;
++        cin >> row;
++        for (int j = 0; j < N; j++) {
++            int p = i * N + j;
++            char ch = row[j];
++            isFloor[p] = ch != '#';
++            nestColor[p] = -1;
++            if (ch >= 'a' && ch <= 'l') {
++                st.h[p] = 1;
++                st.s[p][0] = ch - 'a';
++            } else if (ch >= 'A' && ch <= 'L') {
++                nestColor[p] = ch - 'A';
++                nestPos[ch - 'A'] = p;
++            }
++        }
++    }
++    for (int p = 0; p < NN; p++) {
++        int i = p / N, j = p % N;
++        for (int d = 0; d < 4; d++) {
++            ray[p][d][0] = p;
++            bool blocked = !isFloor[p];
++            for (int l = 1; l <= 8; l++) {
++                int a = i + DI[d] * l, b = j + DJ[d] * l;
++                if (blocked || a < 0 || b < 0 || a >= N || b >= N || !isFloor[a * N + b]) {
++                    blocked = true;
++                    ray[p][d][l] = -1;
++                } else
++                    ray[p][d][l] = a * N + b;
++            }
++        }
++    }
++    int remaining = 0;
++    for (int p = 0; p < NN; p++) remaining += st.h[p];
++
++    if (getenv("ROPT")) ROPT = atoi(getenv("ROPT"));
++    if (getenv("BW")) BEAMW = atoi(getenv("BW"));
++    if (getenv("BASEW")) BASEW = atoi(getenv("BASEW"));
++    if (getenv("PW")) PW = atoi(getenv("PW"));
++    if (getenv("BASEF")) BASEF = atoi(getenv("BASEF"));
++    if (getenv("RUNW")) RUNW = atoi(getenv("RUNW"));
++    if (getenv("ALPHA")) ALPHA = atoi(getenv("ALPHA"));
++    {
++        mt19937_64 rng(12345);
++        for (int p = 0; p < NN; p++)
++            for (int z = 0; z < 8; z++)
++                for (int c = 0; c < 12; c++) zob[p][z][c] = rng();
++    }
++    if (getenv("PHASE1")) PHASE1 = atoi(getenv("PHASE1"));
++    if (getenv("MODE")) MODE = atoi(getenv("MODE"));
++    if (getenv("MAXT")) MAXT = atoi(getenv("MAXT"));
++    if (getenv("MERGEL")) MERGEL = atoi(getenv("MERGEL"));
++    if (getenv("GAIN0")) GAIN0 = atoi(getenv("GAIN0"));
++    if (getenv("RELAY")) RELAY = atoi(getenv("RELAY"));
++    if (getenv("RELAYPEN")) RELAYPEN = atoi(getenv("RELAYPEN"));
++    vector<Op> ops;
++    if (MODE != 2) ops = MODE == 0 ? solveBeam(st, remaining, BEAMW, timer) : solveGreedy2(st, remaining);
++    else {
++        double TLall = getenv("TL") ? atof(getenv("TL")) : 1.56;
++        int beamM = getenv("BEAMM") ? atoi(getenv("BEAMM")) : 60;
++        double TFRACv = getenv("TFRAC") ? atof(getenv("TFRAC")) : 0.5;
++        double TL = (remaining <= beamM && !BEAMFIRST) ? TLall * TFRACv : TLall;
++        int baseMergeL = MERGEL, baseGain = GAIN0, baseLeave = LEAVE;
++        double basePF = PASSFRAC;
++        int nw = 0;
++        for (int p = 0; p < NN; p++) nw += !isFloor[p];
++        double wallFrac = (double)nw / NN;
++        int iter = 0;
++        double maxIterT = 0, maxSufT = 0;
++        if (BEAMFIRST && remaining <= beamM) {
++        double beamEnd = BEAMFIRST ? TLall * (1 - TFRACv) : TLall;
++        if (remaining <= beamM) {
++            int widths[6] = {20, 40, 30, 80, 60, 150};
++            if (!getenv("BWOLD")) { int w2[6] = {40, 80, 30, 160, 60, 300}; memcpy(widths, w2, sizeof(widths)); }
++            for (int bi = 0; bi < 1000; bi++) {
++                if (timer0.el() > beamEnd - 0.05) break;
++                ROPT = 1 + (bi % 2 == 0);
++                if (!getenv("NOBALT")) ALPHA = (bi % 3 == 2) ? 5 : 10;
++                if (getenv("BFALT")) BASEF = (bi % 4 == 3) ? 5 : 10, PW = (bi % 4 == 1) ? 15 : 10;
++                beamDeadline = beamEnd;
++                vector<Op> o2;
++                if (bi >= SBEAM0 && !ops.empty()) {
++                    int cut = ops.size() * 3 / 10 + rngT() % (ops.size() * 7 / 10 + 1);
++                    if (cut > (int)ops.size()) cut = ops.size();
++                    State s2 = st;
++                    int r2 = remaining;
++                    for (int i = 0; i < cut; i++) r2 -= applyOp(s2, ops[i]);
++                    if (r2 == 0) continue;
++                    vector<Op> suf = solveBeam(s2, r2, widths[bi % 6], timer);
++                    if (suf.empty()) continue;
++                    o2.assign(ops.begin(), ops.begin() + cut);
++                    o2.insert(o2.end(), suf.begin(), suf.end());
++                } else {
++                    if (bi >= 6) break;
++                    o2 = solveBeam(st, remaining, widths[bi], timer);
++                }
++                beamDeadline = 1e9;
++                if (DBGF) fprintf(stderr, "beam W=%d T=%d t=%.2f\n", widths[bi], (int)o2.size(), timer0.el());
++                if (o2.empty() || (!ops.empty() && o2.size() >= ops.size())) continue;
++                State t = st;
++                int rem = remaining;
++                bool ok = true;
++                for (auto &o : o2) {
++                    int q = ray[o.p][o.d][o.l];
++                    if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) { ok = false; break; }
++                    rem -= applyOp(t, o);
++                }
++                if (ok && rem == 0) ops = o2;
++            }
++        }
++        }
++        while (true) {
++            double t0 = timer0.el();
++            RELAY = 1;
++            LEAVE = baseLeave;
++            STEP = 0;
++            PASSFRAC = basePF;
++            MRELAY = 1, LEAVEPEN = 0, MAXCOL = 8;
++            bool stepFirst = remaining <= STEPFIRSTM || (wallFrac > STEPWALL && remaining <= STEPWALLM);
++            if ((iter == 0 && stepFirst) || (iter == 1 && !stepFirst)) {
++                STEP = 1;
++                MERGEL = 6;
++            } else if (iter == 1) {
++                MERGEL = baseMergeL;
++            } else if (iter > 1) {
++                int r = rngT() % 6;
++                MERGEL = baseMergeL + (int)(rngT() % 7) - 3;
++                GAIN0 = baseGain - (int)(rngT() % 2);
++                RELAYPEN = rngT() % 2;
++                GNOISE = (r < 3) ? 3 : 0;
++                ORDNOISE = (r % 2) ? 0.3 : (rngT() % 3 == 0 ? 1.0 : 0.0);
++                ORDMODE = rngT() % 4;
++                ROPT = 1 + rngT() % 2;
++                MRELAY = rngT() % 3 != 0;
++                { static const int mc[4] = {8, 8, 2, 1}; MAXCOL = mc[rngT() % 4]; }
++                LEAVEPEN = rngT() % 4 == 0;
++                { static const double pf[4] = {0.35, 0.5, 0.7, 1.0}; PASSFRAC = pf[rngT() % 4]; }
++                if (rngT() % 2) STEP = 1, MERGEL = 4 + rngT() % 4;
++                if (ORDMODE == 3) ORDMODE = 0;
++                if ((int)(rngT() % 100) < DEFP) { MERGEL = baseMergeL; GAIN0 = baseGain; RELAYPEN = 0; GNOISE = 0; ORDNOISE = 0; ORDMODE = 0; ROPT = 1; MRELAY = 1; MAXCOL = 8; LEAVEPEN = 0; PASSFRAC = basePF; STEP = 0; }
++                if (MC2 && iter == 2 && wallFrac > STEPWALL) { MAXCOL = 2; STEP = 1; MERGEL = 6; }
++            }
++            abortAt = ops.empty() ? 1e9 : TL + 0.03;
++            mergeDeadline = min(TL, t0 + max(0.3, (TL - t0) * 0.6));
++            tourDeadline = min(TL, t0 + max(0.4, (TL - t0) * 0.8));
++            vector<Op> o2;
++            bool bigM = remaining > BIGM;
++            bool isSuf = false;
++            if ((iter >= SUFIT || (bigM && iter >= 1)) && !ops.empty() && (int)(rngT() % 100) < SUFP) {
++                isSuf = true;
++                int cut = rngT() % ops.size();
++                if (bigM) cut = ops.size() * BIGCUT / 100 + rngT() % (ops.size() * (100 - BIGCUT) / 100 + 1);
++                else if (SUFLATE) cut = ops.size() * SUFLATE / 100 + rngT() % (ops.size() * (100 - SUFLATE) / 100 + 1);
++                if (cut > (int)ops.size()) cut = ops.size();
++                State s2 = st;
++                int r2 = remaining;
++                for (int i = 0; i < cut; i++) r2 -= applyOp(s2, ops[i]);
++                o2.assign(ops.begin(), ops.begin() + cut);
++                if (r2 > 0) {
++                    vector<Op> suf = solveTour(s2, r2);
++                    if (suf.empty()) o2.clear();
++                    else o2.insert(o2.end(), suf.begin(), suf.end());
++                }
++            } else
++                o2 = solveTour(st, remaining);
++            if (DBGF) fprintf(stderr, "iter %d ML=%d G0=%d RP=%d GN=%d ON=%.1f T=%d t=%.2f\n", iter, MERGEL, GAIN0, RELAYPEN, GNOISE, ORDNOISE, (int)o2.size(), timer0.el());
++            if (INCOMP && o2.size() > 0 && (ops.empty() || o2.size() < ops.size() * COMPF)) compactOps(st, o2, TL);
++            if (o2.size() > 0 && (ops.empty() || o2.size() < ops.size() || (EQACC && o2.size() == ops.size()))) {
++                // validate
++                State t = st;
++                int rem = remaining;
++                bool ok = true;
++                for (auto &o : o2) {
++                    int q = ray[o.p][o.d][o.l];
++                    if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) { ok = false; break; }
++                    rem -= applyOp(t, o);
++                }
++                if (ok && rem == 0) ops = o2;
++            }
++            iter++;
++            double it = timer0.el() - t0;
++            if (isSuf) maxSufT = max(maxSufT, it);
++            else maxIterT = max(maxIterT, it);
++            bool nextSuf = (iter >= SUFIT || (bigM && iter >= 1));
++            double pred = nextSuf ? (maxSufT > 0 ? maxSufT : maxIterT * 0.6) : maxIterT;
++            if (timer0.el() + pred * 1.3 > TL) break;
++        }
++        if (!BEAMFIRST && remaining <= beamM) {
++        double beamEnd = BEAMFIRST ? TLall * (1 - TFRACv) : TLall;
++        if (remaining <= beamM) {
++            int widths[6] = {20, 40, 30, 80, 60, 150};
++            if (!getenv("BWOLD")) { int w2[6] = {40, 80, 30, 160, 60, 300}; memcpy(widths, w2, sizeof(widths)); }
++            for (int bi = 0; bi < 1000; bi++) {
++                if (timer0.el() > beamEnd - 0.05) break;
++                ROPT = 1 + (bi % 2 == 0);
++                if (!getenv("NOBALT")) ALPHA = (bi % 3 == 2) ? 5 : 10;
++                if (getenv("BFALT")) BASEF = (bi % 4 == 3) ? 5 : 10, PW = (bi % 4 == 1) ? 15 : 10;
++                beamDeadline = beamEnd;
++                vector<Op> o2;
++                if (bi >= SBEAM0 && !ops.empty()) {
++                    int cut = ops.size() * 3 / 10 + rngT() % (ops.size() * 7 / 10 + 1);
++                    if (cut > (int)ops.size()) cut = ops.size();
++                    State s2 = st;
++                    int r2 = remaining;
++                    for (int i = 0; i < cut; i++) r2 -= applyOp(s2, ops[i]);
++                    if (r2 == 0) continue;
++                    vector<Op> suf = solveBeam(s2, r2, widths[bi % 6], timer);
++                    if (suf.empty()) continue;
++                    o2.assign(ops.begin(), ops.begin() + cut);
++                    o2.insert(o2.end(), suf.begin(), suf.end());
++                } else {
++                    if (bi >= 6) break;
++                    o2 = solveBeam(st, remaining, widths[bi], timer);
++                }
++                beamDeadline = 1e9;
++                if (DBGF) fprintf(stderr, "beam W=%d T=%d t=%.2f\n", widths[bi], (int)o2.size(), timer0.el());
++                if (!o2.empty() && INCOMP && (ops.empty() || o2.size() < ops.size() * COMPF)) compactOps(st, o2, beamEnd);
++                if (o2.empty() || (!ops.empty() && o2.size() >= ops.size())) continue;
++                State t = st;
++                int rem = remaining;
++                bool ok = true;
++                for (auto &o : o2) {
++                    int q = ray[o.p][o.d][o.l];
++                    if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) { ok = false; break; }
++                    rem -= applyOp(t, o);
++                }
++                if (ok && rem == 0) ops = o2;
++            }
++        }
++        }
++        abortAt = 1e9;
++        if (ops.empty()) {
++            RELAY = 0, LEAVE = 0, PASSFRAC = 1, PHASE1 = 0, STEP = 0;
++            vector<Op> o2 = solveTour(st, remaining);
++            State t = st;
++            int rem = remaining;
++            bool ok = true;
++            for (auto &o : o2) {
++                int q = ray[o.p][o.d][o.l];
++                if (q < 0 || o.k >= t.h[o.p] || o.l > o.k + 1 || t.h[q] + t.h[o.p] - o.k > 8) { ok = false; break; }
++                rem -= applyOp(t, o);
++            }
++            if (ok) ops = o2;
++        }
++        if (DBGF) fprintf(stderr, "iters %d\n", iter);
++    }
++    if (POSTRM && !ops.empty()) compactOps(st, ops, 1.62);
++    string out;
++    for (auto &o : ops) {
++        out += to_string(o.p / N) + " " + to_string(o.p % N) + " " + to_string(o.k) + " " + DC[o.d] + " " +
++               to_string(o.l) + "\n";
++    }
++    fputs(out.c_str(), stdout);
++    fprintf(stderr, "T=%d time=%.3f\n", (int)ops.size(), timer.el());
++}

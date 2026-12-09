@@ -1,0 +1,399 @@
+{
+  "runId": "r072-a1-r1-20261209-074505",
+  "taskId": "R072",
+  "arm": 1,
+  "rep": 1,
+  "smoke": false,
+  "group": "r-probe",
+  "limitMin": 240,
+  "models": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    }
+  },
+  "image": "mutu-bench/task-r072",
+  "imageId": "sha256:06134883684368e5e55d02d553f1085578baa429d52590059f58c986635a9ba1",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-09T07:45:05.134Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "c18cb2266d21ae0e049d3f691a8611b9a6c34408",
+  "containerIp": "172.22.0.3",
+  "startedAt": "2026-12-09T07:45:07.834Z",
+  "exitCode": 0,
+  "oomKilled": true,
+  "containerStartedAt": "2026-12-09T07:45:07.538178176Z",
+  "containerFinishedAt": "2026-12-09T11:27:29.259085144Z",
+  "wallSeconds": 13342,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 65,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 65,
+      "changed": false
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 65,
+      "changed": false
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 65,
+      "changed": false
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 65,
+      "changed": false
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 65,
+      "changed": false
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 7518,
+      "changed": true
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 7518,
+      "changed": false
+    },
+    {
+      "label": "t009",
+      "min": 9,
+      "bytes": 7729,
+      "changed": true
+    },
+    {
+      "label": "t010",
+      "min": 10,
+      "bytes": 4985,
+      "changed": true
+    },
+    {
+      "label": "t011",
+      "min": 11,
+      "bytes": 9769,
+      "changed": true
+    },
+    {
+      "label": "t012",
+      "min": 12,
+      "bytes": 9769,
+      "changed": false
+    },
+    {
+      "label": "t013",
+      "min": 13,
+      "bytes": 9769,
+      "changed": false
+    },
+    {
+      "label": "t014",
+      "min": 14,
+      "bytes": 9769,
+      "changed": false
+    },
+    {
+      "label": "t015",
+      "min": 15,
+      "bytes": 10104,
+      "changed": true
+    },
+    {
+      "label": "t016",
+      "min": 16,
+      "bytes": 10104,
+      "changed": false
+    },
+    {
+      "label": "t017",
+      "min": 17,
+      "bytes": 10170,
+      "changed": true
+    },
+    {
+      "label": "t018",
+      "min": 18,
+      "bytes": 12530,
+      "changed": true
+    },
+    {
+      "label": "t019",
+      "min": 19,
+      "bytes": 13021,
+      "changed": true
+    },
+    {
+      "label": "t020",
+      "min": 20,
+      "bytes": 13021,
+      "changed": false
+    },
+    {
+      "label": "t025",
+      "min": 25,
+      "bytes": 22105,
+      "changed": true
+    },
+    {
+      "label": "t030",
+      "min": 30,
+      "bytes": 22781,
+      "changed": true
+    },
+    {
+      "label": "t035",
+      "min": 35,
+      "bytes": 22930,
+      "changed": true
+    },
+    {
+      "label": "t040",
+      "min": 40,
+      "bytes": 24408,
+      "changed": true
+    },
+    {
+      "label": "t045",
+      "min": 45,
+      "bytes": 26069,
+      "changed": true
+    },
+    {
+      "label": "t050",
+      "min": 50,
+      "bytes": 30940,
+      "changed": true
+    },
+    {
+      "label": "t055",
+      "min": 55,
+      "bytes": 32136,
+      "changed": true
+    },
+    {
+      "label": "t060",
+      "min": 60,
+      "bytes": 34372,
+      "changed": true
+    },
+    {
+      "label": "t065",
+      "min": 65,
+      "bytes": 34967,
+      "changed": true
+    },
+    {
+      "label": "t070",
+      "min": 70,
+      "bytes": 36852,
+      "changed": true
+    },
+    {
+      "label": "t075",
+      "min": 75,
+      "bytes": 37232,
+      "changed": true
+    },
+    {
+      "label": "t080",
+      "min": 80,
+      "bytes": 37658,
+      "changed": true
+    },
+    {
+      "label": "t085",
+      "min": 85,
+      "bytes": 37656,
+      "changed": true
+    },
+    {
+      "label": "t090",
+      "min": 90,
+      "bytes": 38476,
+      "changed": true
+    },
+    {
+      "label": "t095",
+      "min": 95,
+      "bytes": 39201,
+      "changed": true
+    },
+    {
+      "label": "t100",
+      "min": 100,
+      "bytes": 40473,
+      "changed": true
+    },
+    {
+      "label": "t105",
+      "min": 105,
+      "bytes": 41849,
+      "changed": true
+    },
+    {
+      "label": "t110",
+      "min": 110,
+      "bytes": 42009,
+      "changed": true
+    },
+    {
+      "label": "t115",
+      "min": 115,
+      "bytes": 42740,
+      "changed": true
+    },
+    {
+      "label": "t120",
+      "min": 120,
+      "bytes": 44344,
+      "changed": true
+    },
+    {
+      "label": "t125",
+      "min": 125,
+      "bytes": 47594,
+      "changed": true
+    },
+    {
+      "label": "t130",
+      "min": 130,
+      "bytes": 47897,
+      "changed": true
+    },
+    {
+      "label": "t135",
+      "min": 135,
+      "bytes": 49273,
+      "changed": true
+    },
+    {
+      "label": "t140",
+      "min": 140,
+      "bytes": 49724,
+      "changed": true
+    },
+    {
+      "label": "t145",
+      "min": 145,
+      "bytes": 49868,
+      "changed": true
+    },
+    {
+      "label": "t150",
+      "min": 150,
+      "bytes": 50926,
+      "changed": true
+    },
+    {
+      "label": "t155",
+      "min": 155,
+      "bytes": 51537,
+      "changed": true
+    },
+    {
+      "label": "t160",
+      "min": 160,
+      "bytes": 51538,
+      "changed": true
+    },
+    {
+      "label": "t165",
+      "min": 165,
+      "bytes": 51696,
+      "changed": true
+    },
+    {
+      "label": "t170",
+      "min": 170,
+      "bytes": 51696,
+      "changed": false
+    },
+    {
+      "label": "t175",
+      "min": 175,
+      "bytes": 52930,
+      "changed": true
+    },
+    {
+      "label": "t180",
+      "min": 180,
+      "bytes": 55430,
+      "changed": true
+    },
+    {
+      "label": "t185",
+      "min": 185,
+      "bytes": 55626,
+      "changed": true
+    },
+    {
+      "label": "t190",
+      "min": 190,
+      "bytes": 57221,
+      "changed": true
+    },
+    {
+      "label": "t195",
+      "min": 195,
+      "bytes": 57762,
+      "changed": true
+    },
+    {
+      "label": "t200",
+      "min": 200,
+      "bytes": 59273,
+      "changed": true
+    },
+    {
+      "label": "t205",
+      "min": 205,
+      "bytes": 59273,
+      "changed": true
+    },
+    {
+      "label": "t210",
+      "min": 210,
+      "bytes": 60286,
+      "changed": true
+    },
+    {
+      "label": "t215",
+      "min": 215,
+      "bytes": 60286,
+      "changed": false
+    },
+    {
+      "label": "t220",
+      "min": 220,
+      "bytes": 60304,
+      "changed": true
+    }
+  ],
+  "proxy": {
+    "allowed": 444,
+    "denied": 0
+  },
+  "harnessFinishedAt": "2026-12-09T11:27:37.246Z"
+}
