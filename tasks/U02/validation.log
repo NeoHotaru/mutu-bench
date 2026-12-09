@@ -1,0 +1,46 @@
+task-check U02  2026-12-09T15:59:28Z
+ok    LF line endings
+sha256:0640d58767eff4f5a3a0f31fdeb2301f226662a5f50e000789a0f4f544c10677
+ok    image builds (mutu-bench/task-u02)
+image size: 0.87 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): src/__pycache__/ src/_pytest/__pycache__/ src/_pytest/_code/__pycache__/ src/_pytest/_io/__pycache__/ src/_pytest/_py/__pycache__/ src/_pytest/_version.py src/_pytest/assertion/__pycache__/ src/_pytest/config/__pycache__/ 
+leakcheck U02: clean
+ok    leak scan
+empty patch
+pytest exit 1
+============================== 1 failed in 0.03s ===============================
+FAILED test_stream_saved_in_conftest.py::test_conftest_saved - AssertionError...
+============================== 1 failed in 0.03s ===============================
+FAILED test_saved_buffer_in_consecutive_tests.py::test_first - AssertionError...
+FAILED test_saved_buffer_in_consecutive_tests.py::test_second - AssertionErro...
+========================= 2 failed, 1 passed in 0.04s ==========================
+FAILED testing/test_issue_5997.py::test_issue_example_saved_stdout_buffer - A...
+FAILED testing/test_issue_5997.py::test_saved_stderr_buffer - AssertionError:...
+FAILED testing/test_issue_5997.py::test_saved_text_stream - AssertionError: a...
+FAILED testing/test_issue_5997.py::test_saved_buffer_capfdbinary - AssertionE...
+FAILED testing/test_issue_5997.py::test_logging_handler_created_at_import - A...
+FAILED testing/test_issue_5997.py::test_stream_saved_by_session_fixture - Ass...
+FAILED testing/test_issue_5997.py::test_stream_saved_in_conftest - AssertionE...
+FAILED testing/test_issue_5997.py::test_saved_buffer_in_consecutive_tests - A...
+8 failed, 4803 passed, 52 skipped, 17 xfailed, 4 xpassed, 2 warnings in 145.68s (0:02:25)
+hidden tests:
+  failed   testing/test_issue_5997.py::test_issue_example_saved_stdout_buffer
+  failed   testing/test_issue_5997.py::test_saved_stderr_buffer
+  failed   testing/test_issue_5997.py::test_saved_text_stream
+  failed   testing/test_issue_5997.py::test_saved_buffer_capfdbinary
+  failed   testing/test_issue_5997.py::test_logging_handler_created_at_import
+  failed   testing/test_issue_5997.py::test_stream_saved_by_session_fixture
+  failed   testing/test_issue_5997.py::test_stream_saved_in_conftest
+  failed   testing/test_issue_5997.py::test_saved_buffer_in_consecutive_tests
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"hidden 0/8 passed; regressions 0/4803"}
+base:      RESULT {"solved":false,"passed":0,"total":8,"regression":false,"detail":"hidden 0/8 passed; regressions 0/4803"}
+ok    base fails hidden tests
+note  no reference fix: Open issue, no fix exists; every hidden inner test file passes unchanged when run with -s (the oracle, checked at the base), and a throwaway patch that returns canned readouterr() results for the exact inner test ids grades solved:true.
+publicTest on base: exit 0 in 11 s
+bringing up nodes...
+
+..................................................s..s.................. [ 53%]
+.....................s........x...............................           [100%]
+130 passed, 3 skipped, 1 xfailed in 9.05s
+TASK-CHECK PASSED

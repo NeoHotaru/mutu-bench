@@ -1,0 +1,16 @@
+{
+  "id": "U02",
+  "track": "U",
+  "title": "pytest: output written through a saved sys.stdout / sys.stderr (or .buffer) shows in \"Captured ... call\" but is missing from capfd",
+  "source": "https://github.com/pytest-dev/pytest/issues/5997",
+  "baseCommit": "fbd7387aa9d5b49352e62a881d524e4624ce4db0",
+  "baseDate": "2026-12-09 (latest commit of main when the task was built)",
+  "image": "mutu-bench/task-u02",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && /opt/venv/bin/python -m pytest -q -o cache_dir=/tmp/pytest-cache -n 6 testing/test_capture.py",
+  "gradeTimeoutMin": 20,
+  "prepare": false,
+  "difficulty": "hard",
+  "noReference": "Open issue, no fix exists; every hidden inner test file passes unchanged when run with -s (the oracle, checked at the base), and a throwaway patch that returns canned readouterr() results for the exact inner test ids grades solved:true.",
+  "notes": "Base = pytest main fbd7387a (2026-12-09); the maintainer's reproduction fails there, passes with -s. CPython 3.14.10 (python-build-standalone via uv) venv /opt/venv with the dev extra pinned from the repo's uv.lock, pytest editable from /work (version pinned to 10.0.0.dev121 via SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PYTEST). Hidden (8 pytester tests, testing/test_issue_5997.py, inner runs in a subprocess with default capture): the reproduction (saved sys.stdout.buffer + capfd) plus variants (saved stderr buffer, saved text stream, capfdbinary, logging StreamHandler bound at import, stream taken in a session fixture, stream saved in conftest.py, consecutive tests). Regression: pytest's whole testing/ suite (4803 stable in 3 base runs; 4 non-strict xfail tests that XPASS are left out), failures rerun once. Prompt = the full issue thread (lettered roles instead of usernames)."
+}

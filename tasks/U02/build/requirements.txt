@@ -1,0 +1,25 @@
+# pytest's "dev" extra (the test dependencies) from the base commit's uv.lock (uv export --frozen --extra dev, Python 3.14)
+argcomplete==3.6.3
+attrs==25.4.0
+certifi==2026.1.4
+charset-normalizer==3.4.4
+coverage==7.13.1
+elementpath==5.1.0
+execnet==2.1.2
+hypothesis==6.150.0
+idna==3.11
+iniconfig==2.3.0
+mock==5.2.0
+numpy==2.4.1
+packaging==25.0
+pexpect==4.9.0
+pluggy==1.6.0
+ptyprocess==0.7.0
+pygments==2.19.2
+pytest-xdist==3.8.0
+pyyaml==6.0.3
+requests==2.32.5
+setuptools==80.9.0
+sortedcontainers==2.4.0
+urllib3==2.6.3
+xmlschema==4.3.0

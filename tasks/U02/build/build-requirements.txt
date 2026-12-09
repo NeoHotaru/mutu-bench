@@ -1,0 +1,4 @@
+# Build backend of pyproject.toml (setuptools>=77, setuptools-scm[toml]>=10.1), resolved together with the lock's
+# setuptools 80.9.0 and packaging 25.0 (requirements.txt); uv pip compile --exclude-newer 2026-12-09.
+setuptools-scm==10.2.1
+vcs-versioning==2.2.2

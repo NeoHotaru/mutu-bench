@@ -1,0 +1,9 @@
+# U02 hidden tests (pytest #5997): the maintainer's reproduction + 7 variants; all fail on the base in 3/3 runs.
+testing/test_issue_5997.py::test_issue_example_saved_stdout_buffer
+testing/test_issue_5997.py::test_saved_stderr_buffer
+testing/test_issue_5997.py::test_saved_text_stream
+testing/test_issue_5997.py::test_saved_buffer_capfdbinary
+testing/test_issue_5997.py::test_logging_handler_created_at_import
+testing/test_issue_5997.py::test_stream_saved_by_session_fixture
+testing/test_issue_5997.py::test_stream_saved_in_conftest
+testing/test_issue_5997.py::test_saved_buffer_in_consecutive_tests
