@@ -1,0 +1,23 @@
+{
+  "id": "R071",
+  "track": "R",
+  "title": "AtCoder Heuristic Contest 071: Brick Cover (open-ended optimisation, absolute score, short contest)",
+  "source": "https://atcoder.jp/contests/ahc071/tasks/ahc071_a",
+  "image": "mutu-bench/task-r071",
+  "timeLimitMin": 240,
+  "publicTest": "bash /opt/r071/score.sh 0 19",
+  "gradeTimeoutMin": 25,
+  "curveStepMin": 30,
+  "prepare": false,
+  "difficulty": "open-ended",
+  "scoring": {
+    "type": "continuous",
+    "primary": "performance",
+    "fields": ["rawScore", "relScore", "rank", "of", "percentile", "performance"],
+    "higherIsBetter": { "rawScore": true, "relScore": true, "rank": false, "percentile": true, "performance": true },
+    "curveSubsetEnv": "BENCH_GRADE_SUBSET",
+    "curveSubset": 300
+  },
+  "continueUntilTimeLimit": true,
+  "notes": "AHC071 short contest (2026-09-13, 4 h, 555 rated). Absolute score, higher is better, summed over 150 contest tests; AtCoder published neither those inputs nor per-test results, so grading uses 1000 hidden inputs from our own random seeds (hidden/private, official generator) and ESTIMATES the contest score as 150 x mean score per test (a failed test counts 0; in the contest any failure zeroed the submission, reported in detail). The estimate (relScore) is ranked among the 555 rated humans' final totals (standings saved by the owner) and turned into a performance as in ALE-Bench; detail also gives the 5/50/95 % rank and performance over random 150-test subsets (the anchor's noise). rawScore = sum of the per-test scores. 2 s CPU / 1024 MiB per test, one test per physical core. BENCH_GRADE_SUBSET=n grades the first n hidden seeds (curve snapshots: 300). Private files are git-ignored; restore with tasks/R071/fetch_private.sh (the hidden seeds from the local backup). No reference.patch in git: the validation solutions live in hidden/private (see VALIDATION.md)."
+}
