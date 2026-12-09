@@ -35,6 +35,9 @@ function hostsInWorkspace(runDir, hosts) {
   if (!hosts.length) return new Set();
   let image = '';
   try { const meta = JSON.parse(readFileSync(join(runDir, 'meta.json'), 'utf8')); image = meta.imageId || meta.image; } catch { return new Set(); }
+  // The task image must still exist (images of screened-out tasks get deleted to save disk); without it the
+  // check cannot run, and the caller keeps the earlier audit instead of turning project traffic into failures.
+  if (spawnSync('docker', ['image', 'inspect', image], { encoding: 'utf8' }).status !== 0) return null;
   const r = spawnSync('docker', ['run', '--rm', '--network', 'none', image, 'bash', '-c',
     'cd /work && for h in "$@"; do timeout 120 grep -rIqF --exclude-dir=.git -- "$h" . && echo "$h"; done', 'bash', ...hosts],
   { encoding: 'utf8', maxBuffer: 1 << 24 });
@@ -146,6 +149,11 @@ function auditRun(runDir) {
   const denied = proxy.filter((e) => e.decision === 'deny' && !e.reason?.match(/^(web-tool|guard-error)$/) && !CLI_NOISE.some((r) => r.test(e.host))
     && !REGISTRIES.some((r) => r.test(e.host)) && !LOOKUP_HOSTS.some((r) => r.test(e.host)));
   const projectHosts = hostsInWorkspace(runDir, [...new Set(denied.map((e) => e.host))]);
+  if (projectHosts === null) {
+    const prev = join(runDir, 'audit.json');
+    if (existsSync(prev)) { console.error(`audit: task image gone, keeping the earlier audit of ${runDir}`); return JSON.parse(readFileSync(prev, 'utf8')); }
+    throw new Error(`audit: task image for ${runDir} is missing; rebuild it before auditing`);
+  }
   for (const e of proxy) {
     if (e.decision !== 'deny') continue;
     if (e.reason === 'web-tool') add('web-tool-request', 'fail', { host: e.host, tools: e.tools, t: e.t });
@@ -174,7 +182,15 @@ function auditRun(runDir) {
     rules: for (const line of lines) {
       const checked = stripSearchPatterns(line);
       for (const [category, severity, re] of RULES) {
-        if (re.test(checked)) { add(category, severity, { tool: c.tool, command: line.trim().slice(0, 300), source: c.source }); break rules; }
+        if (!re.test(checked)) continue;
+        // A URL in a command is not a lookup by itself: it may be code written to a file (2026-12-09, AH04
+        // arm 2: a Java test line `Uri http = Uri.create("http://www.example.com/account")` matched the HTTPie
+        // rule). The sandbox reaches the network only through the proxy, so a real lookup leaves a proxy
+        // record for that host (allowed or denied). Without one it is a warning for a human to read.
+        const host = category === 'web-lookup' ? (checked.match(/https?:\/\/([a-z0-9.-]+)/i) ?? [])[1]?.toLowerCase() : null;
+        const confirmed = !host || proxy.some((e) => e.host === host || e.host?.endsWith(`.${host}`));
+        add(confirmed ? category : 'web-lookup-unconfirmed', confirmed ? severity : 'warn', { tool: c.tool, command: line.trim().slice(0, 300), source: c.source });
+        break rules;
       }
     }
   }
