@@ -1,0 +1,38 @@
+task-check U04  2026-12-09T16:06:46Z
+ok    LF line endings
+sha256:49e4f40d9c552a4d91caddcd2578b6d84c50ff8bb494f3375781e2ef9bcc3cce
+ok    image builds (mutu-bench/task-u04)
+image size: 4.79 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck U04: clean
+ok    leak scan
+empty patch
+issue_repro: FAIL
+  figure 1: location {'page': 1, 'x': 7.424071991001125, 'y': 27.86207199100112}, body {'page': 2, 'x': 66.54782677165353, 'y': 7.424071991001125}: location is on page 1, the figure is laid out on page 2
+  figure 1: location {'page': 1, 'x': 7.424071991001125, 'y': 27.86207199100112}, body {'page': 2, 'x': 66.54782677165353, 'y': 7.424071991001125}: page counter at the location [1], at the figure [2]
+bottom_float_table: FAIL
+  figure 1: location {'page': 1, 'x': 40.4949381327334, 'y': 40.4949381327334}, body {'page': 1, 'x': 134.31674015748033, 'y': 290.253455568054}: location y 40.5pt, the figure is laid out at y 290.3pt
+float_to_next_page: FAIL
+  figure 1: location {'page': 1, 'x': 33.745781777277834, 'y': 251.07278177727778}, body {'page': 2, 'x': 56.69291338582676, 'y': 33.745781777277834}: location is on page 1, the figure is laid out on page 2
+  figure 1: location {'page': 1, 'x': 33.745781777277834, 'y': 251.07278177727778}, body {'page': 2, 'x': 56.69291338582676, 'y': 33.745781777277834}: page counter at the location [1], at the figure [2]
+columns_parent_scope: FAIL
+  figure 1: location {'page': 1, 'x': 233.95275590551182, 'y': 197.17409448818898}, body {'page': 2, 'x': 56.69291338582677, 'y': 47.24409448818898}: location is on page 1, the figure is laid out on page 2
+  figure 1: location {'page': 1, 'x': 233.95275590551182, 'y': 197.17409448818898}, body {'page': 2, 'x': 56.69291338582677, 'y': 47.24409448818898}: page counter at the location [1], at the figure [2]
+  figure 2: location {'page': 1, 'x': 233.95275590551182, 'y': 197.17409448818898}, body {'page': 2, 'x': 80.83182283464565, 'y': 278.5253858267717}: location is on page 1, the figure is laid out on page 2
+  figure 2: location {'page': 1, 'x': 233.95275590551182, 'y': 197.17409448818898}, body {'page': 2, 'x': 80.83182283464565, 'y': 278.5253858267717}: page counter at the location [1], at the figure [2]
+== hidden tests: 0/4 pass (failing: issue_repro bottom_float_table float_to_next_page columns_parent_scope)
+== unit/doc tests: exit 0
+== integration suite: exit 0
+OK 4133 stable tests pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":4,"regression":false,"detail":"hidden 0/4 (fail: issue_repro bottom_float_table float_to_next_page columns_parent_scope)"}
+base:      RESULT {"solved":false,"passed":0,"total":4,"regression":false,"detail":"hidden 0/4 (fail: issue_repro bottom_float_table float_to_next_page columns_parent_scope)"}
+ok    base fails hidden tests
+note  no reference fix: No fix exists (issue open since 2024, no PR). Hidden tests shown satisfiable by the oracle path (the same documents with the thread's place(float: true) workaround pass on the base) and a throwaway label-keyed patch graded solved:true.
+publicTest on base: exit 0 in 19 s
+   Compiling oxipng v10.0.0
+   Compiling typst-tests v0.15.1 (/work/tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.88s
+     Running src/tests.rs (target/debug/deps/tests-dfec1ddaf221d74b)
+161 passed, 0 failed, 3738 skipped
+TASK-CHECK PASSED

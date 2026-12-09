@@ -1,0 +1,15 @@
+{
+  "id": "U04",
+  "track": "U",
+  "title": "typst: the location of a floating figure (and references to it) points to where the figure is written, not where it is laid out",
+  "source": "https://github.com/typst/typst/issues/4359",
+  "baseCommit": "6415fd743fd4daa85c4edf07106a30aaebc944bf",
+  "image": "mutu-bench/task-u04",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && cargo test --locked -p typst-tests --test tests -- figure place locate",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "noReference": "No fix exists (issue open since 2024, no PR). Hidden tests shown satisfiable by the oracle path (the same documents with the thread's place(float: true) workaround pass on the base) and a throwaway label-keyed patch graded solved:true.",
+  "notes": "Base typst main 6415fd74 (2026-12-07; latest on 2026-12-09). Rust 1.98.0 as in upstream CI; CARGO_PROFILE_DEV_DEBUG=line-tables-only in the image (full debug info made it 38 GB); typst CLI and all test targets pre-built. Hidden (4): typst documents compiled with the patched CLI; each floating figure's location must be on the page and at the y of its laid-out body (band body-24pt..body+2pt), page counter equal, figure numbers unchanged: the issue's document, a bottom table float, an auto float moved to the next page (outline), parent-scoped and column floats in two columns. Regression: cargo test --workspace (unit/doc tests + 3899 integration tests), 4133 stable in 3/3 base runs, tests/ reset to base."
+}
