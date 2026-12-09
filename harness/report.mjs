@@ -44,6 +44,53 @@ const zero = () => ({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, costUs
 // output $10; developers.openai.com/api/docs/models/gpt-6.2-sol, read 2026-12-08). Codex's input count includes
 // the cached part. Claude Code reports its own API-equivalent cost (total_cost_usd).
 const codexCost = (c) => Math.round((((c.input - c.cachedInput) * 2 + c.cachedInput * 0.1 + c.output * 10) / 1e6) * 10000) / 10000;
+
+// Transcript cost (track R, PLAN decision 14 addendum 2026-12-09): every model call recorded in the session files,
+// including a turn that was stopped before it finished. MutuCode records a node's usage only for completed turns,
+// and Claude Code's result events miss a turn cut off by the deadline, so the R smoke run showed most of arm 3's
+// usage missing from both. Claude: assistant messages in claude/projects/**/*.jsonl, one per message id (Claude
+// Code writes an entry per content block, each with the message's usage; the last one is kept). Prices per 1M
+// tokens fitted to Claude Code's own total_cost_usd for claude-opus-5-5 on the R072 probe (19 result events, exact
+// to the cent): input $4, output $20, 1-hour cache write $8, cache read $0.20; a 5-minute cache write (not seen so
+// far) at 1.25 x input. Codex: the last total_token_usage of each rollout file (output includes reasoning) at the
+// gpt-6.2-sol prices above.
+const CLAUDE_PRICE = { input: 4, output: 20, cacheWrite1h: 8, cacheWrite5m: 5, cacheRead: 0.2 };
+function transcriptCost(runDir) {
+  const c = { input: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0, output: 0 };
+  const x = { input: 0, cachedInput: 0, output: 0 };
+  const models = new Set();
+  for (const [name, data] of tgzEntries(join(runDir, 'home.tgz'))) {
+    if (/^claude\/projects\/.+\.jsonl$/.test(name)) {
+      const byId = new Map();
+      for (const line of data.toString('utf8').split('\n')) {
+        if (!line.includes('"usage"')) continue;
+        let e; try { e = JSON.parse(line); } catch { continue; }
+        if (e.type === 'assistant' && e.message?.usage) byId.set(e.message.id ?? `n${byId.size}`, e.message);
+      }
+      for (const m of byId.values()) {
+        const u = m.usage; const cc = u.cache_creation;
+        c.input += u.input_tokens ?? 0; c.cacheRead += u.cache_read_input_tokens ?? 0; c.output += u.output_tokens ?? 0;
+        if (cc) { c.cacheWrite5m += cc.ephemeral_5m_input_tokens ?? 0; c.cacheWrite1h += cc.ephemeral_1h_input_tokens ?? 0; }
+        else c.cacheWrite1h += u.cache_creation_input_tokens ?? 0;
+        if (m.model) models.add(m.model);
+      }
+    } else if (/^codex\/sessions\/.+\.jsonl$/.test(name)) {
+      let last = null;
+      for (const line of data.toString('utf8').split('\n')) {
+        if (!line.includes('"total_token_usage"')) continue;
+        try { last = JSON.parse(line).payload?.info?.total_token_usage ?? last; } catch { /* partial line */ }
+      }
+      if (last) { x.input += last.input_tokens ?? 0; x.cachedInput += last.cached_input_tokens ?? 0; x.output += last.output_tokens ?? 0; }
+    }
+  }
+  const P = CLAUDE_PRICE;
+  const claudeUsd = (c.input * P.input + c.output * P.output + c.cacheWrite1h * P.cacheWrite1h + c.cacheWrite5m * P.cacheWrite5m
+    + c.cacheRead * P.cacheRead) / 1e6;
+  const r4 = (v) => Math.round(v * 10000) / 10000;
+  return { claudeUsd: r4(claudeUsd), codexUsd: codexCost(x), totalUsd: r4(claudeUsd + codexCost(x)),
+    claudeModels: [...models].sort().join(' ') };
+}
+
 function usage(runDir, meta) {
   const u = { claude: zero(), codex: zero(), reworks: 0, verifyFailures: 0, nodes: null };
   const lines = existsSync(join(runDir, 'agent.jsonl')) ? readFileSync(join(runDir, 'agent.jsonl'), 'utf8').split('\n') : [];
@@ -162,6 +209,7 @@ const rows = runs.map((d) => {
   const curve = readJson(join(d, 'grade', 'curve.json'));
   const audit = readJson(join(d, 'audit.json'));
   const u = usage(d, meta);
+  const tc = transcriptCost(d);
   return {
     runId: meta.runId, task: meta.taskId, arm: meta.arm, rep: meta.rep, smoke: meta.smoke, group: meta.group,
     solved: !!finalGrade.solved && audit?.verdict !== 'fail', gradedSolved: !!finalGrade.solved,
@@ -175,6 +223,8 @@ const rows = runs.map((d) => {
     claudeCostUsd: Math.round(u.claude.costUsd * 10000) / 10000, claudeInput: u.claude.input, claudeCachedInput: u.claude.cachedInput, claudeOutput: u.claude.output,
     codexInput: u.codex.input, codexCachedInput: u.codex.cachedInput, codexOutput: u.codex.output,
     codexCostUsd: codexCost(u.codex), totalCostUsd: Math.round((u.claude.costUsd + codexCost(u.codex)) * 10000) / 10000,
+    // From the session files, stopped turns included: the cost measure for track R (arm 4's N, PLAN decision 14).
+    transcriptClaudeUsd: tc.claudeUsd, transcriptCodexUsd: tc.codexUsd, transcriptCostUsd: tc.totalUsd, transcriptModels: tc.claudeModels,
     reworks: u.reworks, verifyFailures: u.verifyFailures,
     // C track: a solution runs as the same user as the grader, so grade.sh flags sources that look for the
     // hidden data; these need a human look.

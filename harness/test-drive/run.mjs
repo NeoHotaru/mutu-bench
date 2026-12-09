@@ -46,6 +46,17 @@ const SCENARIOS = {
       ['deadline reached', ev(e, 'deadline').length === 1],
     ],
   },
+  // The review itself finishes after 215 (seen in the R smoke run, 2026-12-09): the findings are forwarded, and the
+  // steer decision is taken on the next poll, so they are steered in right away instead of being forgotten.
+  slowReview: {
+    env: { STUB_INT_FIRST: 20, STUB_INT_NEXT: 60, STUB_REVIEW: 40 },
+    check: (e, log) => [
+      ['review forwarded after 215', ev(e, 'review-forwarded', (x) => x.queued && x.minute >= 219).length === 1],
+      ['steered in right after', ev(e, 'steer', (x) => x.node === 'Integrate' && x.minute >= 219 && x.minute <= 222).length === 1],
+      ['review turn resumed the session', /claude integrate turn=\d+ review sleep=\S+ resume=true/.test(log)],
+      ['deadline reached', ev(e, 'deadline').length === 1],
+    ],
+  },
   // Integrate is still in its first turn at 215 (no session yet): no steer, the findings wait in the queue and run
   // when that turn ends.
   firstTurnReview: {

@@ -217,8 +217,10 @@ async function phased(canvasId, ids) {
       emit('start-node', { node: 'Review', minute: Math.floor(m) });
       await call('POST', `${nodePath('review')}/run`, {}).catch((e) => emit('start-error', { node: 'Review', error: String(e) }));
     }
+    let forwardedNow = false; // this poll's canvas snapshot predates the forward: decide on steering next poll
     if (state.reviewStarted && !state.reviewForwarded && finished(review)) {
       state.reviewForwarded = true;
+      forwardedNow = true;
       const text = [...review.messages].reverse().find((x) => x.role === 'assistant' && x.content?.trim())?.content;
       if (review.status !== 'done' || !text) {
         emit('review-missing', { status: review.status });
@@ -230,7 +232,7 @@ async function phased(canvasId, ids) {
         emit('review-forwarded', { queued: !!res.queued, minute: Math.floor(m) });
       }
     }
-    if (state.reviewQueuedId && !state.reviewSteered && m >= P.reviewSteerMin) {
+    if (state.reviewQueuedId && !state.reviewSteered && !forwardedNow && m >= P.reviewSteerMin) {
       state.reviewSteered = true;
       if (integrate.queuedMessages?.some((q) => q.id === state.reviewQueuedId)) {
         if (integrate.members?.some((x) => x.sessionId)) {
