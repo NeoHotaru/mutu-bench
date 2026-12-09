@@ -26,7 +26,8 @@ process.on('SIGTERM', () => { stopping = true; });
 
 const id = await canvasId();
 const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-dev-shm-usage'] });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+// 1920x1080 at 1.5x (2880x1620 frames) so node text stays sharp when the footage is cropped or zoomed in editing.
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1.5 });
 await page.addInitScript((cid) => localStorage.setItem('nodemesh.activeCanvas', cid), id);
 await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60_000 }).catch(() => {});
 await sleep(3000);
@@ -35,6 +36,9 @@ let n = 0;
 let failures = 0;
 while (!stopping) {
   const name = `frame-${String(++n).padStart(5, '0')}.jpg`;
+  // React Flow's own fit button (padding 0.1, zoom up to 2) makes the nodes fill the canvas area; the page's load-time
+  // fit stops at zoom 1.1. Repeated every 5 minutes in case the layout changed; client-side only, harmless if missing.
+  if (n % 30 === 1) { await page.click('.react-flow__controls-fitview', { timeout: 3000 }).catch(() => {}); await sleep(600); }
   try {
     await page.screenshot({ path: `/frames/${name}`, type: 'jpeg', quality: 82 });
     appendFileSync('/frames/frames.jsonl', JSON.stringify({ frame: name, t: new Date().toISOString(), elapsedS: Math.round((Date.now() - t0) / 1000) }) + '\n');
