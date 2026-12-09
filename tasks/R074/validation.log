@@ -1,0 +1,38 @@
+task-check R074  2026-12-09T13:34:25Z
+ok    LF line endings
+sha256:350cd0077d284714407e56ec060a5331f17109002a5de0b1c713440c4f1e712c
+ok    image builds (mutu-bench/task-r074)
+image size: 0.79 GB
+
+ok    leak scan
+empty patch
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":2000,"regression":false,"rawScore":null,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+base:      RESULT {"solved":false,"passed":0,"total":2000,"regression":false,"rawScore":null,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"no /work/solution.cpp or /work/solution.py"}
+ok    base fails hidden tests
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 2000 system-test inputs in 1 s
+runner: 2000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":2000,"valid":2000,"failed":0,"counts":{"OK":2000},"meanScore":32767.46,"maxCpu":0.051,"seconds":48.1,"jobs":6,"pinned":true}
+ran 2000 tests in 49 s
+SCORES [per-test scores omitted here: per-test data stays local, full log in data/build/R074/validation.full.log]
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":65534922,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"2000 tests (OK 2000); absolute score 2KE+T, lower is better: sum 65534922 (failed tests count 786432), mean 32767.5 per test, mean of the valid tests 32767.5; no human ranking (per-test human results not published); max cpu 0.05s; 6 parallel pinned, 48 s"}
+reference: RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":65534922,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"2000 tests (OK 2000); absolute score 2KE+T, lower is better: sum 65534922 (failed tests count 786432), mean 32767.5 per test, mean of the valid tests 32767.5; no human ranking (per-test human results not published); max cpu 0.05s; 6 parallel pinned, 48 s"}
+ok    reference passes (run 1)
+patch applied
+compiling solution.cpp: g++ -std=gnu++20 -O2 (12.2.0)
+generated 2000 system-test inputs in 0 s
+runner: 2000 tests, 6 in parallel (one per physical core, pinned), limits 2.0 s CPU / 1024 MiB
+runner: {"tests":2000,"valid":2000,"failed":0,"counts":{"OK":2000},"meanScore":32767.46,"maxCpu":0.062,"seconds":47.9,"jobs":6,"pinned":true}
+ran 2000 tests in 48 s
+SCORES [per-test scores omitted here: per-test data stays local, full log in data/build/R074/validation.full.log]
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":65534922,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"2000 tests (OK 2000); absolute score 2KE+T, lower is better: sum 65534922 (failed tests count 786432), mean 32767.5 per test, mean of the valid tests 32767.5; no human ranking (per-test human results not published); max cpu 0.06s; 6 parallel pinned, 48 s"}
+reference: RESULT {"solved":true,"passed":2000,"total":2000,"regression":false,"rawScore":65534922,"relScore":null,"rank":null,"of":null,"percentile":null,"performance":null,"detail":"2000 tests (OK 2000); absolute score 2KE+T, lower is better: sum 65534922 (failed tests count 786432), mean 32767.5 per test, mean of the valid tests 32767.5; no human ranking (per-test human results not published); max cpu 0.06s; 6 parallel pinned, 48 s"}
+ok    reference passes (run 2)
+publicTest on base: exit 1 in 0 s
+no /work/solution.cpp or /work/solution.py
+SCORE {"error":"no solution"}
+TASK-CHECK PASSED

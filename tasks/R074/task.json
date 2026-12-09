@@ -1,0 +1,23 @@
+{
+  "id": "R074",
+  "track": "R",
+  "title": "AtCoder Heuristic Contest 074: Layered Barcode Display (interactive, open-ended optimisation; between-arm comparison only)",
+  "source": "https://atcoder.jp/contests/ahc074/tasks/ahc074_a",
+  "image": "mutu-bench/task-r074",
+  "timeLimitMin": 240,
+  "publicTest": "bash /opt/r074/score.sh 0 19",
+  "gradeTimeoutMin": 45,
+  "curveStepMin": 30,
+  "prepare": false,
+  "difficulty": "open-ended",
+  "scoring": {
+    "type": "continuous",
+    "primary": "rawScore",
+    "fields": ["rawScore", "relScore", "rank", "of", "percentile", "performance"],
+    "higherIsBetter": { "rawScore": false, "relScore": true, "rank": false, "percentile": true, "performance": true },
+    "curveSubsetEnv": "BENCH_GRADE_SUBSET",
+    "curveSubset": 200
+  },
+  "continueUntilTimeLimit": true,
+  "notes": "AHC074 long contest (2026-10-30 to 11-09, interactive, rank-based scoring in two divisions). Grading regenerates the 2000 official system-test inputs (seeds in hidden/private, sha256 as printed in the statement; every input checked by its sha256) and runs each against the official tester with 2 s CPU of the solution itself (the runner starts the solution, the tester talks to it through a cat relay, so the tester is not charged), 1024 MiB, one test per physical core. AtCoder has not published per-test human results (needed for the rank score), so rank, of, percentile, performance and relScore are null: the task is for comparisons between arms only (PLAN decision 14). rawScore = sum of the absolute scores 2KE+T (lower is better), a failed test counting the worst legal score 4KR = 786432; the SCORES line in the grade log keeps the per-test scores for a later per-test rank comparison across runs. BENCH_GRADE_SUBSET=n grades the first n seeds (curve snapshots: 200). Private files are git-ignored; restore with tasks/R074/fetch_private.sh. No reference.patch in git: the validation solutions live in hidden/private (see VALIDATION.md)."
+}
