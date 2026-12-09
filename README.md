@@ -19,7 +19,7 @@ decisions are written down before the results they apply to.
 
 | Track | Task | Status |
 |---|---|---|
-| **R, optimisation (main)** | five AtCoder Heuristic Contests (AHC071-075); the score keeps rising with effort, no pass/fail ceiling | formal runs start 2026-12-11: arms 1 and 3, 3 runs each, 4 hours per run |
+| **R, optimisation (main)** | five AtCoder Heuristic Contests (AHC071-075); the score keeps rising with effort, no pass/fail ceiling | formal runs started 2026-12-09: arms 1 and 3, 3 runs each, 4 hours per run |
 | **U, unsolved bugs (pilot)** | five open GitHub issues that maintainers confirmed and nobody has fixed (attrs, pytest, kustomize, typst, gleam) | tasks built; runs after track R |
 | Code (A/B/C/F) | real fixes, features and contest problems with hidden tests | stopped after screening |
 | CTF (D) | HITCON CTF 2026 challenges | paused, see "Scope" |

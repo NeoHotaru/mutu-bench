@@ -2,6 +2,8 @@
 // Runs a batch of tasks through the arms in a fixed, quota-aware schedule, then audits, grades and reports.
 //   node harness/batch.mjs --name pilot --tasks A1,A7,B6,B16,C3,D1 [--steps 1+2,3,5] [--rotate] [--reps 1]
 //                          [--smoke] [--limit-min M] [--max5h 85] [--max7d 80] [--stop-at-week] [--dry]
+//                          [--max5h-codex N] [--max7d-codex N]   (a limit for one provider, e.g. --max7d-claude 100
+//                          when Claude extra usage is on; a run that spills into extra usage is not a quota hit)
 // Schedule (PLAN.md section 3): arms in one step run in parallel (1+2 use separate quota pools), steps run one
 // after another. --rotate shifts the step order per task so no arm always runs when quota is tight.
 // Before every step it probes both subscriptions' quota (a tiny request each). It waits for the 5-hour window
@@ -28,6 +30,7 @@ const steps = (opt('steps', '1+2,3,5')).split(',').map((s) => s.split('+').map(N
 const reps = Number(opt('reps', '1'));
 const max5h = Number(opt('max5h', '85'));
 const max7d = Number(opt('max7d', '80'));
+const limit = (window, p) => Number(opt(`${window}-${p}`, String(window === 'max5h' ? max5h : max7d)));
 const batchDir = join(DATA, 'runs', name).replace(/\\/g, '/');
 mkdirSync(batchDir, { recursive: true });
 const log = (m) => { const l = `[${new Date().toISOString().replace('T', ' ').slice(0, 19)}] ${m}`; console.log(l); appendFileSync(join(batchDir, 'batch.log'), l + '\n'); };
@@ -66,14 +69,15 @@ async function gate(arms) {
       const s = q[p];
       if (!s || s.error) { log(`quota probe for ${p} failed: ${s?.error ?? 'no data'}; waiting 10 min`); waitUntil = Math.max(waitUntil, Date.now() + 10 * 60_000); continue; }
       log(`quota ${p}: 5h ${s.fiveHour.toFixed(0)}%, week ${s.week.toFixed(0)}% (this step needs about ${use.toFixed(0)} points of the 5h window)`);
-      if (s.week + use / 5 > max7d) {
+      if (s.week + use / 5 > limit('max7d', p)) {
         if (has('stop-at-week')) { log(`STOP: ${p} weekly quota at ${s.week.toFixed(0)}% (resets ${new Date(s.weekResetsAt).toISOString()})`); process.exit(3); }
         log(`${p} weekly quota at ${s.week.toFixed(0)}%: waiting for the weekly reset`);
         waitUntil = Math.max(waitUntil, s.weekResetsAt + 2 * 60_000);
         continue;
       }
       // A run that needs more than a whole window starts as soon as the window is fresh (else it would wait forever).
-      if (s.fiveHour + Math.min(use, max5h - 10) > max5h) waitUntil = Math.max(waitUntil, s.fiveHourResetsAt + 2 * 60_000);
+      const cap5h = limit('max5h', p);
+      if (s.fiveHour + Math.min(use, cap5h - 10) > cap5h) waitUntil = Math.max(waitUntil, s.fiveHourResetsAt + 2 * 60_000);
     }
     if (!waitUntil) return q;
     log(`waiting for quota until ${new Date(waitUntil).toISOString()}`);
@@ -95,7 +99,10 @@ function findRun(task, arm, rep, dir = batchDir) {
 
 function quotaHit(runDir) {
   const text = ['agent.jsonl', 'agent.stderr.log'].map((f) => (existsSync(join(runDir, f)) ? readFileSync(join(runDir, f), 'utf8') : '')).join('\n');
-  if (/"rate_limit_event".*"status":"(rejected|blocked)"/.test(text)) return true;
+  // With extra usage on, the plan window may reject while the request still runs on extra usage: not a hit.
+  for (const line of text.split(/\r?\n/)) {
+    if (line.includes('"rate_limit_event"') && /"status":"(rejected|blocked)"/.test(line) && !/"isUsingOverage":true/.test(line)) return true;
+  }
   if (/(usage limit|rate limit reached|limit reached|hit your limit|quota exceeded|exceeded your current quota)/i.test(text.slice(-20000))) return true;
   return false;
 }
