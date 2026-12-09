@@ -1,0 +1,5 @@
+# Upstream regression tests (PR #1850, squash c5e2707d) that fail on the base; files in hidden/src.
+# AsyncKeywordTerminator1849Test: keywordFollowedByNonAscii dropped (separate, unreported behaviour; see VALIDATION.md)
+tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureAtRoot
+tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureInContainer
+tools.jackson.core.unittest.json.async.AsyncNaNHandlingTest::nonStdNumberFollowedByStructure

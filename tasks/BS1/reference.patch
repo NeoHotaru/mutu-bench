@@ -1,0 +1,1155 @@
+diff --git a/crates/nu-engine/src/compile/builder.rs b/crates/nu-engine/src/compile/builder.rs
+index 088c81d..9514949 100644
+--- a/crates/nu-engine/src/compile/builder.rs
++++ b/crates/nu-engine/src/compile/builder.rs
+@@ -281,6 +281,10 @@ impl BlockBuilder {
+                 ..
+             } => allocate(&[*cell_path, *new_value], &[]),
+             Instruction::Jump { index: _ } => Ok(()),
++            Instruction::UnwindJump {
++                index: _,
++                handlers: _,
++            } => Ok(()),
+             Instruction::BranchIf { cond, index: _ } => allocate(&[*cond], &[]),
+             Instruction::BranchIfEmpty { src, index: _ } => allocate(&[*src], &[*src]),
+             Instruction::Match {
+@@ -295,11 +299,11 @@ impl BlockBuilder {
+                 end_index: _,
+             } => allocate(&[*stream], &[*dst, *stream]),
+             Instruction::OnError { index: _ } => Ok(()),
+-            Instruction::Finally { index: _ } => Ok(()),
+             Instruction::OnErrorInto { index: _, dst } => allocate(&[], &[*dst]),
+             Instruction::FinallyInto { index: _, dst } => allocate(&[], &[*dst]),
+             Instruction::PopErrorHandler => Ok(()),
+-            Instruction::PopFinallyRun => Ok(()),
++            Instruction::BeginFinally => Ok(()),
++            Instruction::EndFinally => Ok(()),
+             Instruction::ReturnEarly { src } => allocate(&[*src], &[]),
+             Instruction::Return { src } => allocate(&[*src], &[]),
+         };
+@@ -511,7 +515,7 @@ impl BlockBuilder {
+                 msg: "`break` called from outside of a loop".into(),
+                 span: Some(span),
+             })?;
+-        self.jump(loop_.break_label, span)
++        self.jump_out_of_loop(loop_.break_label, span)
+     }
+ 
+     /// Add a loop continuing jump instruction.
+@@ -523,7 +527,23 @@ impl BlockBuilder {
+                 msg: "`continue` called from outside of a loop".into(),
+                 span: Some(span),
+             })?;
+-        self.jump(loop_.continue_label, span)
++        self.jump_out_of_loop(loop_.continue_label, span)
++    }
++
++    /// Jump to a label of the innermost loop. If the jump leaves any `try` expressions, it has
++    /// to unwind their handlers on the way, so that `finally` blocks run and no stale handler
++    /// is left behind for the rest of the loop or block.
++    fn jump_out_of_loop(&mut self, label_id: LabelId, span: Span) -> Result<(), CompileError> {
++        match self.context_stack.handlers_to_unwind_for_loop() {
++            0 => self.jump(label_id, span),
++            handlers => self.push(
++                Instruction::UnwindJump {
++                    index: label_id.0,
++                    handlers,
++                }
++                .into_spanned(span),
++            ),
++        }
+     }
+ 
+     /// Pop the loop state. Checks that the loop being ended is the same one that was expected.
+@@ -603,13 +623,16 @@ impl BlockBuilder {
+         })
+     }
+ 
+-    pub(crate) fn begin_try(&mut self) {
+-        self.context_stack.push_try();
++    /// Enter a region of a `try` expression (its body, `catch` block, or `finally` block) that
++    /// keeps `handlers` entries on the runtime handler stack while it runs. Must be paired with
++    /// [`end_try()`](Self::end_try).
++    pub(crate) fn begin_try(&mut self, handlers: usize) {
++        self.context_stack.push_try(handlers);
+     }
+ 
+     pub(crate) fn end_try(&mut self) -> Result<(), CompileError> {
+         match self.context_stack.pop() {
+-            Some(ContextBlock::Try) => Ok(()),
++            Some(ContextBlock::Try { .. }) => Ok(()),
+             _ => Err(CompileError::NotInATry {
+                 msg: "end_try() called outside of a try block".into(),
+                 span: None,
+@@ -629,7 +652,11 @@ pub(crate) struct Loop {
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub(crate) enum ContextBlock {
+     Loop(Loop),
+-    Try,
++    /// A region of a `try` expression, with the number of entries it keeps on the runtime
++    /// handler stack while the region runs.
++    Try {
++        handlers: usize,
++    },
+ }
+ 
+ #[derive(Debug, Clone)]
+@@ -644,8 +671,8 @@ impl ContextStack {
+         self.0.push(ContextBlock::Loop(r#loop));
+     }
+ 
+-    pub fn push_try(&mut self) {
+-        self.0.push(ContextBlock::Try);
++    pub fn push_try(&mut self, handlers: usize) {
++        self.0.push(ContextBlock::Try { handlers });
+     }
+ 
+     pub fn pop(&mut self) -> Option<ContextBlock> {
+@@ -659,12 +686,17 @@ impl ContextStack {
+         })
+     }
+ 
+-    pub fn try_block_depth_from_loop(&self) -> usize {
++    /// The number of runtime handler stack entries that a jump to the innermost loop's labels
++    /// has to unwind through, i.e. the handlers of every `try` region between here and the loop.
++    pub fn handlers_to_unwind_for_loop(&self) -> usize {
+         self.0
+             .iter()
+             .rev()
+-            .take_while(|&cb| matches!(cb, ContextBlock::Try))
+-            .count()
++            .map_while(|cb| match cb {
++                ContextBlock::Try { handlers } => Some(*handlers),
++                ContextBlock::Loop(_) => None,
++            })
++            .sum()
+     }
+ 
+     pub fn is_in_loop(&self) -> bool {
+diff --git a/crates/nu-engine/src/compile/keyword.rs b/crates/nu-engine/src/compile/keyword.rs
+index 1921c1b..c37c40c 100644
+--- a/crates/nu-engine/src/compile/keyword.rs
++++ b/crates/nu-engine/src/compile/keyword.rs
+@@ -431,35 +431,42 @@ pub(crate) fn compile_try(
+     _input_reg: Option<RegId>,
+     io_reg: RegId,
+ ) -> Result<(), CompileError> {
+-    // Pseudocode (literal block):
++    // Pseudocode (literal block). Instructions marked with a condition are only emitted when
++    // the corresponding clause is present. Handlers are pushed outermost first, so that an
++    // error in the body reaches `catch` before `finally`:
+     //
+-    //       on-error-into ERR, %io_reg           // or without
+-    //       finally-into  FINALLY, $io_reg       // or without
++    //       finally-into  FINALLY, %io_reg          // `finally`
++    //       on-error-into ERR, %io_reg              // `catch` (`on-error ERR` when there is neither)
+     //       %io_reg <- <...block...> <- %io_reg
+-    //       try-collect %io_reg
+-    //       pop-error-handler
+-    //       jump END
+-    // ERR:  clone %err_reg, %io_reg
+-    //       store-variable $err_var, %err_reg         // or without
+-    //       %io_reg <- <...catch block...> <- %io_reg // set to empty if no catch block
+-    //       pop-finally
++    //       try-collect %io_reg                     // `drain-if-end` when there is neither
++    //       pop-error-handler                       // `catch`, or neither
++    //       begin-finally                           // `finally`
++    //       jump FINALLY                            // `catch`, or neither (`jump END` without `finally`)
++    // ERR:  clone %err_reg, %io_reg                 // `catch` with a parameter
++    //       store-variable $err_var, %err_reg
++    //       %io_reg <- <...catch block...> <- %io_reg // set to empty if there is neither
++    //       try-collect %io_reg                     // `finally`
++    //       begin-finally                           // `finally`
++    // FINALLY:                                      // `finally`; unwinding jumps here as well
++    //       clone %result_reg, %io_reg
++    //       store-variable $finally_var, %io_reg    // `finally` with a parameter (via a clone)
++    //       %io_reg <- <...finally block...> <- %io_reg
++    //       move %io_reg, %result_reg
++    //       end-finally
+     // END:
+     //
+-    // with expression that can't be inlined:
++    // with a catch expression that can't be inlined, the ERR section becomes:
+     //
+-    //       %closure_reg <- <catch_expr>
+-    //       on-error-into ERR, %io_reg
+-    //       finally-into  FINALLY, $io_reg
+-    //       %io_reg <- <...block...> <- %io_reg
+-    //       try-collect %io_reg
+-    //       pop-error-handler
+-    //       jump END
+-    // ERR:  clone %err_reg, %io_reg
+     //       push-positional %closure_reg
+     //       push-positional %err_reg
+     //       call "do", %io_reg
+-    //       pop-finally
+-    // END:
++    //
++    // where %closure_reg was evaluated before the handlers were pushed.
++    //
++    // At runtime, `begin-finally` swaps the `finally` handler for a "running" marker, and
++    // `end-finally` pops that marker. When control unwinds into the `finally` block instead (an
++    // error, `return`, `exit`, `break`, or `continue`), the evaluator does the swap itself and
++    // resumes the unwinding at `end-finally`.
+     let invalid = || CompileError::InvalidKeywordCall {
+         keyword: "try".into(),
+         span: call.head,
+@@ -498,6 +505,7 @@ pub(crate) fn compile_try(
+     let catch_span = catch_expr.map(|e| e.span).unwrap_or(call.head);
+ 
+     let err_label = builder.label(None);
++    let finally_label = builder.label(None);
+     let end_label = builder.label(None);
+ 
+     // We have two ways of executing `catch`: if it was provided as a literal, we can inline it.
+@@ -550,50 +558,42 @@ pub(crate) fn compile_try(
+         })
+         .transpose()?;
+ 
+-    // Put the error handler instruction. If we have a catch expression then we should capture the
+-    // error.
+-    let mut has_try_comment = false;
+-    let mut pushed_error_handler = false;
+-    if catch_type.is_some() {
++    let has_finally = finally_type.is_some();
++    // A plain `try { }` still needs an error handler so that `try { 1 / 0 }` swallows the error.
++    // `try { } finally { }` does not: the error is meant to propagate after `finally` runs.
++    let pushed_error_handler = catch_type.is_some() || !has_finally;
++
++    // Push the handlers. `finally` always captures into `io_reg` so that the register holds a
++    // well-defined value (the error, or empty) when unwinding enters the block.
++    if has_finally {
+         builder.push(
+-            Instruction::OnErrorInto {
+-                index: err_label.0,
++            Instruction::FinallyInto {
++                index: finally_label.0,
+                 dst: io_reg,
+             }
+             .into_spanned(call.head),
+         )?;
+         builder.add_comment("try");
+-        has_try_comment = true;
+-        pushed_error_handler = true;
+-    } else if finally_expr.is_none() {
+-        // Simply try, without `catch` and `finally` block, need to set up OnErrorHandler.
+-        // so `try { 1 / 0 }` works
+-        builder.push(Instruction::OnError { index: err_label.0 }.into_spanned(call.head))?;
+-        builder.add_comment("try");
+-        has_try_comment = true;
+-        pushed_error_handler = true;
+-    };
+-
+-    builder.begin_try();
+-
+-    if let Some(finally_info) = &finally_type {
+-        if finally_info.var_id.is_some() {
++    }
++    if pushed_error_handler {
++        if catch_type.is_some() {
+             builder.push(
+-                Instruction::FinallyInto {
+-                    index: end_label.0,
++                Instruction::OnErrorInto {
++                    index: err_label.0,
+                     dst: io_reg,
+                 }
+                 .into_spanned(call.head),
+             )?;
+         } else {
+-            builder.push(Instruction::Finally { index: end_label.0 }.into_spanned(call.head))?;
++            builder.push(Instruction::OnError { index: err_label.0 }.into_spanned(call.head))?;
+         }
+-        if !has_try_comment {
++        if !has_finally {
+             builder.add_comment("try");
+         }
+     }
+ 
+-    // Compile the block
++    // Compile the block. Both handlers are live while it runs.
++    builder.begin_try(usize::from(has_finally) + usize::from(pushed_error_handler));
+     compile_block(
+         working_set,
+         builder,
+@@ -615,7 +615,7 @@ pub(crate) fn compile_try(
+         builder.push(mode.map(|mode| Instruction::RedirectErr { mode }))?;
+     }
+ 
+-    if finally_type.is_some() || catch_type.is_some() {
++    if has_finally || catch_type.is_some() {
+         // For `catch` clause and `finally` clause, we need to know if the `try` block
+         // runs successfully first, so we need to collect the output first to check if there
+         // is an error.
+@@ -627,72 +627,87 @@ pub(crate) fn compile_try(
+     if pushed_error_handler {
+         builder.push(Instruction::PopErrorHandler.into_spanned(call.head))?;
+     }
+-
+     builder.end_try()?;
+ 
+-    // Jump over the failure case
+-    builder.jump(end_label, catch_span)?;
++    if has_finally {
++        builder.push(Instruction::BeginFinally.into_spanned(call.head))?;
++    }
+ 
+-    // This is the error handler
+-    builder.set_label(err_label, builder.here())?;
++    if pushed_error_handler {
++        // Jump over the error handler
++        builder.jump(
++            if has_finally {
++                finally_label
++            } else {
++                end_label
++            },
++            catch_span,
++        )?;
+ 
+-    // Mark out register as likely not clean - state in error handler is not well defined
+-    builder.mark_register(io_reg)?;
++        // This is the error handler
++        builder.set_label(err_label, builder.here())?;
+ 
+-    // Now compile whatever is necessary for the error handler
+-    match catch_type {
+-        Some(CatchType::Block { block, var_id }) => {
+-            // Error will be in io_reg
+-            builder.mark_register(io_reg)?;
+-            if let Some(var_id) = var_id {
+-                // Take a copy of the error as $err, since it will also be input
+-                let err_reg = builder.next_register()?;
+-                builder.push(
+-                    Instruction::Clone {
+-                        dst: err_reg,
+-                        src: io_reg,
+-                    }
+-                    .into_spanned(catch_span),
+-                )?;
+-                builder.push(
+-                    Instruction::StoreVariable {
+-                        var_id,
+-                        src: err_reg,
+-                    }
+-                    .into_spanned(catch_span),
++        // Mark out register as likely not clean - state in error handler is not well defined
++        builder.mark_register(io_reg)?;
++
++        // The error handler was popped on the way here, but the `finally` handler still stands.
++        builder.begin_try(usize::from(has_finally));
++        match catch_type {
++            Some(CatchType::Block { block, var_id }) => {
++                if let Some(var_id) = var_id {
++                    // Take a copy of the error as $err, since it will also be input
++                    let err_reg = builder.next_register()?;
++                    builder.push(
++                        Instruction::Clone {
++                            dst: err_reg,
++                            src: io_reg,
++                        }
++                        .into_spanned(catch_span),
++                    )?;
++                    builder.push(
++                        Instruction::StoreVariable {
++                            var_id,
++                            src: err_reg,
++                        }
++                        .into_spanned(catch_span),
++                    )?;
++                }
++                // Compile the block, now that the variable is set
++                compile_block(
++                    working_set,
++                    builder,
++                    block,
++                    true,
++                    redirect_modes.clone(),
++                    Some(io_reg),
++                    io_reg,
+                 )?;
+             }
+-            // Compile the block, now that the variable is set
+-            compile_block(
+-                working_set,
+-                builder,
+-                block,
+-                true,
+-                redirect_modes.clone(),
+-                Some(io_reg),
+-                io_reg,
+-            )?;
+-        }
+-        Some(CatchType::Closure { closure_reg }) => {
+-            compile_closure_call(working_set, builder, call, io_reg, closure_reg, catch_span)?
+-        }
+-        None => {
+-            // Just set out to empty.
+-            builder.load_empty(io_reg)?;
++            Some(CatchType::Closure { closure_reg }) => {
++                compile_closure_call(working_set, builder, call, io_reg, closure_reg, catch_span)?
++            }
++            None => {
++                // Just set out to empty.
++                builder.load_empty(io_reg)?;
++            }
+         }
+-    }
+-    if finally_type.is_some() {
+-        builder.push(Instruction::TryCollect { src_dst: io_reg }.into_spanned(call.head))?;
+-    }
++        builder.end_try()?;
+ 
+-    // This is the end - whatever we succeeded or not, should jump here for finally clause.
+-    builder.set_label(end_label, builder.here())?;
+-    if finally_type.is_some() {
+-        builder.push(Instruction::PopFinallyRun.into_spanned(call.head))?;
++        if has_finally {
++            // `finally` must not start until the `catch` block has finished producing its output.
++            builder.push(Instruction::TryCollect { src_dst: io_reg }.into_spanned(call.head))?;
++            builder.push(Instruction::BeginFinally.into_spanned(call.head))?;
++        }
+     }
+ 
+-    // This is the finally part.
++    // This is the finally part. Whether we succeeded or not, control ends up here.
+     if let Some(finally_part) = finally_type {
++        builder.set_label(finally_label, builder.here())?;
++        builder.mark_register(io_reg)?;
++
++        // Only the running marker of this `finally` is on the handler stack while it runs.
++        builder.begin_try(1);
++
+         // Preserve the value produced by `try`/`catch`: `finally` can observe it
+         // but its own pipeline result should not replace the overall `try` expression result.
+         let preserved_result_reg = builder.clone_reg(io_reg, call.head)?;
+@@ -722,8 +737,12 @@ pub(crate) fn compile_try(
+             }
+             .into_spanned(call.head),
+         )?;
++        builder.end_try()?;
++        builder.push(Instruction::EndFinally.into_spanned(call.head))?;
+     }
+ 
++    builder.set_label(end_label, builder.here())?;
++
+     Ok(())
+ }
+ 
+@@ -1035,9 +1054,6 @@ pub(crate) fn compile_break(
+         });
+     }
+     builder.load_empty(io_reg)?;
+-    for _ in 0..builder.context_stack.try_block_depth_from_loop() {
+-        builder.push(Instruction::PopErrorHandler.into_spanned(call.head))?;
+-    }
+     builder.push_break(call.head)?;
+     builder.add_comment("break");
+     Ok(())
+@@ -1059,9 +1075,6 @@ pub(crate) fn compile_continue(
+         });
+     }
+     builder.load_empty(io_reg)?;
+-    for _ in 0..builder.context_stack.try_block_depth_from_loop() {
+-        builder.push(Instruction::PopErrorHandler.into_spanned(call.head))?;
+-    }
+     builder.push_continue(call.head)?;
+     builder.add_comment("continue");
+     Ok(())
+diff --git a/crates/nu-engine/src/eval_ir.rs b/crates/nu-engine/src/eval_ir.rs
+index d1835f7..2a23409 100644
+--- a/crates/nu-engine/src/eval_ir.rs
++++ b/crates/nu-engine/src/eval_ir.rs
+@@ -12,7 +12,7 @@ use nu_protocol::{
+     debugger::DebugContext,
+     engine::{
+         Argument, Closure, EngineState, EnvName, ErrorHandler, Matcher, Redirection, Stack,
+-        StateWorkingSet,
++        StateWorkingSet, TryHandler,
+     },
+     ir::{Call, DataSlice, Instruction, IrAstRef, IrBlock, Literal, RedirectMode},
+     shell_error::{generic::GenericError, io::IoError},
+@@ -100,7 +100,6 @@ fn eval_ir_block_inner<D: DebugContext>(
+ 
+         let args_base = stack.arguments.get_base();
+         let error_handler_base = stack.error_handlers.get_base();
+-        let finally_handler_base = stack.finally_run_handlers.get_base();
+ 
+         // Allocate and initialize registers. I've found that it's not really worth trying to avoid
+         // the heap allocation here by reusing buffers - our allocator is fast enough
+@@ -120,7 +119,7 @@ fn eval_ir_block_inner<D: DebugContext>(
+                 block_span: &block.span,
+                 args_base,
+                 error_handler_base,
+-                finally_handler_base,
++                finally_resumes: vec![],
+                 redirect_out: None,
+                 redirect_err: None,
+                 matches: vec![],
+@@ -132,7 +131,6 @@ fn eval_ir_block_inner<D: DebugContext>(
+         );
+ 
+         stack.error_handlers.leave_frame(error_handler_base);
+-        stack.finally_run_handlers.leave_frame(finally_handler_base);
+         stack.arguments.leave_frame(args_base);
+         stack.ir_instruction_index = None;
+ 
+@@ -174,8 +172,11 @@ struct EvalContext<'a> {
+     args_base: usize,
+     /// Base index on the error handler stack to reset to after a call
+     error_handler_base: usize,
+-    /// Base index on the finally handler stack to reset to after a call
+-    finally_handler_base: usize,
++    /// One entry per `finally` block that is currently running in this frame (innermost last):
++    /// the control flow it interrupted and has to resume at `end-finally`, or `None` if it was
++    /// entered by falling through from `try`/`catch`. Mirrors the [`TryHandler::RunningFinally`]
++    /// markers on the handler stack.
++    finally_resumes: Vec<Option<Unwind>>,
+     /// State set by redirect-out
+     redirect_out: Option<Redirection>,
+     /// State set by redirect-err
+@@ -276,10 +277,6 @@ fn eval_ir_block_impl<D: DebugContext>(
+     // Program counter, starts at zero.
+     let mut pc = 0;
+     let need_backtrace = ctx.engine_state.get_env_var("NU_BACKTRACE").is_some();
+-    // The result of an early exit (`return` or an error) that must still run pending `finally`
+-    // handlers before it can leave the block. It takes precedence over the register contents at
+-    // the terminal `Return` instruction.
+-    let mut ret_val: Option<Result<PipelineExecutionData, ShellError>> = None;
+ 
+     while pc < ir_block.instructions.len() {
+         let instruction = &ir_block.instructions[pc];
+@@ -302,102 +299,66 @@ fn eval_ir_block_impl<D: DebugContext>(
+             result.as_ref().err(),
+         );
+ 
+-        match result {
++        // Control flow that leaves the current `try` body goes through `unwind`, which runs the
++        // handlers in order and either lands on one of them or leaves the block.
++        let unwind = match result {
+             Ok(InstructionResult::Continue) => {
+                 pc += 1;
++                continue;
+             }
+             Ok(InstructionResult::Branch(next_pc)) => {
+                 pc = next_pc;
++                continue;
+             }
+-            Ok(InstructionResult::Return(reg_id)) => {
+-                // need to check if the return value was stashed by an early `return` or an error
+-                // that ran a `finally` handler first. If so, we need to respect that value.
+-                match ret_val {
+-                    Some(res) => return res,
+-                    None => return Ok(ctx.take_reg(reg_id)),
+-                }
+-            }
++            Ok(InstructionResult::Return(reg_id)) => return Ok(ctx.take_reg(reg_id)),
+             Ok(InstructionResult::ReturnEarly(reg_id)) => {
+-                if let Some(always_run_handler) =
+-                    ctx.stack.finally_run_handlers.pop(ctx.finally_handler_base)
+-                {
+-                    // A `finally` block is pending: collect the value first (mirroring the
+-                    // `try-collect` the compiler emits on the fall-through path, which also
+-                    // preserves metadata), stash it, and run the `finally` block. The stashed
+-                    // value is returned at the terminal `Return` instruction.
+-                    let data = ctx.take_reg(reg_id);
+-                    #[cfg(feature = "os")]
+-                    let collected = collect(data, *span, false);
+-                    #[cfg(not(feature = "os"))]
+-                    let collected = collect(data, *span);
+-                    ret_val = Some(
+-                        collected.map(|body| PipelineExecutionData::from(body).with_early_return()),
+-                    );
+-                    prepare_error_handler(ctx, always_run_handler, None);
+-                    pc = always_run_handler.handler_index;
+-                } else {
+-                    // No `finally` pending: this is the same as a tail return, keeping streams
+-                    // and metadata intact, except the data is flagged as an early return. The
+-                    // nearest custom command or closure call clears that flag; top-level file
+-                    // evaluation reads it to skip `main`.
+-                    return Ok(ctx.take_reg(reg_id).with_early_return());
+-                }
++                // The data is flagged as an early return. The nearest custom command or closure
++                // call clears that flag; top-level file evaluation reads it to skip `main`.
++                Unwind::Return(ctx.take_reg(reg_id).with_early_return())
+             }
+-            Err(err @ (ShellError::Continue { .. } | ShellError::Break { .. })) => {
+-                return Err(err);
++            Ok(InstructionResult::UnwindJump { index, handlers }) => {
++                Unwind::Jump { index, handlers }
+             }
+-            Err(err @ ShellError::Exit { abort: false, .. }) => {
+-                if let Some(always_run_handler) =
+-                    ctx.stack.finally_run_handlers.pop(ctx.finally_handler_base)
+-                {
+-                    // need to run finally block before exiting.
+-                    // and record the exit error firstly.
+-                    prepare_error_handler(ctx, always_run_handler, None);
+-                    pc = always_run_handler.handler_index;
+-                    ret_val = Some(Err(err));
+-                } else {
+-                    // These block control related errors should be passed through
+-                    return Err(err);
++            Ok(InstructionResult::EndFinally) => {
++                match ctx.stack.error_handlers.pop(ctx.error_handler_base) {
++                    Some(TryHandler::RunningFinally) => {}
++                    handler => {
++                        return Err(ShellError::IrEvalError {
++                            msg: format!(
++                                "end-finally expected a running finally handler, found {handler:?}"
++                            ),
++                            span: Some(*span),
++                        });
++                    }
+                 }
+-            }
+-            Err(err @ ShellError::Exit { abort: true, .. }) => {
+-                return Err(err);
+-            }
+-            Err(err) => {
+-                #[cfg(unix)]
+-                let is_terminated_by_signal = matches!(&err, ShellError::TerminatedBySignal { .. });
+-                #[cfg(not(unix))]
+-                let is_terminated_by_signal = false;
+-
+-                let is_interrupted =
+-                    matches!(err, ShellError::Interrupted { .. }) || is_terminated_by_signal;
+-                if let Some(error_handler) = ctx.stack.error_handlers.pop(ctx.error_handler_base) {
+-                    if is_interrupted {
+-                        ctx.engine_state.signals().reset();
++                match ctx.finally_resumes.pop() {
++                    // Entered from `try`/`catch` normally: carry on after the block.
++                    Some(None) => {
++                        pc += 1;
++                        continue;
+                     }
+-                    // If an error handler is set, branch there
+-                    prepare_error_handler(ctx, error_handler, Some(err.into_spanned(*span)));
+-                    pc = error_handler.handler_index;
+-                } else if let Some(always_run_handler) =
+-                    ctx.stack.finally_run_handlers.pop(ctx.finally_handler_base)
+-                {
+-                    if is_interrupted {
+-                        ctx.engine_state.signals().reset();
++                    // Entered by unwinding: pick up where that left off.
++                    Some(Some(unwind)) => unwind,
++                    None => {
++                        return Err(ShellError::IrEvalError {
++                            msg: "end-finally without a matching begin-finally".into(),
++                            span: Some(*span),
++                        });
+                     }
+-                    prepare_error_handler(
+-                        ctx,
+-                        always_run_handler,
+-                        Some(err.clone().into_spanned(*span)),
+-                    );
+-                    pc = always_run_handler.handler_index;
+-                    ret_val = Some(Err(err));
+-                } else if need_backtrace {
+-                    let err = ShellError::into_chained(err, *span);
+-                    return Err(err);
+-                } else {
+-                    return Err(err);
+                 }
+             }
++            // These block control related errors should be passed through
++            Err(err @ (ShellError::Continue { .. } | ShellError::Break { .. })) => {
++                return Err(err);
++            }
++            // `exit --abort` leaves immediately, without running `finally` blocks
++            Err(err @ ShellError::Exit { abort: true, .. }) => return Err(err),
++            Err(err) => Unwind::Error(err.into_spanned(*span)),
++        };
++
++        match unwind_through_handlers(ctx, unwind, *span, need_backtrace) {
++            Unwound::Branch(next_pc) => pc = next_pc,
++            Unwound::Return(result) => return *result,
+         }
+     }
+ 
+@@ -411,6 +372,125 @@ fn eval_ir_block_impl<D: DebugContext>(
+     })
+ }
+ 
++/// Control flow that is leaving a `try` body and has to pass through its handlers first.
++#[derive(Debug)]
++enum Unwind {
++    /// An error propagating outward, with the span of the instruction that raised it. This
++    /// includes `exit`, which only `finally` handlers get to see.
++    Error(Spanned<ShellError>),
++    /// A `return`, carrying its (early-return flagged) value.
++    Return(PipelineExecutionData),
++    /// A `break` or `continue`: jump to `index` once `handlers` more entries have been unwound.
++    Jump { index: usize, handlers: usize },
++}
++
++/// Where evaluation continues after [`unwind_through_handlers`].
++enum Unwound {
++    /// Continue at this instruction: a handler took over, or a jump reached its target.
++    Branch(usize),
++    /// No handler is left in this frame: leave the block with this result.
++    Return(Box<Result<PipelineExecutionData, ShellError>>),
++}
++
++/// Pop handlers off the `try` handler stack until one takes over the unwinding control flow,
++/// or until there are none left in this frame.
++///
++/// A `catch` handler takes over errors (but not `exit`). A `finally` handler takes over
++/// everything: the pending control flow is stashed in `finally_resumes` and picked up again
++/// by `end-finally`. Unwinding out of a `finally` block that is itself running abandons what
++/// that block was going to resume, so e.g. `return` inside `finally` wins over the error that
++/// led there.
++fn unwind_through_handlers(
++    ctx: &mut EvalContext<'_>,
++    mut unwind: Unwind,
++    span: Span,
++    need_backtrace: bool,
++) -> Unwound {
++    loop {
++        if let Unwind::Jump { index, handlers: 0 } = unwind {
++            return Unwound::Branch(index);
++        }
++
++        let Some(handler) = ctx.stack.error_handlers.pop(ctx.error_handler_base) else {
++            return Unwound::Return(Box::new(match unwind {
++                Unwind::Error(err) if need_backtrace => {
++                    Err(ShellError::into_chained(err.item, err.span))
++                }
++                Unwind::Error(err) => Err(err.item),
++                Unwind::Return(data) => Ok(data),
++                Unwind::Jump { .. } => Err(ShellError::IrEvalError {
++                    msg: "unwind-jump ran out of handlers before reaching its target".into(),
++                    span: Some(span),
++                }),
++            }));
++        };
++
++        if let Unwind::Jump { handlers, .. } = &mut unwind {
++            *handlers -= 1;
++        }
++
++        match handler {
++            TryHandler::Catch(handler) => match unwind {
++                // `exit` is not something `catch` can handle; only `finally` runs for it.
++                Unwind::Error(err) if !matches!(err.item, ShellError::Exit { .. }) => {
++                    reset_signals_if_interrupted(ctx, &err.item);
++                    prepare_error_handler(ctx, handler, Some(err));
++                    return Unwound::Branch(handler.handler_index);
++                }
++                // Anything else just discards the `catch` handler on its way out.
++                _ => {}
++            },
++            TryHandler::Finally(handler) => {
++                // `finally` must not start until the value being returned has been fully
++                // produced: collect it first, like `try-collect` does on the fall-through path.
++                if let Unwind::Return(data) = unwind {
++                    #[cfg(feature = "os")]
++                    let collected = collect(data, span, false);
++                    #[cfg(not(feature = "os"))]
++                    let collected = collect(data, span);
++                    unwind = match collected {
++                        Ok(body) => {
++                            Unwind::Return(PipelineExecutionData::from(body).with_early_return())
++                        }
++                        Err(err) => Unwind::Error(err.into_spanned(span)),
++                    };
++                }
++                // The block gets to see the error that led to it (but not `exit`), otherwise
++                // its register is set to empty.
++                let error = match &unwind {
++                    Unwind::Error(err) if !matches!(err.item, ShellError::Exit { .. }) => {
++                        reset_signals_if_interrupted(ctx, &err.item);
++                        Some(err.clone())
++                    }
++                    _ => None,
++                };
++                prepare_error_handler(ctx, handler, error);
++                ctx.stack.error_handlers.push(TryHandler::RunningFinally);
++                ctx.finally_resumes.push(Some(unwind));
++                return Unwound::Branch(handler.handler_index);
++            }
++            TryHandler::RunningFinally => {
++                // Leaving a running `finally` block: whatever it was going to resume is replaced
++                // by this unwinding.
++                ctx.finally_resumes.pop();
++            }
++        }
++    }
++}
++
++/// An interrupt (ctrl-c) that is about to be handled by `catch` or `finally` must not keep
++/// interrupting the handler block itself.
++fn reset_signals_if_interrupted(ctx: &EvalContext<'_>, err: &ShellError) {
++    #[cfg(unix)]
++    let is_terminated_by_signal = matches!(err, ShellError::TerminatedBySignal { .. });
++    #[cfg(not(unix))]
++    let is_terminated_by_signal = false;
++
++    if matches!(err, ShellError::Interrupted { .. }) || is_terminated_by_signal {
++        ctx.engine_state.signals().reset();
++    }
++}
++
+ /// Prepare the context for an error handler
+ fn prepare_error_handler(
+     ctx: &mut EvalContext<'_>,
+@@ -456,9 +536,16 @@ enum InstructionResult {
+     /// invocations clear the flag instead, so a `return` in a nested call can't leak out and be
+     /// mistaken for a `return` at the current level.
+     ReturnEarly(RegId),
++    /// Jump to `index` after unwinding `handlers` entries of the `try` handler stack, running
++    /// any `finally` blocks among them.
++    UnwindJump {
++        index: usize,
++        handlers: usize,
++    },
++    /// Leave a `finally` block, resuming whatever control flow led into it.
++    EndFinally,
+ }
+ 
+-/// Perform an instruction
+ fn eval_instruction<D: DebugContext>(
+     ctx: &mut EvalContext<'_>,
+     instruction: &Instruction,
+@@ -1143,42 +1230,62 @@ fn eval_instruction<D: DebugContext>(
+             stream,
+             end_index,
+         } => eval_iterate(ctx, *dst, *stream, *end_index, *span),
++        Instruction::UnwindJump { index, handlers } => Ok(InstructionResult::UnwindJump {
++            index: *index,
++            handlers: *handlers,
++        }),
+         Instruction::OnError { index } => {
+-            ctx.stack.error_handlers.push(ErrorHandler {
+-                handler_index: *index,
+-                error_register: None,
+-            });
++            ctx.stack
++                .error_handlers
++                .push(TryHandler::Catch(ErrorHandler {
++                    handler_index: *index,
++                    error_register: None,
++                }));
+             Ok(Continue)
+         }
+         Instruction::OnErrorInto { index, dst } => {
+-            ctx.stack.error_handlers.push(ErrorHandler {
+-                handler_index: *index,
+-                error_register: Some(*dst),
+-            });
+-            Ok(Continue)
+-        }
+-        Instruction::Finally { index } => {
+-            ctx.stack.finally_run_handlers.push(ErrorHandler {
+-                handler_index: *index,
+-                error_register: None,
+-            });
++            ctx.stack
++                .error_handlers
++                .push(TryHandler::Catch(ErrorHandler {
++                    handler_index: *index,
++                    error_register: Some(*dst),
++                }));
+             Ok(Continue)
+         }
+         Instruction::FinallyInto { index, dst } => {
+-            ctx.stack.finally_run_handlers.push(ErrorHandler {
+-                handler_index: *index,
+-                error_register: Some(*dst),
+-            });
++            ctx.stack
++                .error_handlers
++                .push(TryHandler::Finally(ErrorHandler {
++                    handler_index: *index,
++                    error_register: Some(*dst),
++                }));
+             Ok(Continue)
+         }
+         Instruction::PopErrorHandler => {
+-            ctx.stack.error_handlers.pop(ctx.error_handler_base);
+-            Ok(Continue)
++            match ctx.stack.error_handlers.pop(ctx.error_handler_base) {
++                Some(TryHandler::Catch(_)) => Ok(Continue),
++                handler => Err(ShellError::IrEvalError {
++                    msg: format!("pop-error-handler expected a catch handler, found {handler:?}"),
++                    span: Some(*span),
++                }),
++            }
+         }
+-        Instruction::PopFinallyRun => {
+-            ctx.stack.finally_run_handlers.pop(ctx.finally_handler_base);
+-            Ok(Continue)
++        Instruction::BeginFinally => {
++            // Fall-through entry into a `finally` block: swap the handler for a running marker
++            // with nothing to resume afterwards. Unwinding entries do this swap themselves.
++            match ctx.stack.error_handlers.pop(ctx.error_handler_base) {
++                Some(TryHandler::Finally(_)) => {
++                    ctx.stack.error_handlers.push(TryHandler::RunningFinally);
++                    ctx.finally_resumes.push(None);
++                    Ok(Continue)
++                }
++                handler => Err(ShellError::IrEvalError {
++                    msg: format!("begin-finally expected a finally handler, found {handler:?}"),
++                    span: Some(*span),
++                }),
++            }
+         }
++        Instruction::EndFinally => Ok(InstructionResult::EndFinally),
+         Instruction::ReturnEarly { src } => Ok(InstructionResult::ReturnEarly(*src)),
+         Instruction::Return { src } => Ok(Return(*src)),
+     }
+diff --git a/crates/nu-protocol/src/engine/error_handler.rs b/crates/nu-protocol/src/engine/error_handler.rs
+index 0fb82c7..d7de02d 100644
+--- a/crates/nu-protocol/src/engine/error_handler.rs
++++ b/crates/nu-protocol/src/engine/error_handler.rs
+@@ -1,6 +1,6 @@
+ use crate::RegId;
+ 
+-/// Describes an error handler stored during IR evaluation.
++/// Describes where a `catch` or `finally` handler lives during IR evaluation.
+ #[derive(Debug, Clone, Copy)]
+ pub struct ErrorHandler {
+     /// Instruction index within the block that will handle the error
+@@ -9,10 +9,29 @@ pub struct ErrorHandler {
+     pub error_register: Option<RegId>,
+ }
+ 
+-/// Keeps track of error handlers pushed during evaluation of an IR block.
++/// An entry on the handler stack maintained while evaluating a `try` expression.
++///
++/// Entries are pushed in the order they are set up, so the innermost handler is always on top.
++/// When control flow unwinds out of a `try` body (an error, `return`, `exit`, `break`, or
++/// `continue`), the evaluator pops entries from the top until one takes over.
++#[derive(Debug, Clone, Copy)]
++pub enum TryHandler {
++    /// A `catch` block. Only errors are directed here; other unwinding just discards the entry.
++    Catch(ErrorHandler),
++    /// A `finally` block that has not run yet. Every kind of unwinding is directed here first,
++    /// and resumes once the block finishes.
++    Finally(ErrorHandler),
++    /// A `finally` block that is currently running. It replaces the [`TryHandler::Finally`]
++    /// entry for the duration of the block so that unwinding out of the block itself (for
++    /// example a `return` inside `finally`) knows to abandon whatever the block was going to
++    /// resume.
++    RunningFinally,
++}
++
++/// Keeps track of handlers pushed during evaluation of an IR block.
+ #[derive(Debug, Clone, Default)]
+ pub struct ErrorHandlerStack {
+-    handlers: Vec<ErrorHandler>,
++    handlers: Vec<TryHandler>,
+ }
+ 
+ impl ErrorHandlerStack {
+@@ -25,14 +44,14 @@ impl ErrorHandlerStack {
+         self.handlers.len()
+     }
+ 
+-    /// Push a new error handler onto the stack.
+-    pub fn push(&mut self, handler: ErrorHandler) {
++    /// Push a new handler onto the stack.
++    pub fn push(&mut self, handler: TryHandler) {
+         self.handlers.push(handler);
+     }
+ 
+-    /// Try to pop an error handler from the stack. Won't go below `base`, to avoid retrieving a
++    /// Try to pop a handler from the stack. Won't go below `base`, to avoid retrieving a
+     /// handler belonging to a parent frame.
+-    pub fn pop(&mut self, base: usize) -> Option<ErrorHandler> {
++    pub fn pop(&mut self, base: usize) -> Option<TryHandler> {
+         if self.handlers.len() > base {
+             self.handlers.pop()
+         } else {
+diff --git a/crates/nu-protocol/src/engine/stack.rs b/crates/nu-protocol/src/engine/stack.rs
+index d2c434c..32c2ecd 100644
+--- a/crates/nu-protocol/src/engine/stack.rs
++++ b/crates/nu-protocol/src/engine/stack.rs
+@@ -88,8 +88,6 @@ pub struct Stack {
+     pub arguments: ArgumentStack,
+     /// Error handler stack for IR evaluation
+     pub error_handlers: ErrorHandlerStack,
+-    /// Finally handler stack for IR evaluation
+-    pub finally_run_handlers: ErrorHandlerStack,
+     pub recursion_count: u64,
+     pub parent_stack: Option<Arc<Stack>>,
+     /// Variables that have been deleted (this is used to hide values from parent stack lookups)
+@@ -142,7 +140,6 @@ impl Stack {
+             active_overlays: vec![DEFAULT_OVERLAY_NAME.to_string()],
+             arguments: ArgumentStack::new(),
+             error_handlers: ErrorHandlerStack::new(),
+-            finally_run_handlers: ErrorHandlerStack::new(),
+             recursion_count: 0,
+             parent_stack: None,
+             parent_deletions: vec![],
+@@ -170,7 +167,6 @@ impl Stack {
+             active_overlays: parent.active_overlays.clone(),
+             arguments: ArgumentStack::new(),
+             error_handlers: ErrorHandlerStack::new(),
+-            finally_run_handlers: ErrorHandlerStack::new(),
+             recursion_count: parent.recursion_count,
+             vars: vec![],
+             parent_deletions: vec![],
+@@ -718,7 +714,6 @@ impl Stack {
+             active_overlays: self.active_overlays.clone(),
+             arguments: ArgumentStack::new(),
+             error_handlers: ErrorHandlerStack::new(),
+-            finally_run_handlers: ErrorHandlerStack::new(),
+             recursion_count: self.recursion_count,
+             // Keep the caller as parent so global/outer locals stay nameable for `scope`
+             // (values are still resolved via the parent chain when not captured).
+@@ -763,7 +758,6 @@ impl Stack {
+             active_overlays: self.active_overlays.clone(),
+             arguments: ArgumentStack::new(),
+             error_handlers: ErrorHandlerStack::new(),
+-            finally_run_handlers: ErrorHandlerStack::new(),
+             recursion_count: self.recursion_count,
+             parent_stack: Some(Arc::new(self.clone())),
+             parent_deletions: vec![],
+diff --git a/crates/nu-protocol/src/ir/display.rs b/crates/nu-protocol/src/ir/display.rs
+index 37d29e1..d5ae44f 100644
+--- a/crates/nu-protocol/src/ir/display.rs
++++ b/crates/nu-protocol/src/ir/display.rs
+@@ -243,6 +243,9 @@ impl fmt::Display for FmtInstruction<'_> {
+             Instruction::Jump { index } => {
+                 write!(f, "{:WIDTH$} {index}", "jump")
+             }
++            Instruction::UnwindJump { index, handlers } => {
++                write!(f, "{:WIDTH$} {index}, handlers {handlers}", "unwind-jump")
++            }
+             Instruction::BranchIf { cond, index } => {
+                 write!(f, "{:WIDTH$} {cond}, {index}", "branch-if")
+             }
+@@ -273,9 +276,6 @@ impl fmt::Display for FmtInstruction<'_> {
+             Instruction::OnError { index } => {
+                 write!(f, "{:WIDTH$} {index}", "on-error")
+             }
+-            Instruction::Finally { index } => {
+-                write!(f, "{:WIDTH$} {index}", "finally")
+-            }
+             Instruction::FinallyInto { index, dst } => {
+                 write!(f, "{:WIDTH$} {index}, {dst}", "finally-into")
+             }
+@@ -285,8 +285,11 @@ impl fmt::Display for FmtInstruction<'_> {
+             Instruction::PopErrorHandler => {
+                 write!(f, "{:WIDTH$}", "pop-error-handler")
+             }
+-            Instruction::PopFinallyRun => {
+-                write!(f, "{:WIDTH$}", "pop-finally")
++            Instruction::BeginFinally => {
++                write!(f, "{:WIDTH$}", "begin-finally")
++            }
++            Instruction::EndFinally => {
++                write!(f, "{:WIDTH$}", "end-finally")
+             }
+             Instruction::ReturnEarly { src } => {
+                 write!(f, "{:WIDTH$} {src}", "return-early")
+diff --git a/crates/nu-protocol/src/ir/mod.rs b/crates/nu-protocol/src/ir/mod.rs
+index 965f3a3..8317e90 100644
+--- a/crates/nu-protocol/src/ir/mod.rs
++++ b/crates/nu-protocol/src/ir/mod.rs
+@@ -293,21 +293,28 @@ pub enum Instruction {
+         stream: RegId,
+         end_index: usize,
+     },
+-    /// Push an error handler, without capturing the error value
++    /// Jump to an offset in this block, unwinding through `handlers` entries of the `try`
++    /// handler stack first. This is how `break` and `continue` leave `try` expressions: any
++    /// `finally` block among those handlers runs before the jump completes.
++    UnwindJump { index: usize, handlers: usize },
++    /// Push a `catch` handler, without capturing the error value
+     OnError { index: usize },
+-    /// Push an error handler, capturing the error value into `dst`. If the error handler is not
++    /// Push a `catch` handler, capturing the error value into `dst`. If the error handler is not
+     /// called, the register should be freed manually.
+     OnErrorInto { index: usize, dst: RegId },
+-    /// Push an finally handler, without capturing the error value
+-    Finally { index: usize },
+-    /// Push an finally handler, capturing the error value into `dst`. If the finally handler is not
+-    /// called, the register should be freed manually.
++    /// Push a `finally` handler, capturing the error value into `dst`. If the handler is entered
++    /// for any other reason than an error, `dst` is set to empty instead.
+     FinallyInto { index: usize, dst: RegId },
+-    /// Pop an error handler. This is not necessary when control flow is directed to the error
++    /// Pop a `catch` handler. This is not necessary when control flow is directed to the error
+     /// handler due to an error.
+     PopErrorHandler,
+-    /// Pop an finally handler.
+-    PopFinallyRun,
++    /// Mark the `finally` handler on top of the handler stack as running, on the way into its
++    /// block from the `try`/`catch` fall-through path. The unwinder does this itself when it
++    /// enters a `finally` block, so `index` of `finally` points just past this instruction.
++    BeginFinally,
++    /// Leave a `finally` block: pops its running marker and, if the block was entered by
++    /// unwinding (an error, `return`, `exit`, `break`, or `continue`), resumes that unwinding.
++    EndFinally,
+     /// Return early from the block with the value in the register.
+     ///
+     /// Unlike `return`, this runs pending `finally` handlers first (collecting the value in that
+@@ -381,17 +388,18 @@ impl Instruction {
+             Instruction::UpsertCellPath { src_dst, .. } => Some(src_dst),
+             Instruction::UpdateVarCellPath { .. } => None,
+             Instruction::Jump { .. } => None,
++            Instruction::UnwindJump { .. } => None,
+             Instruction::BranchIf { .. } => None,
+             Instruction::BranchIfEmpty { .. } => None,
+             Instruction::Match { .. } => None,
+             Instruction::CheckMatchGuard { .. } => None,
+             Instruction::Iterate { dst, .. } => Some(dst),
+             Instruction::OnError { .. } => None,
+-            Instruction::Finally { .. } => None,
+             Instruction::OnErrorInto { .. } => None,
+             Instruction::FinallyInto { .. } => None,
+             Instruction::PopErrorHandler => None,
+-            Instruction::PopFinallyRun => None,
++            Instruction::BeginFinally => None,
++            Instruction::EndFinally => None,
+             Instruction::ReturnEarly { .. } => None,
+             Instruction::Return { .. } => None,
+         }
+@@ -401,6 +409,7 @@ impl Instruction {
+     pub fn branch_target(&self) -> Option<usize> {
+         match self {
+             Instruction::Jump { index } => Some(*index),
++            Instruction::UnwindJump { index, handlers: _ } => Some(*index),
+             Instruction::BranchIf { cond: _, index } => Some(*index),
+             Instruction::BranchIfEmpty { src: _, index } => Some(*index),
+             Instruction::Match {
+@@ -416,7 +425,6 @@ impl Instruction {
+             } => Some(*end_index),
+             Instruction::OnError { index } => Some(*index),
+             Instruction::OnErrorInto { index, dst: _ } => Some(*index),
+-            Instruction::Finally { index } => Some(*index),
+             Instruction::FinallyInto { index, dst: _ } => Some(*index),
+             _ => None,
+         }
+@@ -428,6 +436,7 @@ impl Instruction {
+     pub fn set_branch_target(&mut self, target_index: usize) -> Result<(), usize> {
+         match self {
+             Instruction::Jump { index } => *index = target_index,
++            Instruction::UnwindJump { index, handlers: _ } => *index = target_index,
+             Instruction::BranchIf { cond: _, index } => *index = target_index,
+             Instruction::BranchIfEmpty { src: _, index } => *index = target_index,
+             Instruction::Match {
+@@ -443,7 +452,6 @@ impl Instruction {
+             } => *end_index = target_index,
+             Instruction::OnError { index } => *index = target_index,
+             Instruction::OnErrorInto { index, dst: _ } => *index = target_index,
+-            Instruction::Finally { index } => *index = target_index,
+             Instruction::FinallyInto { index, dst: _ } => *index = target_index,
+             _ => return Err(target_index),
+         }
+@@ -457,9 +465,9 @@ impl Instruction {
+         span: &Span,
+     ) -> Result<(), ShellError> {
+         match self {
+-            Instruction::Jump { .. } | Instruction::Return { .. } => {
+-                engine_state.signals().check(span)
+-            }
++            Instruction::Jump { .. }
++            | Instruction::UnwindJump { .. }
++            | Instruction::Return { .. } => engine_state.signals().check(span),
+             _ => Ok(()),
+         }
+     }

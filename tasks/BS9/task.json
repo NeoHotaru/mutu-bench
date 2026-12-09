@@ -1,0 +1,15 @@
+{
+  "id": "BS9",
+  "track": "B",
+  "title": "jackson-core: non-blocking parser rejects a keyword literal immediately followed by '[' or '{'",
+  "source": "https://github.com/FasterXML/jackson-core/issues/1849",
+  "upstreamFix": "https://github.com/FasterXML/jackson-core/pull/1850",
+  "baseCommit": "67c8f2942eee09a12a08f91f2cdb9c5948131539",
+  "image": "mutu-bench/task-bs9",
+  "timeLimitMin": 120,
+  "publicTest": "cd /work && ./mvnw -o -B -Dtest='tools/jackson/core/unittest/json/async/**,tools/jackson/core/unittest/async/**' test",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "medium",
+  "notes": "Base 67c8f294 (3.x, 3.4.0-SNAPSHOT; parent of squash c5e2707d, PR #1850). JDK 17 (Debian) + Maven 3.9.11 via ./mvnw, ~/.m2 pre-populated, offline with -o. Hidden: 3 upstream tests (AsyncKeywordTerminator1849Test x2, AsyncNaNHandlingTest::nonStdNumberFollowedByStructure); keywordFollowedByNonAscii dropped (separate unreported behaviour). Regression: whole suite (2416 tests passing in 3 base runs). Statement: issue text + a maintainer note on NaN/Infinity. Grading ~4-5 min."
+}

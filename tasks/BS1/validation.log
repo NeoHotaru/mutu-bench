@@ -1,0 +1,121 @@
+task-check BS1  2026-12-08T22:39:47Z
+ok    LF line endings
+sha256:5af146bb4b960218bf9e0a58de1dd9d59ffa00a2aab07adafaa3f6034808977e
+ok    image builds (mutu-bench/task-bs1)
+image size: 4.59 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck BS1: clean
+ok    leak scan
+empty patch
+== build: ok
+== cargo test exit 101
+== rerun of 22 tests
+== hidden crates/nu-command:test:tests :: commands::try_::exit_in_nested_try_skips_catch_but_runs_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_01_nested_finally_runs_before_outer_catch: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_02_error_after_finally_does_not_continue_the_block: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_03_error_in_catch_runs_finally_before_outer_catch: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_04_rethrow_in_catch_runs_finally_before_outer_catch: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_05_error_in_finally_replaces_the_original_error: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_06_finally_parameter_sees_the_error_when_nested: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_08_every_nested_finally_runs_in_order: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_09_error_in_finally_with_nested_catch_does_not_continue_the_block: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_10_finally_inside_finally_on_error: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_11_return_through_nested_finally_skips_the_rest_of_the_block: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_13_return_in_nested_finally_wins_over_the_error: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_16_break_in_try_runs_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_17_continue_in_try_runs_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_18_break_in_try_skips_catch_but_runs_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_19_break_in_catch_runs_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_20_break_in_finally_abandons_the_error: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_21_break_through_nested_try_finally: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_22_break_in_try_finally_leaves_no_stale_finally_behind: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_23_break_in_try_finally_keeps_the_enclosing_catch: FAIL
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_24_break_unwinds_every_handler_between_the_loop_and_the_break: FAIL
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_07_finally_parameter_is_nothing_on_return: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_12_return_in_try_skips_catch_but_runs_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_14_return_value_stream_is_collected_before_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_15_handlers_of_a_called_command_run_before_the_callers: pass
+== guard crates/nu-command:test:tests :: commands::try_::error_in_try_with_only_finally_still_propagates_after_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::nested_try_finally_value_is_seen_by_outer_catch: pass
+== tests seen: 6921, passed: 6841; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":21,"regression":false,"detail":"0/21 hidden (fail: exit_in_nested_try_skips_catch_but_runs_finally case_01_nested_finally_runs_before_outer_catch case_02_error_after_finally_does_not_continue_the_block case_03_error_in_catch_runs_finally_before_outer_catch case_04_rethrow_in_catch_runs_finally_before_outer_catch case_05_error_in_finally_replaces_the_original_error case_06_finally_parameter_sees_the_error_when_nested case_08_ever"}
+base:      RESULT {"solved":false,"passed":0,"total":21,"regression":false,"detail":"0/21 hidden (fail: exit_in_nested_try_skips_catch_but_runs_finally case_01_nested_finally_runs_before_outer_catch case_02_error_after_finally_does_not_continue_the_block case_03_error_in_catch_runs_finally_before_outer_catch case_04_rethrow_in_catch_runs_finally_before_outer_catch case_05_error_in_finally_replaces_the_original_error case_06_finally_parameter_sees_the_error_when_nested case_08_ever"}
+ok    base fails hidden tests
+patch applied
+== build: ok
+== cargo test exit 0
+== hidden crates/nu-command:test:tests :: commands::try_::exit_in_nested_try_skips_catch_but_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_01_nested_finally_runs_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_02_error_after_finally_does_not_continue_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_03_error_in_catch_runs_finally_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_04_rethrow_in_catch_runs_finally_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_05_error_in_finally_replaces_the_original_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_06_finally_parameter_sees_the_error_when_nested: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_08_every_nested_finally_runs_in_order: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_09_error_in_finally_with_nested_catch_does_not_continue_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_10_finally_inside_finally_on_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_11_return_through_nested_finally_skips_the_rest_of_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_13_return_in_nested_finally_wins_over_the_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_16_break_in_try_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_17_continue_in_try_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_18_break_in_try_skips_catch_but_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_19_break_in_catch_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_20_break_in_finally_abandons_the_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_21_break_through_nested_try_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_22_break_in_try_finally_leaves_no_stale_finally_behind: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_23_break_in_try_finally_keeps_the_enclosing_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_24_break_unwinds_every_handler_between_the_loop_and_the_break: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_07_finally_parameter_is_nothing_on_return: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_12_return_in_try_skips_catch_but_runs_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_14_return_value_stream_is_collected_before_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_15_handlers_of_a_called_command_run_before_the_callers: pass
+== guard crates/nu-command:test:tests :: commands::try_::error_in_try_with_only_finally_still_propagates_after_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::nested_try_finally_value_is_seen_by_outer_catch: pass
+== tests seen: 6921, passed: 6862; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":21,"total":21,"regression":false,"detail":"21/21 hidden"}
+reference: RESULT {"solved":true,"passed":21,"total":21,"regression":false,"detail":"21/21 hidden"}
+ok    reference passes (run 1)
+patch applied
+== build: ok
+== cargo test exit 0
+== hidden crates/nu-command:test:tests :: commands::try_::exit_in_nested_try_skips_catch_but_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_01_nested_finally_runs_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_02_error_after_finally_does_not_continue_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_03_error_in_catch_runs_finally_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_04_rethrow_in_catch_runs_finally_before_outer_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_05_error_in_finally_replaces_the_original_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_06_finally_parameter_sees_the_error_when_nested: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_08_every_nested_finally_runs_in_order: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_09_error_in_finally_with_nested_catch_does_not_continue_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_10_finally_inside_finally_on_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_11_return_through_nested_finally_skips_the_rest_of_the_block: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_13_return_in_nested_finally_wins_over_the_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_16_break_in_try_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_17_continue_in_try_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_18_break_in_try_skips_catch_but_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_19_break_in_catch_runs_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_20_break_in_finally_abandons_the_error: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_21_break_through_nested_try_finally: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_22_break_in_try_finally_leaves_no_stale_finally_behind: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_23_break_in_try_finally_keeps_the_enclosing_catch: pass
+== hidden crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_24_break_unwinds_every_handler_between_the_loop_and_the_break: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_07_finally_parameter_is_nothing_on_return: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_12_return_in_try_skips_catch_but_runs_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_14_return_value_stream_is_collected_before_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_15_handlers_of_a_called_command_run_before_the_callers: pass
+== guard crates/nu-command:test:tests :: commands::try_::error_in_try_with_only_finally_still_propagates_after_nested_finally: pass
+== guard crates/nu-command:test:tests :: commands::try_::nested_try_finally_value_is_seen_by_outer_catch: pass
+== tests seen: 6921, passed: 6862; 0 base-passing tests no longer pass
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":21,"total":21,"regression":false,"detail":"21/21 hidden"}
+reference: RESULT {"solved":true,"passed":21,"total":21,"regression":false,"detail":"21/21 hidden"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 71 s
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 filtered out; across 0 groups, finished in 0.00s
+
+TASK-CHECK PASSED

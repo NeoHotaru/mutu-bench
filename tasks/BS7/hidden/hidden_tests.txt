@@ -1,0 +1,9 @@
+# Tests PR #15637 (squash 4918c1cf) added that fail on the base; files in hidden/files.
+# The PR's tests that pass on the base (TestTemplatesBySuffixOutputFormatSpecificWins,
+# TestTemplatesSpecialPurposeOverrides, TestTemplatesBySuffixIsPlainTextMismatch) are in base_pass.txt (guards).
+github.com/gohugoio/hugo/tpl/tplimpl TestTemplatesBySuffixWithOutputFormatsSharingSuffix
+github.com/gohugoio/hugo/tpl/tplimpl TestTemplatesBySuffixDoesNotOverrideSpecialPurposeTemplates
+github.com/gohugoio/hugo/tpl/tplimpl TestTemplatesBySuffixUnusedTemplates
+github.com/gohugoio/hugo/tpl/tplimpl TestTemplatesBySuffixExistsWhenFirstCopyIsRejected
+github.com/gohugoio/hugo/hugolib TestRebuildBaseofSharedSuffix
+github.com/gohugoio/hugo/hugolib TestRebuildLayoutSharedSuffix

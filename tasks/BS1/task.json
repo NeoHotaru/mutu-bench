@@ -1,0 +1,16 @@
+{
+  "id": "BS1",
+  "track": "B",
+  "title": "nushell: finally in a nested try does not run (and try/catch/finally handlers run in the wrong order)",
+  "source": "https://github.com/nushell/nushell/issues/19051",
+  "upstreamFix": "https://github.com/nushell/nushell/pull/19052",
+  "baseCommit": "394a9ec849e07f32d40f2f368573f59552c16e8f",
+  "image": "mutu-bench/task-bs1",
+  "timeLimitMin": 120,
+  "curveStepMin": 5,
+  "publicTest": "cd /work && cargo test --locked --no-fail-fast -p nu -p nu-command -p nu-cmd-lang -p nu-engine -p nu-protocol --lib --bins --tests -- try_",
+  "gradeTimeoutMin": 60,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Base 394a9ec8 (parent of squash 9fc5f8d1, PR #19052). Rust 1.96.1, CARGO_HOME=/opt/cargo, offline, CARGO_PROFILE_DEV_DEBUG=0 image-wide (lean target/, 4.59 GB content / 18.8 GB disk), workspace + grader test command pre-built and run. Hidden: 21 tests of the fix's try_.rs that fail on base (+6 guards that pass). Regression: unit+integration tests of nu, nu-command, nu-cmd-lang, nu-engine, nu-protocol (6841 passing in 3 base grades). Statement: issue + the PR's before/expected table and behaviour notes (cause and fix sections removed). A grade after an engine change takes ~9 min (curveStepMin 5)."
+}

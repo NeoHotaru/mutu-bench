@@ -1,0 +1,15 @@
+{
+  "id": "BS7",
+  "track": "B",
+  "title": "hugo: baseof.xml (and other suffix-only templates) not used for RSS when another output format shares the xml suffix",
+  "source": "https://github.com/gohugoio/hugo/issues/15590",
+  "upstreamFix": "https://github.com/gohugoio/hugo/pull/15637",
+  "baseCommit": "7f0b4416ba85844078be57903eec62f61b5ddeb5",
+  "image": "mutu-bench/task-bs7",
+  "timeLimitMin": 120,
+  "publicTest": "cd /work && go test -count=1 -skip TestVimeoShortcode ./tpl/tplimpl/",
+  "gradeTimeoutMin": 40,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "Base 7f0b4416 (parent of squash 4918c1cf, PR #15637). Go 1.27.5, module cache pre-populated, GOPROXY=off, graded packages pre-built. Hidden: 6 PR tests failing on base (4 tpl/tplimpl integration tests, 2 hugolib rebuild tests); 3 PR tests that pass on base are guards in base_pass. Regression: all tests/subtests of ./tpl/... and ./hugolib/... passing in 3 base runs (1914; network tests excluded). Statement: issue unchanged + maintainer notes (all suffix-only templates, rebuilds, unused report, special purpose templates incl. all.txt->robots.txt). Grade ~5 min."
+}

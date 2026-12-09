@@ -1,0 +1,15 @@
+{
+  "id": "BS3",
+  "track": "B",
+  "title": "sympy: sign inference treats a sign-changing integer expression as always negative (Abs and sqrt go negative)",
+  "source": "https://github.com/sympy/sympy/issues/30976",
+  "upstreamFix": "https://github.com/sympy/sympy/pull/30986",
+  "baseCommit": "81a4fafbf9c60c6ef434a495aaa34a03c65118fc",
+  "image": "mutu-bench/task-bs3",
+  "timeLimitMin": 120,
+  "publicTest": "cd /work && python -m pytest -q -p no:cacheprovider sympy/core/tests/test_exprtools.py sympy/core/tests/test_assumptions.py sympy/functions/elementary/tests/test_complexes.py",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "notes": "TBD"
+}

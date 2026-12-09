@@ -1,0 +1,48 @@
+task-check BS3  2026-12-08T23:12:38Z
+ok    LF line endings
+sha256:0fc74da3bf308a67b6e1853253805a8fdda17d52516e2a043b9a842dcbbee3b0
+ok    image builds (mutu-bench/task-bs3)
+image size: 0.82 GB
+leakcheck BS3: clean
+ok    leak scan
+empty patch
+pytest exit 1
+FAILED sympy/core/tests/test_exprtools.py::test_monotonic_sign_discontinuous_integer_domain
+FAILED sympy/core/tests/test_exprtools.py::test_monotonic_sign_safe_functions
+2 failed, 2989 passed, 92 skipped, 69 xfailed in 81.28s (0:01:21)
+hidden tests:
+  failed   sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain
+  failed   sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":2,"regression":false,"detail":"hidden 0/2 passed; regressions 0/2989"}
+base:      RESULT {"solved":false,"passed":0,"total":2,"regression":false,"detail":"hidden 0/2 passed; regressions 0/2989"}
+ok    base fails hidden tests
+patch applied
+pytest exit 0
+....x.............x...................................x................. [ 98%]
+..x.x.................x.....x...x........x..............                 [100%]
+2991 passed, 92 skipped, 69 xfailed in 74.39s (0:01:14)
+hidden tests:
+  passed   sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain
+  passed   sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/2989"}
+reference: RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/2989"}
+ok    reference passes (run 1)
+patch applied
+pytest exit 0
+xx....x..........................................x...................... [ 98%]
+.............x....x.xx.x.........x......................                 [100%]
+2991 passed, 92 skipped, 69 xfailed in 80.51s (0:01:20)
+hidden tests:
+  passed   sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain
+  passed   sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/2989"}
+reference: RESULT {"solved":true,"passed":2,"total":2,"regression":false,"detail":"hidden 2/2 passed; regressions 0/2989"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 7 s
+.....................................x.....x........................x... [ 54%]
+.....x.........................x....................x.x.....             [100%]
+125 passed, 7 xfailed in 3.85s
+TASK-CHECK PASSED

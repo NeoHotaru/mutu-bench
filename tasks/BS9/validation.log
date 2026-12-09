@@ -1,0 +1,63 @@
+task-check BS9  2026-12-08T22:10:41Z
+ok    LF line endings
+2026/12/08 22:10:43 http2: server: error reading preface from client //./pipe/dockerDesktopLinuxEngine: file has already been closed
+sha256:1b90aba0fe46dff92b54f43ce046927cbd6d8c78ad73f0fa31df11f45b77b417
+ok    image builds (mutu-bench/task-bs9)
+image size: 1.00 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ 
+leakcheck BS9: clean
+ok    leak scan
+empty patch
+mvn exit 0
+[WARNING] Tests run: 20, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 6.983 s -- in tools.jackson.core.unittest.util.StripedAndHybridPoolTest
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 1.839 s -- in tools.jackson.core.unittest.io.NumberOutputTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in tools.jackson.core.unittest.read.TestReadHumongousString
+[ERROR] Tests run: 7, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.030 s <<< FAILURE! -- in tools.jackson.core.unittest.json.async.AsyncNaNHandlingTest
+[ERROR] Tests run: 2, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 0.006 s <<< FAILURE! -- in tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test
+[ERROR] Tests run: 2426, Failures: 1, Errors: 2, Skipped: 7
+[INFO] BUILD SUCCESS
+hidden tests:
+  failed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureAtRoot
+  failed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureInContainer
+  failed   tools.jackson.core.unittest.json.async.AsyncNaNHandlingTest::nonStdNumberFollowedByStructure
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":3,"regression":false,"detail":"hidden 0/3 passed; regressions 0/2416"}
+base:      RESULT {"solved":false,"passed":0,"total":3,"regression":false,"detail":"hidden 0/3 passed; regressions 0/2416"}
+ok    base fails hidden tests
+patch applied
+mvn exit 0
+[WARNING] Tests run: 20, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 8.694 s -- in tools.jackson.core.unittest.util.StripedAndHybridPoolTest
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.609 s -- in tools.jackson.core.unittest.io.NumberOutputTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.001 s -- in tools.jackson.core.unittest.read.TestReadHumongousString
+[INFO] Tests run: 2426, Failures: 0, Errors: 0, Skipped: 7
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureAtRoot
+  passed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureInContainer
+  passed   tools.jackson.core.unittest.json.async.AsyncNaNHandlingTest::nonStdNumberFollowedByStructure
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3 passed; regressions 0/2416"}
+reference: RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3 passed; regressions 0/2416"}
+ok    reference passes (run 1)
+patch applied
+mvn exit 0
+[WARNING] Tests run: 20, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 8.635 s -- in tools.jackson.core.unittest.util.StripedAndHybridPoolTest
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.855 s -- in tools.jackson.core.unittest.io.NumberOutputTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.001 s -- in tools.jackson.core.unittest.read.TestReadHumongousString
+[INFO] Tests run: 2426, Failures: 0, Errors: 0, Skipped: 7
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureAtRoot
+  passed   tools.jackson.core.unittest.json.async.AsyncKeywordTerminator1849Test::keywordFollowedByStructureInContainer
+  passed   tools.jackson.core.unittest.json.async.AsyncNaNHandlingTest::nonStdNumberFollowedByStructure
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3 passed; regressions 0/2416"}
+reference: RESULT {"solved":true,"passed":3,"total":3,"regression":false,"detail":"hidden 3/3 passed; regressions 0/2416"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 57 s
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  50.886 s
+[INFO] Finished at: 2026-12-08T22:20:44Z
+[INFO] ------------------------------------------------------------------------
+TASK-CHECK PASSED

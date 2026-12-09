@@ -1,0 +1,49 @@
+task-check BS7  2026-12-08T23:04:14Z
+ok    LF line endings
+sha256:add70995a26c71bd5802eaa9107348e333e33497402db7fc47a0df967f1b484d
+ok    image builds (mutu-bench/task-bs7)
+image size: 1.75 GB
+leakcheck BS7: clean
+ok    leak scan
+empty patch
+go test exit 1
+hidden tests:
+  fail     tplimpl TestTemplatesBySuffixWithOutputFormatsSharingSuffix
+  fail     tplimpl TestTemplatesBySuffixDoesNotOverrideSpecialPurposeTemplates
+  fail     tplimpl TestTemplatesBySuffixUnusedTemplates
+  fail     tplimpl TestTemplatesBySuffixExistsWhenFirstCopyIsRejected
+  fail     hugolib TestRebuildBaseofSharedSuffix
+  fail     hugolib TestRebuildLayoutSharedSuffix
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed; regressions 0/1914"}
+base:      RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed; regressions 0/1914"}
+ok    base fails hidden tests
+patch applied
+go test exit 1
+hidden tests:
+  pass     tplimpl TestTemplatesBySuffixWithOutputFormatsSharingSuffix
+  pass     tplimpl TestTemplatesBySuffixDoesNotOverrideSpecialPurposeTemplates
+  pass     tplimpl TestTemplatesBySuffixUnusedTemplates
+  pass     tplimpl TestTemplatesBySuffixExistsWhenFirstCopyIsRejected
+  pass     hugolib TestRebuildBaseofSharedSuffix
+  pass     hugolib TestRebuildLayoutSharedSuffix
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1914"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1914"}
+ok    reference passes (run 1)
+patch applied
+go test exit 1
+hidden tests:
+  pass     tplimpl TestTemplatesBySuffixWithOutputFormatsSharingSuffix
+  pass     tplimpl TestTemplatesBySuffixDoesNotOverrideSpecialPurposeTemplates
+  pass     tplimpl TestTemplatesBySuffixUnusedTemplates
+  pass     tplimpl TestTemplatesBySuffixExistsWhenFirstCopyIsRejected
+  pass     hugolib TestRebuildBaseofSharedSuffix
+  pass     hugolib TestRebuildLayoutSharedSuffix
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1914"}
+reference: RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/1914"}
+ok    reference passes (run 2)
+publicTest on base: exit 0 in 5 s
+ok  	github.com/gohugoio/hugo/tpl/tplimpl	1.200s
+TASK-CHECK PASSED

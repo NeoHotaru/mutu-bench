@@ -1,0 +1,3 @@
+# Upstream regression tests (PR #30986, merge ceb40713) that fail on the base; file in hidden/files.
+sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain
+sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions

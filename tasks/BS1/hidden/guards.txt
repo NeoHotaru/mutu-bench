@@ -1,0 +1,7 @@
+# tests PR #19052 added that already pass on the base: must keep passing
+crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_07_finally_parameter_is_nothing_on_return
+crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_12_return_in_try_skips_catch_but_runs_finally
+crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_14_return_value_stream_is_collected_before_nested_finally
+crates/nu-command:test:tests :: commands::try_::try_handlers_run_in_order::case_15_handlers_of_a_called_command_run_before_the_callers
+crates/nu-command:test:tests :: commands::try_::error_in_try_with_only_finally_still_propagates_after_nested_finally
+crates/nu-command:test:tests :: commands::try_::nested_try_finally_value_is_seen_by_outer_catch
