@@ -1,0 +1,79 @@
+task-check U05  2026-12-09T16:29:05Z
+ok    LF line endings
+sha256:2a7232799ec90b8db18a021016a7d4f155971f94205cdbd052ef18037a269042
+ok    image builds (mutu-bench/task-u05)
+image size: 2.85 GB
+note: ignored, untracked paths in /work (make sure none is tracked upstream): target/ test/language/build/ 
+leakcheck U05: clean
+ok    leak scan
+< one_code_point 5 0
+file:///tmp/u05-cases/javascript/utf8_lengths/build/dev/javascript/prelude.mjs:1595
+  let error = new globalThis.Error(message);
+              ^
+
+Error: Pattern match failed, no pattern matched the value.
+    at makeError (file:///tmp/u05-cases/javascript/utf8_lengths/build/dev/javascript/prelude.mjs:1595:15)
+    at assert_one (file:///tmp/u05-cases/javascript/utf8_lengths/build/dev/javascript/utf8_lengths/utf8_lengths.mjs:40:11)
+    at main (file:///tmp/u05-cases/javascript/utf8_lengths/build/dev/javascript/utf8_lengths/utf8_lengths.mjs:98:7)
+-- utf16_utf32 on javascript differs from the expected output:
+1,3c1,3
+< utf16 0 1
+< utf16 1 1
+< utf16 2 1
+---
+> utf16 0 0
+> utf16 1 0
+> utf16 2 0
+5,13c5,13
+< utf16 4 0
+< utf16_little 0 1
+< utf16_little 1 1
+-- utf8_with_following_segments on javascript differs from the expected output:
+1,3c1,3
+< then_bc 0 1
+< then_bc 1 1
+< then_bc 2 1
+---
+> then_bc 0 0
+> then_bc 1 0
+> then_bc 2 0
+5,9c5,9
+< rest_is_x 0 1
+< rest_is_x 1 1
+< rest_is_x 2 2
+file:///tmp/u05-cases/javascript/utf8_with_following_segments/build/dev/javascript/prelude.mjs:1595
+  let error = new globalThis.Error(message);
+              ^
+
+Error: Pattern match failed, no pattern matched the value.
+    at makeError (file:///tmp/u05-cases/javascript/utf8_with_following_segments/build/dev/javascript/prelude.mjs:1595:15)
+    at assert_rest (file:///tmp/u05-cases/javascript/utf8_with_following_segments/build/dev/javascript/utf8_with_following_segments/utf8_with_following_segments.mjs:54:11)
+    at main (file:///tmp/u05-cases/javascript/utf8_with_following_segments/build/dev/javascript/utf8_with_following_segments/utf8_with_following_segments.mjs:118:7)
+-- utf8_invalid_sequences on javascript differs from the expected output:
+1c1
+< invalid 0 0
+---
+> invalid 0 1
+7c7
+< invalid 6 1
+---
+> invalid 6 0
+== hidden tests: 0/5 pass (failing: issue utf8_lengths utf16_utf32 utf8_with_following_segments utf8_invalid_sequences)
+== cargo test --workspace: exit 101
+== test/language on erlang: exit 0
+== test/language on nodejs: exit 0
+== test/language on deno: exit 0
+== test/language on bun: exit 0
+OK 6348 stable tests pass
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 (fail: issue utf8_lengths utf16_utf32 utf8_with_following_segments utf8_invalid_sequences)"}
+base:      RESULT {"solved":false,"passed":0,"total":5,"regression":false,"detail":"hidden 0/5 (fail: issue utf8_lengths utf16_utf32 utf8_with_following_segments utf8_invalid_sequences)"}
+ok    base fails hidden tests
+note  no reference fix: No fix exists (issue open, help wanted; a contributor's prototype never became a PR). Expected outputs are the Erlang target's results on the base (the oracle); a throwaway patch that runs the hidden projects, by name, on Erlang graded solved:true.
+publicTest on base: exit 0 in 84 s
+
+   Compiled in 0.17s
+    Running language_test.main
+[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m.[39m[32m
+499 passed, no failures[39m
+TASK-CHECK PASSED

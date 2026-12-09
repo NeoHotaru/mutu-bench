@@ -1,0 +1,12 @@
+then_bc 0 1
+then_bc 1 1
+then_bc 2 1
+then_bc 3 0
+rest_is_x 0 1
+rest_is_x 1 1
+rest_is_x 2 2
+two_discards_then_byte 0 7
+two_discards_then_byte 1 9
+two_discards_then_byte 2 -1
+assert_rest 0 1
+assert_rest 1 1

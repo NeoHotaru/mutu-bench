@@ -1,0 +1,15 @@
+{
+  "id": "U05",
+  "track": "U",
+  "title": "gleam: matching on `<<_:utf8>>` (and utf16/utf32 discards) takes the wrong branch on the JavaScript target",
+  "source": "https://github.com/gleam-lang/gleam/issues/6181",
+  "baseCommit": "9a7b0004584900a7cc9762d1d28d192e3a79ada3",
+  "image": "mutu-bench/task-u05",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work && cargo test --locked -p gleam-core bit_array && cd test/language && cargo run --quiet --locked -- test --target javascript --runtime nodejs",
+  "gradeTimeoutMin": 30,
+  "prepare": false,
+  "difficulty": "hard",
+  "noReference": "No fix exists (issue open, help wanted; a contributor's prototype never became a PR). Expected outputs are the Erlang target's results on the base (the oracle); a throwaway patch that runs the hidden projects, by name, on Erlang graded solved:true.",
+  "notes": "Base gleam main 9a7b0004 (2026-12-09). Rust 1.100.1, Erlang/OTP 29.1.3 (hexpm bookworm build), Node 24 (agent image), Deno 2.2.15, Bun 1.2.23; CARGO_PROFILE_DEV_DEBUG=line-tables-only; compiler, all test targets and test/language (Hex packages cached) pre-built. Hidden (5): dependency-free Gleam projects run on Erlang and on JavaScript (Node), output must equal the Erlang output on the base: the issue's program, utf8 discards on 1-4 byte code points and longer values (case + let assert), utf16/utf32 discards, a utf8 discard followed by more segments, invalid UTF-8 sequences. Regression: cargo test --workspace + test/language on Erlang/Node/Deno/Bun, 6348 stable in 3/3 base runs (2 tests need hex.pm and fail offline; 244 JS codegen snapshot tests with bit arrays excluded, behaviour covered by test/language)."
+}

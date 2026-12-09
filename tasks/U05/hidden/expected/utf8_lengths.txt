@@ -1,0 +1,14 @@
+one_code_point 0 1
+one_code_point 1 1
+one_code_point 2 1
+one_code_point 3 1
+one_code_point 4 0
+one_code_point 5 0
+one_code_point 6 0
+one_code_point 7 0
+one_code_point_after_tag 0 10
+one_code_point_after_tag 1 11
+one_code_point_after_tag 2 0
+one_code_point_after_tag 3 0
+assert_one 0 1
+assert_one 1 1
