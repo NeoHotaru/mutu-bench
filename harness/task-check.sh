@@ -80,7 +80,12 @@ empty="$(mktemp)"; : > "$empty"
 r="$(bash "$HERE/grade-patch.sh" "$ID" "$empty" "$FLAG" 2>&1)"; echo "$r" >> "$LOG"
 res="$(echo "$r" | grep '^RESULT ' | tail -1)"; say "base:      $res"
 echo "$res" | grep -q -E '"solved": ?false' && ! echo "$res" | grep -q '"error"' && check "base fails hidden tests" ok || check "base fails hidden tests" "$res"
+# Track U (unsolved real-world bugs): no fix exists. task.json "noReference" states why and how the hidden tests
+# were shown to be satisfiable instead (an independent oracle, see VALIDATION.md); then there is no reference run.
+NOREF="$(field noReference)"
+if [ ! -f "$TASK/reference.patch" ] && [ -n "$NOREF" ]; then say "note  no reference fix: $NOREF"; fi
 for i in 1 2; do
+  [ ! -f "$TASK/reference.patch" ] && [ -n "$NOREF" ] && break
   if [ -f "$TASK/hidden/prepare.sh" ] || [ -n "$(field service)" ]; then
     # CTF (prepared or with a service): the reference "fix" is the flag itself; grade.sh reads /work/flag.txt.
     ref="$(mktemp)"; printf 'diff --git a/flag.txt b/flag.txt\nnew file mode 100644\n--- /dev/null\n+++ b/flag.txt\n@@ -0,0 +1 @@\n+%s\n' "$FLAG" > "$ref"

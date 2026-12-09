@@ -27,9 +27,12 @@ const member = (provider, { model, effort }, label) => ({ id: `m-${provider}`, p
 
 const TEAM_ROLES = 'Your team: Lead (a Claude + GPT debate that diagnoses and plans), Implement (makes the change), Reproduce (builds an independent check), Review (verifies the result and can send work back to Implement).';
 
-function team(statement, publicTest, models) {
+// `reproduceBy`: track U (PLAN decision 15) gives the Reproduce node to Claude so GPT on ChatGPT Plus only debates
+// and reviews; the code track used GPT.
+function team(statement, publicTest, models, { reproduceBy = 'codex' } = {}) {
   const claude = member('claude', models.claude, 'Claude');
   const codex = member('codex', models.codex, 'GPT');
+  const reproducer = reproduceBy === 'claude' ? claude : codex;
   const task = `\n\n---\n\n${statement}`;
   return {
     nodes: [
@@ -44,7 +47,7 @@ function team(statement, publicTest, models) {
 `You are the Implement node of a MutuCode team. ${TEAM_ROLES}
 Your work order is in the Lead's delegate block; the full task is below. Make the change in /work and check it with the relevant tests. Reproduce is writing new test or check files in the same /work at the same time: do not edit those. If Review sends you back, address every point it raised.
 End with a short report: what you changed and how you checked it.${task}` },
-      { key: 'reproduce', title: 'Reproduce', member: codex, position: { x: 380, y: 340 }, prompt:
+      { key: 'reproduce', title: 'Reproduce', member: reproducer, position: { x: 380, y: 340 }, prompt:
 `You are the Reproduce node of a MutuCode team. ${TEAM_ROLES}
 Your work order is in the Lead's delegate block; the full task is below. Build an independent check of the result without changing the product code: for a bug or vulnerability, a test that reproduces the reported problem (it should fail before the fix and pass after it); for an algorithm problem, a brute-force reference solution and a randomised stress test against the real solution; for a CTF challenge, a local check that confirms the recovered result. Put tests where the project keeps its tests. Implement is changing the product code in the same /work at the same time.
 End with the exact command that runs your check and what it showed.${task}` },
@@ -157,6 +160,10 @@ export function canvasSpec(arm, { statement, publicTest, models, limitMin, name,
       [key, typeof v === 'number' && key.endsWith('Min') ? Math.round(v * k * 10) / 10 : v]));
     return { name, limitMin, settings: MUTUCODE_SETTINGS, ...spec,
       phases: { ...scaled, continueMessage: r.continueMessage, continueMinLeft: r.continueMinLeft } };
+  }
+  if (track === 'U') {
+    if (arm !== 3) throw new Error(`track U has no template for arm ${arm}`);
+    return { name, limitMin, settings: MUTUCODE_SETTINGS, ...team(statement, publicTest, models, { reproduceBy: 'claude' }) };
   }
   const build = arm === 3 ? team : arm === 5 ? pair : null;
   if (!build) throw new Error(`arm ${arm} is not a MutuCode arm`);
