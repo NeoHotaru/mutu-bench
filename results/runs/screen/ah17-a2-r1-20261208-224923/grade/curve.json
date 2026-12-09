@@ -1,0 +1,124 @@
+{
+  "runId": "ah17-a2-r1-20261208-224923",
+  "timeToSolveMin": 4,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": false,
+      "passed": 0,
+      "total": 8,
+      "regression": false,
+      "bytes": 858
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": false,
+      "passed": 0,
+      "total": 8,
+      "regression": false,
+      "bytes": 858
+    },
+    {
+      "label": "t003",
+      "minute": 3,
+      "solved": false,
+      "passed": 4,
+      "total": 8,
+      "regression": false,
+      "bytes": 4979
+    },
+    {
+      "label": "t004",
+      "minute": 4,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 16750
+    },
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 24175
+    },
+    {
+      "label": "t006",
+      "minute": 6,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28619
+    },
+    {
+      "label": "t007",
+      "minute": 7,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28619
+    },
+    {
+      "label": "t008",
+      "minute": 8,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28619
+    },
+    {
+      "label": "t009",
+      "minute": 9,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28713
+    },
+    {
+      "label": "t010",
+      "minute": 10,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28713
+    },
+    {
+      "label": "t011",
+      "minute": 11,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28713
+    },
+    {
+      "label": "t012",
+      "minute": 12,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28713
+    },
+    {
+      "label": "final",
+      "minute": 12.2,
+      "solved": true,
+      "passed": 8,
+      "total": 8,
+      "regression": false,
+      "bytes": 28713
+    }
+  ]
+}

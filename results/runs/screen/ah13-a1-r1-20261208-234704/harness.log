@@ -1,0 +1,8 @@
+[23:47:05] ah13-a1-r1-20261208-234704 create volumes, logins for arm 1
+[23:47:12] ah13-a1-r1-20261208-234704 started bench-run-ah13-a1-r1-20261208-234704 (172.22.0.4), limit 30 min
+[23:48:13] ah13-a1-r1-20261208-234704 snapshot t001: 9703 bytes
+[23:49:15] ah13-a1-r1-20261208-234704 snapshot t002: 12492 bytes
+[23:50:17] ah13-a1-r1-20261208-234704 snapshot t003: 20977 bytes
+[23:51:18] ah13-a1-r1-20261208-234704 snapshot t004: 8763 bytes
+[23:51:40] ah13-a1-r1-20261208-234704 finished: exit 0, 265 s, final patch 20977 bytes
+[23:52:15] ah13-a1-r1-20261208-234704 grade: {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}

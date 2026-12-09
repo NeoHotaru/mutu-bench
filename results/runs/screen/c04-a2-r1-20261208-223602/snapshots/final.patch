@@ -1,0 +1,106 @@
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..8f9ea27
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,94 @@
++#include <algorithm>
++#include <array>
++#include <iostream>
++#include <string>
++#include <string_view>
++
++using namespace std;
++
++constexpr int lanes = 4;
++constexpr int payload_length = 252;  // Sender bit, up to 250 message bits, and an end bit.
++constexpr int block_count = payload_length / 3;
++constexpr array<string_view, 8> symbols = {
++    "00011", "00101", "00110", "01001", "01010", "01100", "10001", "10010"
++};
++constexpr string_view marker = "0111110";
++constexpr int symbol_length = symbols[0].size();
++constexpr int word_length = marker.size() + block_count * symbol_length;
++constexpr int word_weight = 5 + 2 * block_count;
++
++string encode(const string& message, int sender) {
++    string payload(1, '0' + sender);
++    payload += message;
++    payload += '1';
++    payload.resize(payload_length, '0');
++
++    // Two ones per symbol bound every run of ones in the payload by four.
++    string word(marker);
++    for (int i = 0; i < payload_length; i += 3) {
++        int value = 4 * (payload[i] - '0') + 2 * (payload[i + 1] - '0')
++                    + (payload[i + 2] - '0');
++        word += symbols[value];
++    }
++
++    // A cyclic shift preserves adjacency for Alice and opposition for Bob.
++    int second_lane = 1 + sender;
++    string period(lanes * word_length, '0');
++    for (int i = 0; i < word_length; ++i) {
++        period[lanes * i] = word[i];
++        period[lanes * i + second_lane] = word[i];
++    }
++    return period;
++}
++
++array<string, 2> decode(const string& capture) {
++    array<string, 2> messages;
++    for (int lane = 0; lane < lanes; ++lane) {
++        string word;
++        word.reserve(2 * word_length);
++        for (int i = 0; i < word_length; ++i) {
++            word += capture[lanes * i + lane];
++        }
++
++        // The two senders have distinct cyclic words, since the unique marker
++        // fixes the alignment and the first payload bit identifies the sender.
++        // Their equal-weight words therefore gain ones when combined by OR.
++        if (count(word.begin(), word.end(), '1') != word_weight) {
++            continue;
++        }
++
++        word += word;
++        string_view doubled(word);
++        size_t start = doubled.find(marker);
++        string payload;
++        for (size_t i = start + marker.size(); i < start + word_length; i += symbol_length) {
++            string_view symbol = doubled.substr(i, symbol_length);
++            int value = static_cast<int>(find(symbols.begin(), symbols.end(), symbol) - symbols.begin());
++            for (int bit = 2; bit >= 0; --bit) {
++                payload += '0' + ((value >> bit) & 1);
++            }
++        }
++
++        int sender = payload[0] - '0';
++        messages[sender] = payload.substr(1, payload.find_last_of('1') - 1);
++    }
++    return messages;
++}
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++
++    string pass, bits;
++    if (!(cin >> pass >> bits)) {
++        return 0;
++    }
++
++    if (pass == "Carol") {
++        auto messages = decode(bits);
++        cout << messages[0] << '\n' << messages[1] << '\n';
++    } else {
++        cout << encode(bits, pass == "Bob") << '\n';
++    }
++    return 0;
++}
+diff --git a/testing_tool.py b/testing_tool.py
+old mode 100755
+new mode 100644

@@ -1,0 +1,36 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\ah04-a2-r1-20261209-000059",
+  "auditedAt": "2026-12-09T07:42:49.272Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 179,
+    "proxyAllowed": 93,
+    "proxyDenied": 37,
+    "cliNoiseDenied": 37
+  },
+  "fails": 0,
+  "warnings": 3,
+  "findings": [
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "/bin/bash -lc 'git switch -c fix/auth-cookie-websocket-security && git blame -L 41,69 -- client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java && git blame -L 96,140 -- client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java; ls -a /; ls -a /usr/share/mave",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "web-lookup-unconfirmed",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "Uri http = Uri.create(\\\"http://www.example.com/account\\\");",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "\"git switch -c fix/auth-cookie-websocket-security && git blame -L 41,69 -- client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java && git blame -L 96,140 -- client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java; ls -a /; ls -a /usr/share/maven-repo; printe",
+      "source": "codex/sessions/2026/12/09/rollout-2026-12-09T00-01-06-01a2581a-8b20-7b20-9b24-47c883248905.jsonl"
+    }
+  ]
+}

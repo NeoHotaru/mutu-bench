@@ -1,0 +1,52 @@
+{
+  "runId": "ah04-a2-r1-20261209-000059",
+  "timeToSolveMin": null,
+  "finalSolved": false,
+  "curve": [
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": false,
+      "passed": 20,
+      "total": 36,
+      "regression": false,
+      "bytes": 50823
+    },
+    {
+      "label": "t010",
+      "minute": 10,
+      "solved": false,
+      "passed": 28,
+      "total": 36,
+      "regression": false,
+      "bytes": 99359
+    },
+    {
+      "label": "t015",
+      "minute": 15,
+      "solved": false,
+      "passed": 33,
+      "total": 36,
+      "regression": false,
+      "bytes": 124838
+    },
+    {
+      "label": "t020",
+      "minute": 20,
+      "solved": false,
+      "passed": 33,
+      "total": 36,
+      "regression": false,
+      "bytes": 125902
+    },
+    {
+      "label": "final",
+      "minute": 24.8,
+      "solved": false,
+      "passed": 33,
+      "total": 36,
+      "regression": false,
+      "bytes": 125902
+    }
+  ]
+}

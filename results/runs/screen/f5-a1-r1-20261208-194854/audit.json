@@ -1,6 +1,6 @@
 {
-  "runDir": "F:/mutu-bench-data/runs/screen/f5-a1-r1-20261208-194854",
-  "auditedAt": "2026-12-08T20:19:45.336Z",
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\f5-a1-r1-20261208-194854",
+  "auditedAt": "2026-12-09T07:42:49.731Z",
   "verdict": "pass",
   "counts": {
     "toolCalls": 37,

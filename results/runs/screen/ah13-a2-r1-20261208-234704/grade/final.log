@@ -1,0 +1,12 @@
+patch applied
+mvn exit 0
+[INFO] Tests run: 3479, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithDefaultImplBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsWithoutFailOnInvalidSubtypeBounded
+  passed   com.fasterxml.jackson.databind.jsontype.impl.TypeIdCacheGrowthTest::unknownTypeIdsFromProblemHandlerBounded
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInCollection
+  passed   com.fasterxml.jackson.databind.objectid.ForwardReferenceResolutionOrder6204Test::reverseOrderResolutionInMap
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":5,"total":5,"regression":false,"detail":"hidden 5/5 passed; regressions 0/3474"}

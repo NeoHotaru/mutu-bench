@@ -1,0 +1,2672 @@
+diff --git a/client/src/main/java/org/asynchttpclient/AsyncHttpClient.java b/client/src/main/java/org/asynchttpclient/AsyncHttpClient.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/AsyncHttpClientConfig.java b/client/src/main/java/org/asynchttpclient/AsyncHttpClientConfig.java
+index 05705bf..335b65a 100644
+--- a/client/src/main/java/org/asynchttpclient/AsyncHttpClientConfig.java
++++ b/client/src/main/java/org/asynchttpclient/AsyncHttpClientConfig.java
+@@ -524,6 +524,19 @@ public interface AsyncHttpClientConfig {
+ 
+     int getWebSocketMaxFrameSize();
+ 
++    /**
++     * @return the maximum size, in bytes, a WebSocket message compressed with {@code permessage-deflate} (or a
++     *         frame of the older {@code deflate-frame} extension) may inflate to. A message that would go past
++     *         it fails the connection with status 1009 and nothing of it is delivered. A fragmented message is
++     *         bounded as a whole when {@link #isAggregateWebSocketFrameFragments()} is on, and each fragment
++     *         is bounded on its own otherwise. {@code 0} disables the limit. Defaults to
++     *         {@link #getWebSocketMaxBufferSize()}, so a message is bounded alike whether or not it was
++     *         compressed.
++     */
++    default int getWebSocketMaxDecompressedFrameSize() {
++        return getWebSocketMaxBufferSize();
++    }
++
+     boolean isKeepEncodingHeader();
+ 
+     Duration getShutdownQuietPeriod();
+diff --git a/client/src/main/java/org/asynchttpclient/DefaultAsyncHttpClientConfig.java b/client/src/main/java/org/asynchttpclient/DefaultAsyncHttpClientConfig.java
+index 9b37c8d..899da64 100644
+--- a/client/src/main/java/org/asynchttpclient/DefaultAsyncHttpClientConfig.java
++++ b/client/src/main/java/org/asynchttpclient/DefaultAsyncHttpClientConfig.java
+@@ -111,6 +111,7 @@ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultUs
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultUserAgent;
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultValidateResponseHeaders;
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultWebSocketMaxBufferSize;
++import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultWebSocketMaxDecompressedFrameSize;
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultHttp2CleartextEnabled;
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultHttp2HeaderTableSize;
+ import static org.asynchttpclient.config.AsyncHttpClientConfigDefaults.defaultHttp2InitialWindowSize;
+@@ -159,6 +160,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+     private final boolean enablewebSocketCompression;
+     private final int webSocketMaxBufferSize;
+     private final int webSocketMaxFrameSize;
++    private final int webSocketMaxDecompressedFrameSize;
+ 
+     // timeouts
+     private final Duration connectTimeout;
+@@ -333,6 +335,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+                                          int chunkedFileChunkSize,
+                                          int webSocketMaxBufferSize,
+                                          int webSocketMaxFrameSize,
++                                         int webSocketMaxDecompressedFrameSize,
+                                          Map<ChannelOption<Object>, Object> channelOptions,
+                                          @Nullable EventLoopGroup eventLoopGroup,
+                                          @Nullable AddressResolverGroup<InetSocketAddress> addressResolverGroup,
+@@ -377,6 +380,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+         this.enablewebSocketCompression = enablewebSocketCompression;
+         this.webSocketMaxBufferSize = webSocketMaxBufferSize;
+         this.webSocketMaxFrameSize = webSocketMaxFrameSize;
++        this.webSocketMaxDecompressedFrameSize = webSocketMaxDecompressedFrameSize;
+ 
+         // timeouts
+         this.connectTimeout = connectTimeout;
+@@ -613,6 +617,11 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+         return webSocketMaxFrameSize;
+     }
+ 
++    @Override
++    public int getWebSocketMaxDecompressedFrameSize() {
++        return webSocketMaxDecompressedFrameSize;
++    }
++
+     // timeouts
+     @Override
+     public Duration getConnectTimeout() {
+@@ -1005,6 +1014,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+         private boolean enablewebSocketCompression = defaultEnableWebSocketCompression();
+         private int webSocketMaxBufferSize = defaultWebSocketMaxBufferSize();
+         private int webSocketMaxFrameSize = defaultWebSocketMaxFrameSize();
++        private int webSocketMaxDecompressedFrameSize = defaultWebSocketMaxDecompressedFrameSize();
+ 
+         // timeouts
+         private Duration connectTimeout = defaultConnectTimeout();
+@@ -1115,6 +1125,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+             enablewebSocketCompression = config.isEnableWebSocketCompression();
+             webSocketMaxBufferSize = config.getWebSocketMaxBufferSize();
+             webSocketMaxFrameSize = config.getWebSocketMaxFrameSize();
++            webSocketMaxDecompressedFrameSize = config.getWebSocketMaxDecompressedFrameSize();
+ 
+             // timeouts
+             connectTimeout = config.getConnectTimeout();
+@@ -1417,6 +1428,22 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+             return this;
+         }
+ 
++        /**
++         * Bounds how far a compressed WebSocket message may inflate. See
++         * {@link AsyncHttpClientConfig#getWebSocketMaxDecompressedFrameSize()}.
++         *
++         * @param webSocketMaxDecompressedFrameSize the maximum decompressed size in bytes, {@code 0} for no limit
++         * @return the same builder instance
++         */
++        public Builder setWebSocketMaxDecompressedFrameSize(int webSocketMaxDecompressedFrameSize) {
++            if (webSocketMaxDecompressedFrameSize < 0) {
++                throw new IllegalArgumentException("webSocketMaxDecompressedFrameSize must not be negative: "
++                        + webSocketMaxDecompressedFrameSize);
++            }
++            this.webSocketMaxDecompressedFrameSize = webSocketMaxDecompressedFrameSize;
++            return this;
++        }
++
+         // timeouts
+         public Builder setConnectTimeout(Duration connectTimeout) {
+             this.connectTimeout = connectTimeout;
+@@ -1908,6 +1935,7 @@ public class DefaultAsyncHttpClientConfig implements AsyncHttpClientConfig {
+                     chunkedFileChunkSize,
+                     webSocketMaxBufferSize,
+                     webSocketMaxFrameSize,
++                    webSocketMaxDecompressedFrameSize,
+                     channelOptions.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(channelOptions),
+                     eventLoopGroup,
+                     addressResolverGroup,
+diff --git a/client/src/main/java/org/asynchttpclient/ListenableFuture.java b/client/src/main/java/org/asynchttpclient/ListenableFuture.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/channel/ChannelPool.java b/client/src/main/java/org/asynchttpclient/channel/ChannelPool.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/channel/ChannelPoolPartitioning.java b/client/src/main/java/org/asynchttpclient/channel/ChannelPoolPartitioning.java
+index ff2d0fa..90c6ec1 100644
+--- a/client/src/main/java/org/asynchttpclient/channel/ChannelPoolPartitioning.java
++++ b/client/src/main/java/org/asynchttpclient/channel/ChannelPoolPartitioning.java
+@@ -17,6 +17,7 @@ package org.asynchttpclient.channel;
+ 
+ import java.util.Objects;
+ 
++import org.asynchttpclient.Realm;
+ import org.asynchttpclient.proxy.ProxyServer;
+ import org.asynchttpclient.proxy.ProxyType;
+ import org.asynchttpclient.uri.Uri;
+@@ -39,6 +40,9 @@ public interface ChannelPoolPartitioning {
+ 
+             String targetHostBaseUrl = uri.getBaseUrl();
+             if (proxyServer != null) {
++                // A SOCKS login authenticates the whole connection, HTTP/2 included, so it is part of where
++                // the connection goes.
++                Realm socksRealm = proxyServer.getProxyType().isSocks() ? proxyServer.getRealm() : null;
+                 return new CompositePartitionKey(
+                         targetHostBaseUrl,
+                         virtualHost,
+@@ -46,7 +50,9 @@ public interface ChannelPoolPartitioning {
+                         uri.isSecured() && proxyServer.getProxyType().isHttp() ?
+                                 proxyServer.getSecuredPort() :
+                                 proxyServer.getPort(),
+-                        proxyServer.getProxyType());
++                        proxyServer.getProxyType(),
++                        socksRealm != null ? socksRealm.getPrincipal() : null,
++                        socksRealm != null ? socksRealm.getPassword() : null);
+             }
+ 
+             return new CompositePartitionKey(
+@@ -94,13 +100,22 @@ public interface ChannelPoolPartitioning {
+         private final @Nullable String proxyHost;
+         private final int proxyPort;
+         private final @Nullable ProxyType proxyType;
++        private final @Nullable String proxyPrincipal;
++        private final @Nullable String proxyPassword;
+ 
+         CompositePartitionKey(String targetHostBaseUrl, @Nullable String virtualHost, @Nullable String proxyHost, int proxyPort, @Nullable ProxyType proxyType) {
++            this(targetHostBaseUrl, virtualHost, proxyHost, proxyPort, proxyType, null, null);
++        }
++
++        CompositePartitionKey(String targetHostBaseUrl, @Nullable String virtualHost, @Nullable String proxyHost, int proxyPort,
++                              @Nullable ProxyType proxyType, @Nullable String proxyPrincipal, @Nullable String proxyPassword) {
+             this.targetHostBaseUrl = targetHostBaseUrl;
+             this.virtualHost = virtualHost;
+             this.proxyHost = proxyHost;
+             this.proxyPort = proxyPort;
+             this.proxyType = proxyType;
++            this.proxyPrincipal = proxyPrincipal;
++            this.proxyPassword = proxyPassword;
+         }
+ 
+         @Override
+@@ -126,12 +141,15 @@ public interface ChannelPoolPartitioning {
+             if (!Objects.equals(proxyHost, that.proxyHost)) {
+                 return false;
+             }
++            if (!Objects.equals(proxyPrincipal, that.proxyPrincipal) || !Objects.equals(proxyPassword, that.proxyPassword)) {
++                return false;
++            }
+             return proxyType == that.proxyType;
+         }
+ 
+         @Override
+         public int hashCode() {
+-            return Objects.hash(targetHostBaseUrl, virtualHost, proxyHost, proxyPort, proxyType);
++            return Objects.hash(targetHostBaseUrl, virtualHost, proxyHost, proxyPort, proxyType, proxyPrincipal, proxyPassword);
+         }
+ 
+         @Override
+@@ -142,6 +160,7 @@ public interface ChannelPoolPartitioning {
+                     ", proxyHost=" + proxyHost +
+                     ", proxyPort=" + proxyPort +
+                     ", proxyType=" + proxyType +
++                    (proxyPrincipal != null ? ", proxyPrincipal=" + proxyPrincipal : "") +
+                     ")";
+         }
+     }
+diff --git a/client/src/main/java/org/asynchttpclient/config/AsyncHttpClientConfigDefaults.java b/client/src/main/java/org/asynchttpclient/config/AsyncHttpClientConfigDefaults.java
+index 7154d24..11479ca 100644
+--- a/client/src/main/java/org/asynchttpclient/config/AsyncHttpClientConfigDefaults.java
++++ b/client/src/main/java/org/asynchttpclient/config/AsyncHttpClientConfigDefaults.java
+@@ -89,6 +89,7 @@ public final class AsyncHttpClientConfigDefaults {
+     public static final String CHUNKED_FILE_CHUNK_SIZE_CONFIG = "chunkedFileChunkSize";
+     public static final String WEBSOCKET_MAX_BUFFER_SIZE_CONFIG = "webSocketMaxBufferSize";
+     public static final String WEBSOCKET_MAX_FRAME_SIZE_CONFIG = "webSocketMaxFrameSize";
++    public static final String WEBSOCKET_MAX_DECOMPRESSED_FRAME_SIZE_CONFIG = "webSocketMaxDecompressedFrameSize";
+     public static final String KEEP_ENCODING_HEADER_CONFIG = "keepEncodingHeader";
+     public static final String SHUTDOWN_QUIET_PERIOD_CONFIG = "shutdownQuietPeriod";
+     public static final String SHUTDOWN_TIMEOUT_CONFIG = "shutdownTimeout";
+@@ -335,6 +336,10 @@ public final class AsyncHttpClientConfigDefaults {
+         return AsyncHttpClientConfigHelper.getAsyncHttpClientConfig().getInt(ASYNC_CLIENT_CONFIG_ROOT + WEBSOCKET_MAX_FRAME_SIZE_CONFIG);
+     }
+ 
++    public static int defaultWebSocketMaxDecompressedFrameSize() {
++        return AsyncHttpClientConfigHelper.getAsyncHttpClientConfig().getInt(ASYNC_CLIENT_CONFIG_ROOT + WEBSOCKET_MAX_DECOMPRESSED_FRAME_SIZE_CONFIG);
++    }
++
+     public static boolean defaultKeepEncodingHeader() {
+         return AsyncHttpClientConfigHelper.getAsyncHttpClientConfig().getBoolean(ASYNC_CLIENT_CONFIG_ROOT + KEEP_ENCODING_HEADER_CONFIG);
+     }
+diff --git a/client/src/main/java/org/asynchttpclient/cookie/ThreadSafeCookieStore.java b/client/src/main/java/org/asynchttpclient/cookie/ThreadSafeCookieStore.java
+index 3220a56..70cc546 100644
+--- a/client/src/main/java/org/asynchttpclient/cookie/ThreadSafeCookieStore.java
++++ b/client/src/main/java/org/asynchttpclient/cookie/ThreadSafeCookieStore.java
+@@ -16,6 +16,7 @@
+ package org.asynchttpclient.cookie;
+ 
+ import io.netty.handler.codec.http.cookie.Cookie;
++import io.netty.util.NetUtil;
+ import org.asynchttpclient.uri.Uri;
+ import org.asynchttpclient.util.MiscUtils;
+ import org.jetbrains.annotations.NotNull;
+@@ -56,6 +57,11 @@ public final class ThreadSafeCookieStore implements CookieStore {
+     private final AtomicLong cookieSequence = new AtomicLong();
+     private final LongSupplier clock;
+ 
++    private static final Comparator<Map.Entry<CookieKey, StoredCookie>> EVICTION_ORDER =
++            Comparator.<Map.Entry<CookieKey, StoredCookie>, Boolean>comparing(entry -> entry.getValue().cookie.isSecure())
++                    .thenComparing(entry -> entry.getValue().secureContext)
++                    .thenComparingLong(entry -> entry.getValue().seq);
++
+     public ThreadSafeCookieStore() {
+         this(System::currentTimeMillis);
+     }
+@@ -69,13 +75,15 @@ public final class ThreadSafeCookieStore implements CookieStore {
+     public void add(Uri uri, Cookie cookie) {
+         String thisRequestDomain = requestDomain(uri);
+         String thisRequestPath = requestPath(uri);
++        boolean overTls = uri.isSecured();
+ 
+-        add(thisRequestDomain, thisRequestPath, cookie);
++        add(thisRequestDomain, thisRequestPath, cookie, overTls, overTls || isLoopbackHost(uri.getHost()));
+     }
+ 
+     @Override
+     public List<Cookie> get(Uri uri) {
+-        return get(requestDomain(uri), requestPath(uri), uri.isSecured());
++        boolean overTls = uri.isSecured();
++        return get(requestDomain(uri), requestPath(uri), overTls, !overTls && isLoopbackHost(uri.getHost()));
+     }
+ 
+     @Override
+@@ -154,6 +162,33 @@ public final class ThreadSafeCookieStore implements CookieStore {
+         return end == lowered.length() ? lowered : lowered.substring(0, end);
+     }
+ 
++    /**
++     * Whether a plaintext request to {@code host} still counts as a secure context: {@code localhost} itself,
++     * or an address literal for a loopback address. Anything else is resolved as a name, so it is not, and
++     * neither are names under {@code localhost} or spellings such as {@code 127.0.0.256} that only look
++     * numeric.
++     */
++    static boolean isLoopbackHost(String host) {
++        if ("localhost".equalsIgnoreCase(host)) {
++            return true;
++        }
++        String literal = host.length() > 1 && host.charAt(0) == '[' && host.charAt(host.length() - 1) == ']'
++                ? host.substring(1, host.length() - 1) : host;
++        byte[] address = NetUtil.createByteArrayFromIpAddressString(literal);
++        if (address == null) {
++            return false;
++        }
++        if (address.length == 4) {
++            return address[0] == 127;
++        }
++        for (int i = 0; i < address.length - 1; i++) {
++            if (address[i] != 0) {
++                return false;
++            }
++        }
++        return address[address.length - 1] == 1;
++    }
++
+     private static String requestPath(Uri requestUri) {
+         return requestUri.getPath().isEmpty() ? "/" : requestUri.getPath();
+     }
+@@ -251,7 +286,16 @@ public final class ThreadSafeCookieStore implements CookieStore {
+                 requestPath.startsWith(cookiePath) && (cookiePath.charAt(cookiePath.length() - 1) == '/' || requestPath.charAt(cookiePath.length()) == '/');
+     }
+ 
+-    private void add(String requestDomain, String requestPath, Cookie cookie) {
++    /**
++     * @param overTls       whether the response arrived over TLS
++     * @param secureContext whether the request counts as secure: over TLS, or plaintext to loopback
++     */
++    private void add(String requestDomain, String requestPath, Cookie cookie, boolean overTls, boolean secureContext) {
++        // draft-ietf-httpbis-rfc6265bis section 5.7 step 13: a Secure cookie only from a secure request.
++        if (cookie.isSecure() && !secureContext) {
++            return;
++        }
++
+         AbstractMap.SimpleEntry<String, Boolean> pair = cookieDomain(cookie.domain(), requestDomain);
+         String keyDomain = pair.getKey();
+         boolean hostOnly = pair.getValue();
+@@ -285,18 +329,47 @@ public final class ThreadSafeCookieStore implements CookieStore {
+         // send what they did. ROOT only stops a Turkish default locale missing the key.
+         CookieKey key = new CookieKey(cookie.name().toLowerCase(Locale.ROOT), keyPath);
+ 
++        // Step 16: a plaintext response may not overlay, and so not replace or delete, a Secure cookie. This
++        // covers plaintext loopback too: it may keep Secure cookies of its own, not displace them.
++        if (!cookie.isSecure() && !overTls && overlaysSecureCookie(key, keyDomain)) {
++            return;
++        }
++
+         if (hasCookieExpired(cookie, 0)) {
+             cookieJar.getOrDefault(keyDomain, Collections.emptyMap()).remove(key);
+         } else {
+             final Map<CookieKey, StoredCookie> innerMap = cookieJar.computeIfAbsent(keyDomain, domain -> new ConcurrentHashMap<>());
+             innerMap.put(key, new StoredCookie(cookie, hostOnly, cookie.maxAge() != Cookie.UNDEFINED_MAX_AGE, clock.getAsLong(),
+-                    cookieSequence.getAndIncrement()));
++                    cookieSequence.getAndIncrement(), overTls, secureContext));
+             if (innerMap.size() > MAX_COOKIES_PER_DOMAIN) {
+                 evictExcessCookies(innerMap);
+             }
+         }
+     }
+ 
++    /**
++     * Step 16 criteria: a live Secure cookie of the same name, whose domain domain-matches the new cookie's
++     * domain or the other way round, and whose path the new cookie's path falls under.
++     */
++    private boolean overlaysSecureCookie(CookieKey key, String domain) {
++        for (Map.Entry<String, Map<CookieKey, StoredCookie>> bucket : cookieJar.entrySet()) {
++            String storedDomain = bucket.getKey();
++            if (!domainsMatch(storedDomain, domain) && !domainsMatch(domain, storedDomain)) {
++                continue;
++            }
++            for (Map.Entry<CookieKey, StoredCookie> entry : bucket.getValue().entrySet()) {
++                StoredCookie stored = entry.getValue();
++                if (stored.cookie.isSecure()
++                        && entry.getKey().name.equals(key.name)
++                        && pathsMatch(entry.getKey().path, key.path)
++                        && !hasCookieExpired(stored.cookie, stored.createdAt)) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
+     /**
+      * Bounds a single domain's cookie bucket at {@link #MAX_COOKIES_PER_DOMAIN}. RFC 6265 §5.5 permits a
+      * per-domain cap; §5.3's "remove excess cookies" step evicts expired cookies first, then removes more
+@@ -306,7 +379,10 @@ public final class ThreadSafeCookieStore implements CookieStore {
+      *
+      * <p>Called from {@link #add} right after an insert pushes the bucket over the cap, so it normally
+      * removes a single entry. A single pass drops expired entries and collects the survivors; only if those
+-     * still exceed the cap are they ordered by {@code seq} and the oldest excess removed. Victims are dropped
++     * still exceed the cap are they ordered and the excess removed: non-Secure cookies before Secure ones
++     * (draft-ietf-httpbis-rfc6265bis section 5.7), within those the ones received over plaintext before the
++     * ones received securely, and the oldest first by {@code seq}. A plaintext flood therefore cannot push out
++     * a cookie the site set securely. Victims are dropped
+      * with the two-arg {@code remove(key, value)}, which is identity-based (StoredCookie has no
+      * {@code equals()}): a cookie another thread just re-put under the same key is never collaterally
+      * removed. Two adders evicting concurrently pick the same seq-ordered victims, so their redundant removes
+@@ -326,56 +402,84 @@ public final class ThreadSafeCookieStore implements CookieStore {
+         if (excess <= 0) {
+             return;
+         }
+-        live.sort(Comparator.comparingLong(entry -> entry.getValue().seq));
++        live.sort(EVICTION_ORDER);
+         for (int i = 0; i < excess; i++) {
+             Map.Entry<CookieKey, StoredCookie> victim = live.get(i);
+             innerMap.remove(victim.getKey(), victim.getValue());
+         }
+     }
+ 
+-    private List<Cookie> get(String domain, String path, boolean secure) {
+-        boolean exactDomainMatch = true;
++    /**
++     * @param overTls  whether the request uses TLS
++     * @param loopback whether the request is plaintext to a loopback host, which counts as secure
++     */
++    private List<Cookie> get(String domain, String path, boolean overTls, boolean loopback) {
++        int depth = 0;
+         String subDomain = domain;
+-        List<Cookie> results = null;
++        List<Match> matches = null;
+         // RFC 6265 section 5.4 selects by the same domain-match, so an IP takes only its own entry rather than
+         // walking 127.0.0.1 -> 0.0.1 -> 0.1 -> 1. Not redundant with storage: 0.1 may set Domain=0.1 legitimately.
+         boolean walkParents = !isIpAddressLiteral(domain);
+ 
+         while (MiscUtils.isNonEmpty(subDomain)) {
+-            // Lazily allocate a single result list and append matches straight into it; an imperative
+-            // scan avoids the per-sub-domain-level Stream pipeline (filter/map stages, two capturing
+-            // lambdas, a spliterator and the Collectors.toList intermediate list) that this ran on every
+-            // cookie-enabled request. Cookie header order is re-sorted by Netty's ClientCookieEncoder,
+-            // so the (preserved) entrySet iteration order is not observable on the wire.
+-            if (results == null) {
+-                results = new ArrayList<>(4);
++            final Map<CookieKey, StoredCookie> innerMap = cookieJar.get(subDomain);
++            if (innerMap != null) {
++                for (Map.Entry<CookieKey, StoredCookie> entry : innerMap.entrySet()) {
++                    CookieKey key = entry.getKey();
++                    StoredCookie storedCookie = entry.getValue();
++                    if (!hasCookieExpired(storedCookie.cookie, storedCookie.createdAt)
++                            && (depth == 0 || !storedCookie.hostOnly)
++                            && pathsMatch(key.path, path)
++                            // A Secure cookie that arrived over TLS never leaves over plaintext, loopback included.
++                            && (!storedCookie.cookie.isSecure() || overTls || loopback && !storedCookie.overTls)) {
++                        if (matches == null) {
++                            matches = new ArrayList<>(4);
++                        }
++                        matches.add(new Match(storedCookie, depth, key.path.length()));
++                    }
++                }
+             }
+-            collectStoredCookies(subDomain, path, secure, exactDomainMatch, results);
+             if (!walkParents) {
+                 break;
+             }
+             subDomain = DomainUtils.getSubDomain(subDomain);
+-            exactDomainMatch = false;
++            depth++;
+         }
+ 
+-        return results == null || results.isEmpty() ? Collections.emptyList() : results;
+-    }
+-
+-    private void collectStoredCookies(String domain, String path, boolean secure, boolean isExactMatch, List<Cookie> out) {
+-        final Map<CookieKey, StoredCookie> innerMap = cookieJar.get(domain);
+-        if (innerMap == null) {
+-            return;
++        if (matches == null) {
++            return Collections.emptyList();
++        }
++        // The client sends only the first cookie of each name, so this order decides which one a request
++        // carries, and must not be left to hash order where a plaintext response could steer it.
++        if (matches.size() > 1) {
++            matches.sort(overTls || loopback ? SECURE_REQUEST_ORDER : PLAINTEXT_REQUEST_ORDER);
+         }
++        List<Cookie> results = new ArrayList<>(matches.size());
++        for (Match match : matches) {
++            results.add(match.stored.cookie);
++        }
++        return results;
++    }
+ 
+-        for (Map.Entry<CookieKey, StoredCookie> entry : innerMap.entrySet()) {
+-            CookieKey key = entry.getKey();
+-            StoredCookie storedCookie = entry.getValue();
+-            if (!hasCookieExpired(storedCookie.cookie, storedCookie.createdAt)
+-                    && (isExactMatch || !storedCookie.hostOnly)
+-                    && pathsMatch(key.path, path)
+-                    && (secure || !storedCookie.cookie.isSecure())) {
+-                out.add(storedCookie.cookie);
+-            }
++    private static final Comparator<Match> PLAINTEXT_REQUEST_ORDER = Comparator.<Match>comparingInt(match -> match.depth)
++            .thenComparing(Comparator.<Match>comparingInt(match -> match.pathLength).reversed())
++            .thenComparingLong(match -> match.stored.seq);
++
++    // Cookies received in a secure context first, then the request host's own before a parent domain's,
++    // then longer paths first, then the oldest first (RFC 6265 section 5.4 step 2).
++    private static final Comparator<Match> SECURE_REQUEST_ORDER =
++            Comparator.<Match, Boolean>comparing(match -> !match.stored.secureContext)
++                    .thenComparing(PLAINTEXT_REQUEST_ORDER);
++
++    private static final class Match {
++        final StoredCookie stored;
++        final int depth;
++        final int pathLength;
++
++        Match(StoredCookie stored, int depth, int pathLength) {
++            this.stored = stored;
++            this.depth = depth;
++            this.pathLength = pathLength;
+         }
+     }
+ 
+@@ -434,13 +538,19 @@ public final class ThreadSafeCookieStore implements CookieStore {
+         final long createdAt;
+         // Strict, tie-free insertion order for eviction; see ThreadSafeCookieStore.cookieSequence.
+         final long seq;
++        final boolean overTls;
++        // Over TLS, or over plaintext to a loopback host.
++        final boolean secureContext;
+ 
+-        StoredCookie(Cookie cookie, boolean hostOnly, boolean persistent, long createdAt, long seq) {
++        StoredCookie(Cookie cookie, boolean hostOnly, boolean persistent, long createdAt, long seq, boolean overTls,
++                     boolean secureContext) {
+             this.cookie = cookie;
+             this.hostOnly = hostOnly;
+             this.persistent = persistent;
+             this.createdAt = createdAt;
+             this.seq = seq;
++            this.overTls = overTls;
++            this.secureContext = secureContext;
+         }
+ 
+         @Override
+diff --git a/client/src/main/java/org/asynchttpclient/netty/EagerResponseBodyPart.java b/client/src/main/java/org/asynchttpclient/netty/EagerResponseBodyPart.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/LazyResponseBodyPart.java b/client/src/main/java/org/asynchttpclient/netty/LazyResponseBodyPart.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/NettyResponse.java b/client/src/main/java/org/asynchttpclient/netty/NettyResponse.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/NettyResponseFuture.java b/client/src/main/java/org/asynchttpclient/netty/NettyResponseFuture.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/NettyResponseStatus.java b/client/src/main/java/org/asynchttpclient/netty/NettyResponseStatus.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/channel/ChannelManager.java b/client/src/main/java/org/asynchttpclient/netty/channel/ChannelManager.java
+old mode 100755
+new mode 100644
+index 55354e5..b2d3601
+--- a/client/src/main/java/org/asynchttpclient/netty/channel/ChannelManager.java
++++ b/client/src/main/java/org/asynchttpclient/netty/channel/ChannelManager.java
+@@ -37,7 +37,6 @@ import io.netty.handler.codec.http.HttpMethod;
+ import io.netty.handler.codec.http.websocketx.WebSocket08FrameDecoder;
+ import io.netty.handler.codec.http.websocketx.WebSocket08FrameEncoder;
+ import io.netty.handler.codec.http.websocketx.WebSocketFrameAggregator;
+-import io.netty.handler.codec.http.websocketx.extensions.compression.WebSocketClientCompressionHandler;
+ import io.netty.handler.codec.http2.DefaultHttp2Connection;
+ import io.netty.handler.codec.http2.DefaultHttp2ResetFrame;
+ import io.netty.handler.codec.http2.Http2Error;
+@@ -80,6 +79,7 @@ import org.asynchttpclient.channel.NoopChannelPool;
+ import org.asynchttpclient.netty.NettyResponseFuture;
+ import org.asynchttpclient.netty.OnLastHttpContentCallback;
+ import org.asynchttpclient.netty.handler.AsyncHttpClientHandler;
++import org.asynchttpclient.netty.handler.BoundedWebSocketCompressionHandler;
+ import org.asynchttpclient.netty.handler.Http1ContentDecompressor;
+ import org.asynchttpclient.netty.handler.Http2Handler;
+ import org.asynchttpclient.netty.handler.Http2PingHandler;
+@@ -448,7 +448,7 @@ public class ChannelManager {
+                         .addLast(AHC_WS_HANDLER, wsHandler);
+ 
+                 if (config.isEnableWebSocketCompression()) {
+-                    pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, WebSocketClientCompressionHandler.INSTANCE);
++                    pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, newWebSocketCompressionHandler());
+                 }
+ 
+                 if (LOGGER.isTraceEnabled()) {
+@@ -925,7 +925,7 @@ public class ChannelManager {
+             pipeline.addAfter(AHC_HTTP_HANDLER, AHC_WS_HANDLER, wsHandler);
+ 
+             if (config.isEnableWebSocketCompression()) {
+-                pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, WebSocketClientCompressionHandler.INSTANCE);
++                pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, newWebSocketCompressionHandler());
+             }
+ 
+             pipeline.remove(AHC_HTTP_HANDLER);
+@@ -981,7 +981,7 @@ public class ChannelManager {
+             pipeline.addAfter(AHC_HTTP_HANDLER, AHC_WS_HANDLER, wsHandler);
+ 
+             if (config.isEnableWebSocketCompression()) {
+-                pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, WebSocketClientCompressionHandler.INSTANCE);
++                pipeline.addBefore(AHC_WS_HANDLER, WS_COMPRESSOR_HANDLER, newWebSocketCompressionHandler());
+             }
+ 
+             pipeline.remove(AHC_HTTP_HANDLER);
+@@ -1314,6 +1314,10 @@ public class ChannelManager {
+         }
+     }
+ 
++    private ChannelHandler newWebSocketCompressionHandler() {
++        return new BoundedWebSocketCompressionHandler(config.getWebSocketMaxDecompressedFrameSize());
++    }
++
+     public void upgradePipelineForWebSockets(ChannelPipeline pipeline) {
+         pipeline.addAfter(HTTP_CLIENT_CODEC, WS_ENCODER_HANDLER, new WebSocket08FrameEncoder(true));
+         pipeline.addAfter(WS_ENCODER_HANDLER, WS_DECODER_HANDLER, new WebSocket08FrameDecoder(false,
+@@ -1343,7 +1347,7 @@ public class ChannelManager {
+ 
+     public void drainChannelAndOffer(Channel channel, NettyResponseFuture<?> future) {
+         drainChannelAndOffer(channel, future, future.isKeepAlive(),
+-                PrincipalScopedPartitionKey.scope(future.getPartitionKey(), future.getRealm()));
++                PrincipalScopedPartitionKey.scopeFor(future.getPartitionKey(), future));
+     }
+ 
+     public void drainChannelAndOffer(Channel channel, NettyResponseFuture<?> future, boolean keepAlive, Object partitionKey) {
+diff --git a/client/src/main/java/org/asynchttpclient/netty/channel/Channels.java b/client/src/main/java/org/asynchttpclient/netty/channel/Channels.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/channel/DefaultChannelPool.java b/client/src/main/java/org/asynchttpclient/netty/channel/DefaultChannelPool.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/channel/NettyConnectListener.java b/client/src/main/java/org/asynchttpclient/netty/channel/NettyConnectListener.java
+old mode 100755
+new mode 100644
+index 518d411..830ca2c
+--- a/client/src/main/java/org/asynchttpclient/netty/channel/NettyConnectListener.java
++++ b/client/src/main/java/org/asynchttpclient/netty/channel/NettyConnectListener.java
+@@ -278,8 +278,7 @@ public final class NettyConnectListener<T> {
+             // h2c (cleartext HTTP/2 prior knowledge): upgrade to HTTP/2 without TLS. WebSocket (ws://) is
+             // excluded for the same RFC 8441 reason as the TLS path above — it stays on HTTP/1.1.
+             // Upgrading and then withholding it from the registry would only orphan the socket, and the
+-            // 401 retry needs the one that issued the challenge. The HTTP/1.1 pool is scoped by principal
+-            // for the origin hop only, so for a proxy realm this bounds the sharing rather than ending it.
++            // 401 retry needs the one that issued the challenge.
+             boolean connectionAuth = PrincipalScopedPartitionKey.authenticatesTheConnection(future.getRealm(),
+                     future.getProxyRealm());
+             if (connectionAuth && !uri.isSecured() && channelManager.isHttp2CleartextEnabled() && !uri.isWebSocket()) {
+diff --git a/client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java b/client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java
+index 88002b0..b0ff147 100644
+--- a/client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java
++++ b/client/src/main/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKey.java
+@@ -16,21 +16,29 @@
+ package org.asynchttpclient.netty.channel;
+ 
+ import org.asynchttpclient.Realm;
++import org.asynchttpclient.netty.NettyResponseFuture;
++import org.asynchttpclient.proxy.ProxyServer;
+ import org.jetbrains.annotations.Nullable;
+ 
++import java.util.HashMap;
++import java.util.Map;
+ import java.util.Objects;
+ 
+ /**
+- * Channel-pool partition key for schemes that authenticate the connection rather than the request.
++ * Channel-pool partition key for connections that are authenticated as a whole rather than per request.
+  *
+  * <p>NTLM and Negotiate complete a handshake once and the server then treats every later request arriving
+- * on that socket as coming from the identity that authenticated it. The regular partition key describes
+- * only where the connection goes, so a socket one principal authenticated could be handed to a request
+- * belonging to another, and the server would serve it as the first principal. Nothing on the wire shows the
+- * identity changed, because the second request carries no authentication headers of its own.
++ * on that socket as coming from the identity that authenticated it. A SOCKS proxy login does the same for
++ * the proxy hop. The regular partition key describes only where the connection goes, so a socket one
++ * identity authenticated could be handed to a request belonging to another, and the server would serve it
++ * as the first. Nothing on the wire shows the identity changed, because the second request carries no
++ * authentication headers of its own.
+  *
+- * <p>Folding the principal into the key keeps those connections separated. Basic and Digest need no such
+- * thing: they authenticate each request and their credentials travel with it.
++ * <p>Folding the identity of each hop into the key keeps those connections separated. The identity is every
++ * realm field that decides who the connection ends up authenticated as, and a realm with no principal (an
++ * ambient Kerberos login) is scoped too: the ticket still belongs to someone, and a request with no realm
++ * at all must not draw that socket. Basic and Digest need no such thing: they authenticate each request and
++ * their credentials travel with it.
+  *
+  * <p>If a site that offers a connection to the pool and a site that polls for one ever disagree about
+  * whether to scope, the poll simply misses and a new connection is opened. That costs reuse, never
+@@ -39,31 +47,75 @@ import java.util.Objects;
+ public final class PrincipalScopedPartitionKey {
+ 
+     private final Object baseKey;
+-    private final Realm.AuthScheme scheme;
+-    private final String principal;
++    private final @Nullable Identity origin;
++    private final @Nullable Identity proxy;
+ 
+-    private PrincipalScopedPartitionKey(Object baseKey, Realm.AuthScheme scheme, String principal) {
++    private PrincipalScopedPartitionKey(Object baseKey, @Nullable Identity origin, @Nullable Identity proxy) {
+         this.baseKey = baseKey;
+-        this.scheme = scheme;
+-        this.principal = principal;
++        this.origin = origin;
++        this.proxy = proxy;
+     }
+ 
+     /**
+-     * Wraps {@code baseKey} with the authenticated identity when {@code realm} uses a scheme that
+-     * authenticates the connection, and returns {@code baseKey} unchanged otherwise. Every site that
+-     * derives a pool key must apply this the same way.
++     * Scopes {@code baseKey} by the origin realm only. Equivalent to {@code scope(baseKey, realm, null, null)}.
+      */
+-    public static Object scope(Object baseKey, Realm realm) {
+-        if (realm == null || realm.getPrincipal() == null || !authenticatesTheConnection(realm.getScheme())) {
++    public static Object scope(Object baseKey, @Nullable Realm realm) {
++        return scope(baseKey, realm, null, null);
++    }
++
++    /**
++     * Scopes {@code baseKey} by the origin realm and an HTTP proxy realm.
++     */
++    public static Object scope(Object baseKey, @Nullable Realm realm, @Nullable Realm proxyRealm) {
++        return scope(baseKey, realm, proxyRealm, null);
++    }
++
++    /**
++     * Scopes {@code baseKey} by the realms and the proxy that the future's current connection uses.
++     */
++    public static Object scopeFor(Object baseKey, NettyResponseFuture<?> future) {
++        return scope(baseKey, future.getRealm(), future.getProxyRealm(), future.getProxyServer());
++    }
++
++    /**
++     * Wraps {@code baseKey} with the identity of every hop that authenticates the connection, and returns
++     * {@code baseKey} unchanged when none does. Every site that derives a pool key must apply this the same
++     * way.
++     *
++     * <p>For a SOCKS proxy the identity is the login of {@code proxy} itself, which is what the SOCKS
++     * handshake presents whatever realm the request currently carries; {@code proxyRealm} is then ignored,
++     * as a SOCKS proxy never sees HTTP authentication.
++     */
++    public static Object scope(Object baseKey, @Nullable Realm realm, @Nullable Realm proxyRealm,
++                               @Nullable ProxyServer proxy) {
++        Identity originIdentity = realm != null && authenticatesTheConnection(realm.getScheme()) ? Identity.of(realm) : null;
++        Identity proxyIdentity;
++        if (proxy != null && proxy.getProxyType().isSocks()) {
++            proxyIdentity = socksIdentity(proxy);
++        } else {
++            proxyIdentity = proxyRealm != null && authenticatesTheConnection(proxyRealm.getScheme())
++                    ? Identity.of(proxyRealm) : null;
++        }
++        if (originIdentity == null && proxyIdentity == null) {
+             return baseKey;
+         }
+-        return new PrincipalScopedPartitionKey(baseKey, realm.getScheme(), realm.getPrincipal());
++        return new PrincipalScopedPartitionKey(baseKey, originIdentity, proxyIdentity);
+     }
+ 
+     /**
+-     * Whether the scheme authenticates the connection rather than the request. Unlike
+-     * {@link #scope(Object, Realm)} this needs no principal: an ambient Kerberos login carries none and still
+-     * binds the socket.
++     * The login a SOCKS proxy handshake presents for {@code proxy}, or {@code null} when it presents none.
++     */
++    static @Nullable Identity socksIdentity(ProxyServer proxy) {
++        Realm realm = proxy.getRealm();
++        if (realm == null || (realm.getPrincipal() == null && realm.getPassword() == null)) {
++            return null;
++        }
++        return new Identity(null, realm.getPrincipal(), realm.getPassword(), null, null, null, null, false, null);
++    }
++
++    /**
++     * Whether the scheme authenticates the connection rather than the request. This needs no principal: an
++     * ambient Kerberos login carries none and still binds the socket.
+      */
+     public static boolean authenticatesTheConnection(@Nullable Realm realm) {
+         return realm != null && authenticatesTheConnection(realm.getScheme());
+@@ -92,18 +144,89 @@ public final class PrincipalScopedPartitionKey {
+         }
+         PrincipalScopedPartitionKey that = (PrincipalScopedPartitionKey) o;
+         return Objects.equals(baseKey, that.baseKey)
+-                && scheme == that.scheme
+-                && Objects.equals(principal, that.principal);
++                && Objects.equals(origin, that.origin)
++                && Objects.equals(proxy, that.proxy);
+     }
+ 
+     @Override
+     public int hashCode() {
+-        return 31 * (31 * Objects.hashCode(baseKey) + Objects.hashCode(scheme)) + Objects.hashCode(principal);
++        return 31 * (31 * Objects.hashCode(baseKey) + Objects.hashCode(origin)) + Objects.hashCode(proxy);
+     }
+ 
+     @Override
+     public String toString() {
+-        // The principal is a username, not a secret, and the existing keys print their host and proxy.
+-        return "PrincipalScopedPartitionKey(baseKey=" + baseKey + ", scheme=" + scheme + ", principal=" + principal + ')';
++        return "PrincipalScopedPartitionKey(baseKey=" + baseKey + ", origin=" + origin + ", proxy=" + proxy + ')';
++    }
++
++    /**
++     * The fields of a realm that decide which identity a connection ends up authenticated as. Nonces,
++     * preemption and the like change from one exchange to the next and are deliberately left out, so the
++     * realm a handshake rebuilds keeps the key it started with.
++     */
++    static final class Identity {
++
++        private final @Nullable Realm.AuthScheme scheme;
++        private final @Nullable String principal;
++        private final @Nullable String password;
++        private final @Nullable String ntlmDomain;
++        private final @Nullable String ntlmHost;
++        private final @Nullable Map<String, String> customLoginConfig;
++        private final @Nullable String servicePrincipalName;
++        private final boolean useCanonicalHostname;
++        private final @Nullable String loginContextName;
++
++        Identity(@Nullable Realm.AuthScheme scheme, @Nullable String principal, @Nullable String password,
++                 @Nullable String ntlmDomain, @Nullable String ntlmHost, @Nullable Map<String, String> customLoginConfig,
++                 @Nullable String servicePrincipalName, boolean useCanonicalHostname, @Nullable String loginContextName) {
++            this.scheme = scheme;
++            this.principal = principal;
++            this.password = password;
++            this.ntlmDomain = ntlmDomain;
++            this.ntlmHost = ntlmHost;
++            this.customLoginConfig = customLoginConfig == null || customLoginConfig.isEmpty()
++                    ? null : new HashMap<>(customLoginConfig);
++            this.servicePrincipalName = servicePrincipalName;
++            this.useCanonicalHostname = useCanonicalHostname;
++            this.loginContextName = loginContextName;
++        }
++
++        static Identity of(Realm realm) {
++            return new Identity(realm.getScheme(), realm.getPrincipal(), realm.getPassword(), realm.getNtlmDomain(),
++                    realm.getNtlmHost(), realm.getCustomLoginConfig(), realm.getServicePrincipalName(),
++                    realm.isUseCanonicalHostname(), realm.getLoginContextName());
++        }
++
++        @Override
++        public boolean equals(Object o) {
++            if (this == o) {
++                return true;
++            }
++            if (o == null || getClass() != o.getClass()) {
++                return false;
++            }
++            Identity that = (Identity) o;
++            return scheme == that.scheme
++                    && useCanonicalHostname == that.useCanonicalHostname
++                    && Objects.equals(principal, that.principal)
++                    && Objects.equals(password, that.password)
++                    && Objects.equals(ntlmDomain, that.ntlmDomain)
++                    && Objects.equals(ntlmHost, that.ntlmHost)
++                    && Objects.equals(customLoginConfig, that.customLoginConfig)
++                    && Objects.equals(servicePrincipalName, that.servicePrincipalName)
++                    && Objects.equals(loginContextName, that.loginContextName);
++        }
++
++        @Override
++        public int hashCode() {
++            return Objects.hash(scheme, principal, password, ntlmDomain, ntlmHost, customLoginConfig,
++                    servicePrincipalName, useCanonicalHostname, loginContextName);
++        }
++
++        @Override
++        public String toString() {
++            // The password and the login configuration, which may name a keytab, are left out.
++            return "Identity(scheme=" + scheme + ", principal=" + principal + ", ntlmDomain=" + ntlmDomain
++                    + ", servicePrincipalName=" + servicePrincipalName + ", loginContextName=" + loginContextName + ')';
++        }
+     }
+ }
+diff --git a/client/src/main/java/org/asynchttpclient/netty/future/StackTraceInspector.java b/client/src/main/java/org/asynchttpclient/netty/future/StackTraceInspector.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/AsyncHttpClientHandler.java b/client/src/main/java/org/asynchttpclient/netty/handler/AsyncHttpClientHandler.java
+old mode 100755
+new mode 100644
+index 7868486..1f83559
+--- a/client/src/main/java/org/asynchttpclient/netty/handler/AsyncHttpClientHandler.java
++++ b/client/src/main/java/org/asynchttpclient/netty/handler/AsyncHttpClientHandler.java
+@@ -233,7 +233,7 @@ public abstract class AsyncHttpClientHandler extends ChannelInboundHandlerAdapte
+             // Same scoping as the pool poll: a connection authenticated by NTLM or Negotiate is filed
+             // under the identity that authenticated it, so no other principal can draw it.
+             channelManager.tryToOfferChannelToPool(channel, future, true,
+-                    PrincipalScopedPartitionKey.scope(future.getPartitionKey(), future.getRealm()));
++                    PrincipalScopedPartitionKey.scopeFor(future.getPartitionKey(), future));
+         }
+ 
+         try {
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandler.java b/client/src/main/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandler.java
+new file mode 100644
+index 0000000..fc7ba52
+--- /dev/null
++++ b/client/src/main/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandler.java
+@@ -0,0 +1,283 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.netty.handler;
++
++import io.netty.buffer.ByteBuf;
++import io.netty.buffer.ByteBufAllocator;
++import io.netty.buffer.CompositeByteBuf;
++import io.netty.buffer.Unpooled;
++import io.netty.channel.ChannelHandlerContext;
++import io.netty.handler.codec.CodecException;
++import io.netty.handler.codec.TooLongFrameException;
++import io.netty.handler.codec.compression.DecompressionException;
++import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.ContinuationWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.WebSocketFrame;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketClientExtension;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketClientExtensionHandler;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketClientExtensionHandshaker;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketExtension;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketExtensionData;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketExtensionDecoder;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketExtensionEncoder;
++import io.netty.handler.codec.http.websocketx.extensions.compression.DeflateFrameClientExtensionHandshaker;
++import io.netty.handler.codec.http.websocketx.extensions.compression.PerMessageDeflateClientExtensionHandshaker;
++import org.jetbrains.annotations.Nullable;
++
++import java.nio.ByteBuffer;
++import java.util.List;
++import java.util.zip.DataFormatException;
++import java.util.zip.Inflater;
++
++/**
++ * WebSocket compression handler that negotiates the same extensions as Netty's
++ * {@code WebSocketClientCompressionHandler} but bounds how far an inbound message may inflate.
++ *
++ * <p>Netty's decoder inflates a whole message before handing it on and has no limit on the total, so a
++ * message of a couple of megabytes can grow to gigabytes. The decoder installed here counts what it inflates
++ * as it goes and fails the connection with 1009 as soon as the configured limit is passed, before anything
++ * of the message is delivered. It sits behind the frame aggregator when one is installed, so it sees whole
++ * messages there and single fragments otherwise.
++ */
++public final class BoundedWebSocketCompressionHandler extends WebSocketClientExtensionHandler {
++
++    private static final String SERVER_NO_CONTEXT = "server_no_context_takeover";
++
++    /**
++     * @param maxDecompressedSize the most a message may inflate to, in bytes, or {@code 0} for no limit
++     */
++    public BoundedWebSocketCompressionHandler(int maxDecompressedSize) {
++        super(new BoundedHandshaker(new PerMessageDeflateClientExtensionHandshaker(0), true, maxDecompressedSize),
++                new BoundedHandshaker(new DeflateFrameClientExtensionHandshaker(false, 0), false, maxDecompressedSize),
++                new BoundedHandshaker(new DeflateFrameClientExtensionHandshaker(true, 0), false, maxDecompressedSize));
++    }
++
++    /**
++     * Raised when an inbound compressed message inflates past the configured limit.
++     */
++    static final class DecompressedMessageTooBigException extends TooLongFrameException {
++        private static final long serialVersionUID = 1L;
++
++        DecompressedMessageTooBigException(String message) {
++            super(message);
++        }
++    }
++
++    private static final class BoundedHandshaker implements WebSocketClientExtensionHandshaker {
++
++        private final WebSocketClientExtensionHandshaker delegate;
++        private final boolean perMessage;
++        private final int maxDecompressedSize;
++
++        BoundedHandshaker(WebSocketClientExtensionHandshaker delegate, boolean perMessage, int maxDecompressedSize) {
++            this.delegate = delegate;
++            this.perMessage = perMessage;
++            this.maxDecompressedSize = maxDecompressedSize;
++        }
++
++        @Override
++        public WebSocketExtensionData newRequestData() {
++            return delegate.newRequestData();
++        }
++
++        @Override
++        public @Nullable WebSocketClientExtension handshakeExtension(WebSocketExtensionData extensionData) {
++            WebSocketClientExtension extension = delegate.handshakeExtension(extensionData);
++            if (extension == null) {
++                return null;
++            }
++            boolean noContext = perMessage && extensionData.parameters().containsKey(SERVER_NO_CONTEXT);
++            return new BoundedExtension(extension, perMessage, noContext, maxDecompressedSize);
++        }
++    }
++
++    private static final class BoundedExtension implements WebSocketClientExtension {
++
++        private final WebSocketClientExtension delegate;
++        private final boolean perMessage;
++        private final boolean noContext;
++        private final int maxDecompressedSize;
++
++        BoundedExtension(WebSocketClientExtension delegate, boolean perMessage, boolean noContext, int maxDecompressedSize) {
++            this.delegate = delegate;
++            this.perMessage = perMessage;
++            this.noContext = noContext;
++            this.maxDecompressedSize = maxDecompressedSize;
++        }
++
++        @Override
++        public int rsv() {
++            return delegate.rsv();
++        }
++
++        @Override
++        public WebSocketExtensionEncoder newExtensionEncoder() {
++            return delegate.newExtensionEncoder();
++        }
++
++        @Override
++        public WebSocketExtensionDecoder newExtensionDecoder() {
++            return new BoundedDeflateDecoder(perMessage, noContext, maxDecompressedSize);
++        }
++    }
++
++    /**
++     * Inflates {@code permessage-deflate} messages (RFC 7692) and {@code deflate-frame} frames, failing as
++     * soon as the output of one inbound frame passes the limit.
++     */
++    static final class BoundedDeflateDecoder extends WebSocketExtensionDecoder {
++
++        private static final byte[] FRAME_TAIL = {0x00, 0x00, (byte) 0xff, (byte) 0xff};
++        private static final int CHUNK_SIZE = 16 * 1024;
++
++        private final boolean perMessage;
++        private final boolean noContext;
++        private final long maxDecompressedSize;
++        private @Nullable Inflater inflater;
++        private boolean compressing;
++
++        BoundedDeflateDecoder(boolean perMessage, boolean noContext, int maxDecompressedSize) {
++            this.perMessage = perMessage;
++            this.noContext = noContext;
++            this.maxDecompressedSize = maxDecompressedSize;
++        }
++
++        @Override
++        public boolean acceptInboundMessage(Object msg) throws Exception {
++            if (!super.acceptInboundMessage(msg)) {
++                return false;
++            }
++            WebSocketFrame frame = (WebSocketFrame) msg;
++            boolean dataFrame = frame instanceof TextWebSocketFrame || frame instanceof BinaryWebSocketFrame;
++            boolean rsv1 = (frame.rsv() & WebSocketExtension.RSV1) != 0;
++            if (perMessage) {
++                // RSV1 marks only the first frame of a compressed message; its continuations carry none.
++                return dataFrame && rsv1 || frame instanceof ContinuationWebSocketFrame && compressing;
++            }
++            return (dataFrame || frame instanceof ContinuationWebSocketFrame) && rsv1;
++        }
++
++        @Override
++        protected void decode(ChannelHandlerContext ctx, WebSocketFrame msg, List<Object> out) throws Exception {
++            boolean finalFragment = msg.isFinalFragment();
++            if (perMessage) {
++                compressing = !finalFragment;
++            }
++            ByteBuf decompressed = inflate(ctx.alloc(), msg.content(), !perMessage || finalFragment);
++            if (perMessage && noContext && finalFragment) {
++                endInflater();
++            }
++
++            int rsv = (msg.rsv() & WebSocketExtension.RSV1) != 0 ? msg.rsv() ^ WebSocketExtension.RSV1 : msg.rsv();
++            if (msg instanceof TextWebSocketFrame) {
++                out.add(new TextWebSocketFrame(finalFragment, rsv, decompressed));
++            } else if (msg instanceof BinaryWebSocketFrame) {
++                out.add(new BinaryWebSocketFrame(finalFragment, rsv, decompressed));
++            } else if (msg instanceof ContinuationWebSocketFrame) {
++                out.add(new ContinuationWebSocketFrame(finalFragment, rsv, decompressed));
++            } else {
++                decompressed.release();
++                throw new CodecException("unexpected frame type: " + msg.getClass().getName());
++            }
++        }
++
++        private ByteBuf inflate(ByteBufAllocator alloc, ByteBuf content, boolean appendTail) throws Exception {
++            Inflater inflater = this.inflater;
++            if (inflater == null) {
++                inflater = new Inflater(true);
++                this.inflater = inflater;
++            }
++            CompositeByteBuf result = alloc.compositeBuffer(Integer.MAX_VALUE);
++            boolean success = false;
++            try {
++                long produced = 0;
++                for (ByteBuffer input : content.nioBuffers()) {
++                    produced = inflate(inflater, input, result, alloc, produced);
++                }
++                if (appendTail) {
++                    inflate(inflater, ByteBuffer.wrap(FRAME_TAIL), result, alloc, produced);
++                }
++                success = true;
++                if (result.numComponents() == 0) {
++                    result.release();
++                    return Unpooled.EMPTY_BUFFER;
++                }
++                return result;
++            } finally {
++                if (!success) {
++                    result.release();
++                    // The stream is now out of step with the peer's compressor, and the connection is failing.
++                    endInflater();
++                }
++            }
++        }
++
++        private long inflate(Inflater inflater, ByteBuffer input, CompositeByteBuf result, ByteBufAllocator alloc,
++                             long produced) throws DataFormatException, DecompressionException {
++            if (inflater.finished()) {
++                // The peer ended the deflate stream with a final block; whatever follows starts a new one.
++                inflater.reset();
++            }
++            inflater.setInput(input);
++            for (;;) {
++                ByteBuf chunk = alloc.heapBuffer(CHUNK_SIZE);
++                int n;
++                try {
++                    n = inflater.inflate(chunk.array(), chunk.arrayOffset() + chunk.writerIndex(), chunk.writableBytes());
++                } catch (DataFormatException | RuntimeException e) {
++                    chunk.release();
++                    throw e;
++                }
++                if (n > 0) {
++                    chunk.writerIndex(chunk.writerIndex() + n);
++                    result.addComponent(true, chunk);
++                    produced += n;
++                    if (maxDecompressedSize > 0 && produced > maxDecompressedSize) {
++                        throw new DecompressedMessageTooBigException("WebSocket message inflates past the maximum of "
++                                + maxDecompressedSize + " bytes");
++                    }
++                    continue;
++                }
++                chunk.release();
++                if (inflater.needsDictionary()) {
++                    throw new DecompressionException("WebSocket message requires a preset dictionary");
++                }
++                return produced;
++            }
++        }
++
++        private void endInflater() {
++            Inflater inflater = this.inflater;
++            if (inflater != null) {
++                this.inflater = null;
++                inflater.end();
++            }
++        }
++
++        @Override
++        public void handlerRemoved(ChannelHandlerContext ctx) throws Exception {
++            endInflater();
++            super.handlerRemoved(ctx);
++        }
++
++        @Override
++        public void channelInactive(ChannelHandlerContext ctx) throws Exception {
++            endInflater();
++            super.channelInactive(ctx);
++        }
++    }
++}
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/HttpHandler.java b/client/src/main/java/org/asynchttpclient/netty/handler/HttpHandler.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/WebSocketHandler.java b/client/src/main/java/org/asynchttpclient/netty/handler/WebSocketHandler.java
+old mode 100755
+new mode 100644
+index 9f558ce..887c939
+--- a/client/src/main/java/org/asynchttpclient/netty/handler/WebSocketHandler.java
++++ b/client/src/main/java/org/asynchttpclient/netty/handler/WebSocketHandler.java
+@@ -162,7 +162,11 @@ public final class WebSocketHandler extends AsyncHttpClientHandler {
+     @Override
+     public void exceptionCaught(ChannelHandlerContext ctx, Throwable e) {
+         // RFC 6455 section 7.4.1: 1009 for a message too big to process. Queued before the close below.
+-        if (getCause(e) instanceof TooLongFrameException && ctx.pipeline().get(WS_FRAME_AGGREGATOR) != null) {
++        // Without the aggregator a too-long frame is answered by the frame decoder itself, but a message that
++        // inflates too far is caught after it, whether or not the aggregator is there.
++        Throwable cause = getCause(e);
++        if (cause instanceof BoundedWebSocketCompressionHandler.DecompressedMessageTooBigException
++                || cause instanceof TooLongFrameException && ctx.pipeline().get(WS_FRAME_AGGREGATOR) != null) {
+             ctx.writeAndFlush(new CloseWebSocketFrame(WebSocketCloseStatus.MESSAGE_TOO_BIG));
+         }
+         super.exceptionCaught(ctx, e);
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/intercept/CallerCookies.java b/client/src/main/java/org/asynchttpclient/netty/handler/intercept/CallerCookies.java
+index f2eb55c..10ebdbd 100644
+--- a/client/src/main/java/org/asynchttpclient/netty/handler/intercept/CallerCookies.java
++++ b/client/src/main/java/org/asynchttpclient/netty/handler/intercept/CallerCookies.java
+@@ -29,6 +29,7 @@ import java.util.List;
+ import java.util.Locale;
+ import java.util.Set;
+ 
++import static io.netty.handler.codec.http.HttpHeaderNames.COOKIE;
+ import static io.netty.handler.codec.http.HttpHeaderNames.SET_COOKIE;
+ 
+ /**
+@@ -51,6 +52,23 @@ final class CallerCookies {
+         if (cookies.isEmpty()) {
+             return cookies;
+         }
++        Set<String> setByResponse = setByResponse(response, cookieStore, next, cookieDecoder);
++        List<Cookie> stored = cookieStore.get(request.getUri());
++        List<Cookie> callers = new ArrayList<>(cookies.size());
++        for (Cookie cookie : cookies) {
++            if (!setByResponse.contains(cookie.name().toLowerCase(Locale.ROOT)) && !holdsSameValue(stored, cookie)) {
++                callers.add(cookie);
++            }
++        }
++        return callers;
++    }
++
++    /**
++     * The names, folded as the store keys them, of the cookies this response set that the store took for
++     * {@code next}, including the ones it deleted.
++     */
++    static Set<String> setByResponse(HttpResponse response, CookieStore cookieStore, Uri next,
++                                     ClientCookieDecoder cookieDecoder) {
+         // Only what the store took counts: a Set-Cookie it refused, or one for another path, leaves the
+         // caller's cookie of that name in place. Names folded as the store keys them, so a SID set here also
+         // replaces a request's sid.
+@@ -78,14 +96,58 @@ final class CallerCookies {
+                 setByResponse.add(cookie.name().toLowerCase(Locale.ROOT));
+             }
+         }
+-        List<Cookie> stored = cookieStore.get(request.getUri());
+-        List<Cookie> callers = new ArrayList<>(cookies.size());
+-        for (Cookie cookie : cookies) {
+-            if (!setByResponse.contains(cookie.name().toLowerCase(Locale.ROOT)) && !holdsSameValue(stored, cookie)) {
+-                callers.add(cookie);
++        return setByResponse;
++    }
++
++    /**
++     * The caller's {@code Cookie} header values without the cookies named in {@code setByResponse}, which the
++     * store now supplies instead. A value with nothing to drop is kept as written.
++     */
++    static List<String> headerWithout(List<String> values, Set<String> setByResponse) {
++        if (setByResponse.isEmpty()) {
++            return values;
++        }
++        List<String> kept = new ArrayList<>(values.size());
++        for (String value : values) {
++            String[] pairs = value.split(";");
++            StringBuilder rebuilt = null;
++            for (int i = 0; i < pairs.length; i++) {
++                if (setByResponse.contains(cookieName(pairs[i]).toLowerCase(Locale.ROOT))) {
++                    if (rebuilt == null) {
++                        rebuilt = new StringBuilder(value.length());
++                        for (int j = 0; j < i; j++) {
++                            appendPair(rebuilt, pairs[j]);
++                        }
++                    }
++                } else if (rebuilt != null) {
++                    appendPair(rebuilt, pairs[i]);
++                }
++            }
++            if (rebuilt == null) {
++                kept.add(value);
++            } else if (rebuilt.length() > 0) {
++                kept.add(rebuilt.toString());
+             }
+         }
+-        return callers;
++        return kept;
++    }
++
++    /**
++     * The name of one {@code name=value} pair of a {@code Cookie} header.
++     */
++    static String cookieName(String pair) {
++        int eq = pair.indexOf('=');
++        return (eq < 0 ? pair : pair.substring(0, eq)).trim();
++    }
++
++    private static void appendPair(StringBuilder builder, String pair) {
++        String trimmed = pair.trim();
++        if (!trimmed.isEmpty()) {
++            if (builder.length() > 0) {
++                builder.append("; ");
++            }
++            builder.append(trimmed);
++        }
+     }
+ 
+     /**
+@@ -94,6 +156,11 @@ final class CallerCookies {
+     static void refresh(RequestBuilder retry, Request request, HttpResponse response, CookieStore cookieStore,
+                         ClientCookieDecoder cookieDecoder) {
+         retry.setCookies(of(request, response, cookieStore, request.getUri(), cookieDecoder));
++        List<String> header = request.getHeaders().getAll(COOKIE);
++        if (!header.isEmpty()) {
++            retry.setHeader(COOKIE, headerWithout(header,
++                    setByResponse(response, cookieStore, request.getUri(), cookieDecoder)));
++        }
+         for (Cookie cookie : cookieStore.get(request.getUri())) {
+             retry.addCookieIfUnset(cookie);
+         }
+diff --git a/client/src/main/java/org/asynchttpclient/netty/handler/intercept/Redirect30xInterceptor.java b/client/src/main/java/org/asynchttpclient/netty/handler/intercept/Redirect30xInterceptor.java
+index 90d1e84..7f1274b 100644
+--- a/client/src/main/java/org/asynchttpclient/netty/handler/intercept/Redirect30xInterceptor.java
++++ b/client/src/main/java/org/asynchttpclient/netty/handler/intercept/Redirect30xInterceptor.java
+@@ -219,6 +219,12 @@ public class Redirect30xInterceptor {
+                         .setRequestTimeout(request.getRequestTimeout())
+                         .setReadTimeout(request.getReadTimeout());
+ 
++                // A caller's Cookie header loses, like its cookie list, the cookies this response just set.
++                if (!stripAuth && cookieStore != null && request.getHeaders().contains(COOKIE)) {
++                    requestBuilder.setHeader(COOKIE, CallerCookies.headerWithout(request.getHeaders().getAll(COOKIE),
++                            CallerCookies.setByResponse(response, cookieStore, newUri, cookieDecoder)));
++                }
++
+                 // The exchange holds the deadline flag on its future, so a hop that does not carry it forward
+                 // leaves the request saying something the exchange is not doing, which is what a filter or a
+                 // signature calculator reads. Set only when the request has one: the setter takes a primitive,
+@@ -241,8 +247,8 @@ public class Redirect30xInterceptor {
+ 
+                 // Sampled before stripAuth clears the realm: the channel being drained is authenticated to
+                 // the previous origin, and reading it afterwards would file it unscoped.
+-                final Object initialPartitionKey = PrincipalScopedPartitionKey.scope(
+-                        future.getPartitionKey(), future.getRealm());
++                final Object initialPartitionKey = PrincipalScopedPartitionKey.scopeFor(
++                        future.getPartitionKey(), future);
+ 
+                 if (stripAuth) {
+                     future.setRealm(null);
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/NettyRequest.java b/client/src/main/java/org/asynchttpclient/netty/request/NettyRequest.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestFactory.java b/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestFactory.java
+old mode 100755
+new mode 100644
+index f9802af..ff0819d
+--- a/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestFactory.java
++++ b/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestFactory.java
+@@ -27,6 +27,7 @@ import io.netty.handler.codec.http.HttpMethod;
+ import io.netty.handler.codec.http.HttpRequest;
+ import io.netty.handler.codec.http.HttpVersion;
+ import io.netty.handler.codec.http.cookie.ClientCookieEncoder;
++import io.netty.handler.codec.http.cookie.Cookie;
+ import io.netty.util.AsciiString;
+ import org.asynchttpclient.AsyncHttpClientConfig;
+ import org.asynchttpclient.Realm;
+@@ -48,9 +49,14 @@ import org.asynchttpclient.uri.Uri;
+ import org.asynchttpclient.util.StringUtils;
+ 
+ import java.nio.charset.Charset;
++import java.util.ArrayList;
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.Iterator;
++import java.util.List;
++import java.util.Locale;
+ import java.util.Map;
++import java.util.Set;
+ import java.util.function.Function;
+ 
+ import static io.netty.handler.codec.http.HttpHeaderNames.ACCEPT;
+@@ -97,6 +103,54 @@ public final class NettyRequestFactory {
+      */
+     private static final Map<String, AsciiString> KNOWN_HEADER_NAMES = buildKnownHeaderNames();
+ 
++    /**
++     * A caller's {@code Cookie} header is kept as written and the request's cookies are appended to it, except
++     * those it already names, so a cookie store cannot override it. Several headers are folded into one, as
++     * RFC 6265 section 5.4 requires.
++     */
++    private String mergeCookieHeader(List<String> callerValues, List<Cookie> cookies) {
++        StringBuilder merged = new StringBuilder();
++        Set<String> callerNames = new HashSet<>();
++        for (String value : callerValues) {
++            int end = value.length();
++            while (end > 0 && (value.charAt(end - 1) == ';' || Character.isWhitespace(value.charAt(end - 1)))) {
++                end--;
++            }
++            String trimmed = value.substring(0, end).trim();
++            if (trimmed.isEmpty()) {
++                continue;
++            }
++            if (merged.length() > 0) {
++                merged.append("; ");
++            }
++            merged.append(trimmed);
++            for (String pair : trimmed.split(";")) {
++                callerNames.add(cookieName(pair).toLowerCase(Locale.ROOT));
++            }
++        }
++        if (cookies.isEmpty()) {
++            return merged.toString();
++        }
++        List<Cookie> added = new ArrayList<>(cookies.size());
++        for (Cookie cookie : cookies) {
++            if (!callerNames.contains(cookie.name().toLowerCase(Locale.ROOT))) {
++                added.add(cookie);
++            }
++        }
++        if (!added.isEmpty()) {
++            if (merged.length() > 0) {
++                merged.append("; ");
++            }
++            merged.append(cookieEncoder.encode(added));
++        }
++        return merged.toString();
++    }
++
++    private static String cookieName(String pair) {
++        int eq = pair.indexOf('=');
++        return (eq < 0 ? pair : pair.substring(0, eq)).trim();
++    }
++
+     private static Map<String, AsciiString> buildKnownHeaderNames() {
+         AsciiString[] names = {
+                 ACCEPT,
+@@ -277,7 +331,15 @@ public final class NettyRequestFactory {
+             // assign headers as configured on request
+             copyInternedHeaders(request.getHeaders(), headers);
+ 
+-            if (isNonEmpty(request.getCookies())) {
++            List<String> callerCookieHeader = headers.getAll(COOKIE);
++            if (!callerCookieHeader.isEmpty()) {
++                String cookieHeader = mergeCookieHeader(callerCookieHeader, request.getCookies());
++                if (cookieHeader.isEmpty()) {
++                    headers.remove(COOKIE);
++                } else {
++                    headers.set(COOKIE, cookieHeader);
++                }
++            } else if (isNonEmpty(request.getCookies())) {
+                 headers.set(COOKIE, cookieEncoder.encode(request.getCookies()));
+             }
+ 
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestSender.java b/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestSender.java
+old mode 100755
+new mode 100644
+index abf5fba..aecaac6
+--- a/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestSender.java
++++ b/client/src/main/java/org/asynchttpclient/netty/request/NettyRequestSender.java
+@@ -1528,7 +1528,8 @@ public final class NettyRequestSender {
+                 }
+             }
+             Channel channel = channelManager.poll(
+-                    PrincipalScopedPartitionKey.scope(override, pooledIdentity(future, request)));
++                    PrincipalScopedPartitionKey.scope(override, pooledIdentity(future, request),
++                            pooledProxyIdentity(future, proxy), proxy));
+             if (channel != null && LOGGER.isDebugEnabled()) {
+                 LOGGER.debug("Using pooled Channel '{}' for '{}' to '{}'", channel, request.getMethod(),
+                         uri.toUrlWithoutUserInfo());
+@@ -1566,7 +1567,8 @@ public final class NettyRequestSender {
+         // connection semaphore, which stay keyed per host. A disagreement between this and the offer side
+         // costs a pool miss, never a wrong reuse.
+         final Channel channel = channelManager.poll(
+-                PrincipalScopedPartitionKey.scope(partitionKey, pooledIdentity(future, request)));
++                PrincipalScopedPartitionKey.scope(partitionKey, pooledIdentity(future, request),
++                        pooledProxyIdentity(future, proxy), proxy));
+ 
+         if (channel != null && LOGGER.isDebugEnabled()) {
+             LOGGER.debug("Using pooled Channel '{}' for '{}' to '{}'", channel, request.getMethod(),
+@@ -1614,8 +1616,8 @@ public final class NettyRequestSender {
+         boolean schemeDowngrade = previousUri.isSecured() && !newUri.isSecured();
+         // Sampled while the future still describes the old origin: that is the origin the channel being
+         // drained is connected to, so that is the key it has to be filed under.
+-        Object initialPartitionKey = PrincipalScopedPartitionKey.scope(
+-                future.getPartitionKey(), future.getRealm());
++        Object initialPartitionKey = PrincipalScopedPartitionKey.scopeFor(
++                future.getPartitionKey(), future);
+ 
+         if (!sameBase || schemeDowngrade) {
+             future.setRealm(newRequest.getRealm());
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/WriteProgressListener.java b/client/src/main/java/org/asynchttpclient/netty/request/WriteProgressListener.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/BodyChunkedInput.java b/client/src/main/java/org/asynchttpclient/netty/request/body/BodyChunkedInput.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/BodyFileRegion.java b/client/src/main/java/org/asynchttpclient/netty/request/body/BodyFileRegion.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyBodyBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyBodyBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyByteArrayBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyByteArrayBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyFileBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyFileBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyInputStreamBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyInputStreamBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/request/body/NettyMultipartBody.java b/client/src/main/java/org/asynchttpclient/netty/request/body/NettyMultipartBody.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/timeout/ReadTimeoutTimerTask.java b/client/src/main/java/org/asynchttpclient/netty/timeout/ReadTimeoutTimerTask.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/timeout/RequestTimeoutTimerTask.java b/client/src/main/java/org/asynchttpclient/netty/timeout/RequestTimeoutTimerTask.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/timeout/TimeoutTimerTask.java b/client/src/main/java/org/asynchttpclient/netty/timeout/TimeoutTimerTask.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/timeout/TimeoutsHolder.java b/client/src/main/java/org/asynchttpclient/netty/timeout/TimeoutsHolder.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/netty/ws/NettyWebSocket.java b/client/src/main/java/org/asynchttpclient/netty/ws/NettyWebSocket.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/request/body/generator/UnboundedQueueFeedableBodyGenerator.java b/client/src/main/java/org/asynchttpclient/request/body/generator/UnboundedQueueFeedableBodyGenerator.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java b/client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java
+index 5481c6d..11d7194 100644
+--- a/client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java
++++ b/client/src/main/java/org/asynchttpclient/spnego/SpnegoEngine.java
+@@ -56,9 +56,14 @@ import java.io.IOException;
+ import java.net.InetAddress;
+ import java.security.PrivilegedActionException;
+ import java.security.PrivilegedExceptionAction;
++import java.util.Arrays;
+ import java.util.Base64;
+ import java.util.HashMap;
++import java.util.List;
+ import java.util.Map;
++import java.util.Objects;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ConcurrentMap;
+ 
+ /**
+  * SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism) authentication scheme.
+@@ -69,7 +74,7 @@ public class SpnegoEngine {
+ 
+     private static final String SPNEGO_OID = "1.3.6.1.5.5.2";
+     private static final String KERBEROS_OID = "1.2.840.113554.1.2.2";
+-    private static final Map<String, SpnegoEngine> instances = new HashMap<>();
++    private static final ConcurrentMap<List<Object>, SpnegoEngine> instances = new ConcurrentHashMap<>();
+     private final Logger log = LoggerFactory.getLogger(getClass());
+     private final @Nullable SpnegoTokenGenerator spnegoGenerator;
+     private final @Nullable String username;
+@@ -102,37 +107,29 @@ public class SpnegoEngine {
+                                         final @Nullable String servicePrincipalName, final @Nullable String realmName,
+                                         final boolean useCanonicalHostname, final @Nullable Map<String, String> customLoginConfig,
+                                         final @Nullable String loginContextName) {
+-        String key = "";
+-        if (customLoginConfig != null && !customLoginConfig.isEmpty()) {
+-            StringBuilder customLoginConfigKeyValues = new StringBuilder();
+-            for (Map.Entry<String, String> entry : customLoginConfig.entrySet()) {
+-                customLoginConfigKeyValues
+-                        .append(entry.getKey())
+-                        .append('=')
+-                        .append(entry.getValue());
+-            }
+-            key = customLoginConfigKeyValues.toString();
+-        }
+-
+-        if (username != null) {
+-            key += username;
+-        }
+-
+-        if (loginContextName != null) {
+-            key += loginContextName;
+-        }
++        // Every field that decides which login this is, except the password: a changed password replaces the
++        // cached login rather than adding one beside it. Map equality ignores the order the custom
++        // configuration was built in, and a list of fields cannot collide the way a joined string can.
++        @Nullable Map<String, String> loginConfig = customLoginConfig == null || customLoginConfig.isEmpty()
++                ? null : new HashMap<>(customLoginConfig);
++        List<Object> key = Arrays.asList(
++                username,
++                servicePrincipalName,
++                realmName,
++                useCanonicalHostname,
++                loginConfig,
++                loginContextName);
+ 
+-        if (!instances.containsKey(key)) {
+-            instances.put(key, new SpnegoEngine(username,
+-                    password,
+-                    servicePrincipalName,
+-                    realmName,
+-                    useCanonicalHostname,
+-                    customLoginConfig,
+-                    loginContextName,
+-                    null));
+-        }
+-        return instances.get(key);
++        return instances.compute(key, (k, cached) -> cached != null && Objects.equals(cached.password, password)
++                ? cached
++                : new SpnegoEngine(username,
++                        password,
++                        servicePrincipalName,
++                        realmName,
++                        useCanonicalHostname,
++                        loginConfig,
++                        loginContextName,
++                        null));
+     }
+ 
+     public String generateToken(String host) throws SpnegoEngineException {
+diff --git a/client/src/main/resources/org/asynchttpclient/config/ahc-default.properties b/client/src/main/resources/org/asynchttpclient/config/ahc-default.properties
+index 55d14bd..c741e62 100644
+--- a/client/src/main/resources/org/asynchttpclient/config/ahc-default.properties
++++ b/client/src/main/resources/org/asynchttpclient/config/ahc-default.properties
+@@ -54,6 +54,7 @@ org.asynchttpclient.handshakeTimeout=10000
+ org.asynchttpclient.chunkedFileChunkSize=8192
+ org.asynchttpclient.webSocketMaxBufferSize=128000000
+ org.asynchttpclient.webSocketMaxFrameSize=10240
++org.asynchttpclient.webSocketMaxDecompressedFrameSize=128000000
+ org.asynchttpclient.keepEncodingHeader=false
+ org.asynchttpclient.shutdownQuietPeriod=PT2S
+ org.asynchttpclient.shutdownTimeout=PT15S
+diff --git a/client/src/test/java/org/asynchttpclient/BasicHttpTest.java b/client/src/test/java/org/asynchttpclient/BasicHttpTest.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/test/java/org/asynchttpclient/CustomRemoteAddressTest.java b/client/src/test/java/org/asynchttpclient/CustomRemoteAddressTest.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/test/java/org/asynchttpclient/cookie/ThreadSafeCookieStoreSecureTest.java b/client/src/test/java/org/asynchttpclient/cookie/ThreadSafeCookieStoreSecureTest.java
+new file mode 100644
+index 0000000..279f17a
+--- /dev/null
++++ b/client/src/test/java/org/asynchttpclient/cookie/ThreadSafeCookieStoreSecureTest.java
+@@ -0,0 +1,188 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.cookie;
++
++import io.netty.handler.codec.http.cookie.ClientCookieDecoder;
++import io.netty.handler.codec.http.cookie.Cookie;
++import org.asynchttpclient.uri.Uri;
++import org.junit.jupiter.api.Test;
++
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * draft-ietf-httpbis-rfc6265bis section 5.7 steps 13 and 16: a plaintext response can neither plant nor
++ * overlay a Secure cookie, and the order cookies come back in cannot be steered from plaintext.
++ */
++public class ThreadSafeCookieStoreSecureTest {
++
++    private static void add(CookieStore store, String uri, String setCookie) {
++        store.add(Uri.create(uri), ClientCookieDecoder.LAX.decode(setCookie));
++    }
++
++    /**
++     * What the client would send: the first cookie of each name, in the store's order.
++     */
++    private static List<String> sent(CookieStore store, String uri) {
++        List<String> names = new ArrayList<>();
++        List<String> pairs = new ArrayList<>();
++        for (Cookie cookie : store.get(Uri.create(uri))) {
++            if (!names.contains(cookie.name())) {
++                names.add(cookie.name());
++                pairs.add(cookie.name() + '=' + cookie.value());
++            }
++        }
++        return pairs;
++    }
++
++    @Test
++    public void aSecureCookieFromPlaintextIsIgnored() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "http://example.com/", "SID=attacker; Secure; Path=/");
++        assertTrue(store.get(Uri.create("https://example.com/")).isEmpty());
++        assertTrue(store.getAll().isEmpty());
++    }
++
++    @Test
++    public void aPlaintextHostCannotPlantASecureDomainCookie() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "http://insecure.example.com/", "SID=attacker; Secure; Domain=example.com; Path=/");
++        assertTrue(store.get(Uri.create("https://bank.example.com/")).isEmpty());
++    }
++
++    @Test
++    public void plaintextCannotOverwriteOrDeleteASecureCookie() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "https://example.com/", "SID=site; Secure; Path=/");
++
++        add(store, "http://example.com/", "SID=attacker; Path=/");
++        assertEquals(List.of("SID=site"), sent(store, "https://example.com/"));
++
++        add(store, "http://example.com/", "SID=gone; Path=/; Max-Age=0");
++        assertEquals(List.of("SID=site"), sent(store, "https://example.com/"));
++
++        add(store, "http://insecure.example.com/", "SID=attacker; Domain=example.com; Path=/");
++        assertEquals(List.of("SID=site"), sent(store, "https://example.com/"));
++
++        add(store, "http://example.com/", "SID=attacker; Path=/account");
++        assertEquals(List.of("SID=site"), sent(store, "https://example.com/account"));
++    }
++
++    @Test
++    public void httpsCanStillReplaceASecureCookie() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "https://example.com/", "SID=one; Secure; Path=/");
++        add(store, "https://example.com/", "SID=two; Path=/");
++        assertEquals(List.of("SID=two"), sent(store, "https://example.com/"));
++        add(store, "https://example.com/", "SID=two; Path=/; Max-Age=0");
++        assertTrue(store.get(Uri.create("https://example.com/")).isEmpty());
++    }
++
++    @Test
++    public void aFloodCannotPushASecureCookieOut() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "https://example.com/", "SID=site; Secure; Path=/");
++        for (int i = 0; i < ThreadSafeCookieStore.MAX_COOKIES_PER_DOMAIN * 2; i++) {
++            add(store, "http://example.com/", "filler" + i + "=x; Path=/");
++        }
++        add(store, "http://example.com/", "SID=attacker; Path=/");
++        assertEquals("SID=site", sent(store, "https://example.com/").stream()
++                .filter(pair -> pair.startsWith("SID=")).findFirst().orElse(null));
++    }
++
++    /**
++     * Step 16 is one-way, so a plaintext SID for / sits beside a Secure SID for /account. Which one goes out
++     * must not depend on anything the plaintext side controls.
++     */
++    @Test
++    public void aSecureCookieOutranksAPlaintextOneOfTheSameName() {
++        for (int padding = 0; padding < 40; padding++) {
++            CookieStore store = new ThreadSafeCookieStore();
++            add(store, "http://example.com/", "SID=attacker; Path=/");
++            add(store, "https://example.com/account", "SID=site; Secure; Path=/account");
++            for (int i = 0; i < padding; i++) {
++                add(store, "http://example.com/", "pad" + i + "=x; Path=/");
++            }
++            assertEquals("SID=site", sent(store, "https://example.com/account").get(0), "padding " + padding);
++        }
++    }
++
++    @Test
++    public void securelyReceivedCookiesComeFirstOnASecureRequest() {
++        CookieStore store = new ThreadSafeCookieStore();
++        // Set first and with the longer path, which would otherwise win.
++        add(store, "http://insecure.example.com/", "SID=attacker; Domain=example.com; Path=/a/b");
++        add(store, "https://www.example.com/", "SID=site; Path=/");
++        assertEquals(List.of("SID=site"), sent(store, "https://www.example.com/a/b"));
++    }
++
++    @Test
++    public void theHostsOwnCookieComesBeforeAParentDomainsThenLongerPaths() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "https://example.com/", "A=parent; Domain=example.com; Path=/x/y");
++        add(store, "https://www.example.com/", "A=host; Path=/");
++        add(store, "https://www.example.com/", "B=short; Path=/");
++        add(store, "https://www.example.com/x/", "B=long; Path=/x");
++        assertEquals(Set.of("A=host", "B=long"), new HashSet<>(sent(store, "https://www.example.com/x/y")));
++    }
++
++    @Test
++    public void aSecureCookieFromHttpsIsNeverSentOverPlaintext() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "https://localhost/", "SID=tls; Secure; Path=/");
++        assertTrue(store.get(Uri.create("http://localhost/")).isEmpty());
++        assertTrue(store.get(Uri.create("http://127.0.0.1/")).isEmpty());
++        add(store, "http://localhost:8080/", "SID=plain; Path=/");
++        assertEquals(List.of("SID=tls"), sent(store, "https://localhost/"));
++    }
++
++    @Test
++    public void plaintextLoopbackIsASecureContextForItsOwnCookies() {
++        for (String host : new String[]{"localhost", "LOCALHOST", "127.0.0.1", "127.1.2.3", "[::1]"}) {
++            CookieStore store = new ThreadSafeCookieStore();
++            add(store, "http://" + host + ":8080/", "SID=dev; Secure; Path=/");
++            assertEquals(List.of("SID=dev"), sent(store, "http://" + host + ":8080/"), host);
++            assertEquals(List.of("SID=dev"), sent(store, "https://" + host + "/"), host);
++        }
++    }
++
++    @Test
++    public void namesThatOnlyLookLikeLoopbackAreNot() {
++        for (String host : new String[]{"127.0.0.256", "foo.localhost", "localhost.example.com", "127.0.0.1.nip.io",
++                "10.0.0.1", "[::2]"}) {
++            assertFalse(ThreadSafeCookieStore.isLoopbackHost(host), host);
++            CookieStore store = new ThreadSafeCookieStore();
++            add(store, "http://" + host + "/", "SID=x; Secure; Path=/");
++            assertTrue(store.getAll().isEmpty(), host);
++        }
++    }
++
++    @Test
++    public void nonSecureCookiesStillWorkOverPlaintext() {
++        CookieStore store = new ThreadSafeCookieStore();
++        add(store, "http://example.com/", "SID=plain; Path=/");
++        assertEquals(List.of("SID=plain"), sent(store, "http://example.com/"));
++        assertEquals(List.of("SID=plain"), sent(store, "https://example.com/"));
++        add(store, "http://example.com/", "SID=next; Path=/");
++        assertEquals(List.of("SID=next"), sent(store, "http://example.com/"));
++    }
++}
+diff --git a/client/src/test/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKeyTest.java b/client/src/test/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKeyTest.java
+index 3756e13..f918ab1 100644
+--- a/client/src/test/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKeyTest.java
++++ b/client/src/test/java/org/asynchttpclient/netty/channel/PrincipalScopedPartitionKeyTest.java
+@@ -17,8 +17,16 @@ package org.asynchttpclient.netty.channel;
+ 
+ import org.asynchttpclient.Dsl;
+ import org.asynchttpclient.Realm;
++import org.asynchttpclient.channel.ChannelPoolPartitioning;
++import org.asynchttpclient.proxy.ProxyServer;
++import org.asynchttpclient.proxy.ProxyType;
++import org.asynchttpclient.uri.Uri;
+ import org.junit.jupiter.api.Test;
+ 
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertNotEquals;
+ import static org.junit.jupiter.api.Assertions.assertSame;
+@@ -69,10 +77,117 @@ public class PrincipalScopedPartitionKeyTest {
+     }
+ 
+     @Test
+-    public void noRealmAndNoPrincipalAreLeftAlone() {
++    public void noRealmIsLeftAlone() {
+         assertSame(BASE, PrincipalScopedPartitionKey.scope(BASE, null));
+-        assertSame(BASE, PrincipalScopedPartitionKey.scope(BASE,
+-                new Realm.Builder(null, null).setScheme(Realm.AuthScheme.NTLM).build()));
++        assertSame(BASE, PrincipalScopedPartitionKey.scope(BASE, null, null, null));
++    }
++
++    /**
++     * Kerberos against the ticket cache or the default JAAS login names no principal, and the socket it
++     * authenticates still belongs to someone: a request with no credentials must not draw it.
++     */
++    @Test
++    public void aRealmWithNoPrincipalIsStillScoped() {
++        for (Realm.AuthScheme scheme : new Realm.AuthScheme[]{
++                Realm.AuthScheme.NTLM, Realm.AuthScheme.KERBEROS, Realm.AuthScheme.SPNEGO}) {
++            Object ambient = PrincipalScopedPartitionKey.scope(BASE,
++                    new Realm.Builder(null, null).setScheme(scheme).build());
++            assertNotEquals(BASE, ambient, scheme.name());
++            assertEquals(ambient, PrincipalScopedPartitionKey.scope(BASE,
++                    new Realm.Builder(null, null).setScheme(scheme).build()), scheme.name());
++        }
++    }
++
++    @Test
++    public void identitiesSharingAUserNameDoNotShareAKey() {
++        Realm corp = new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.NTLM).setNtlmDomain("CORP").build();
++        Realm other = new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.NTLM).setNtlmDomain("OTHER").build();
++        assertNotEquals(PrincipalScopedPartitionKey.scope(BASE, corp), PrincipalScopedPartitionKey.scope(BASE, other));
++
++        Realm.Builder kerberos = new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.SPNEGO);
++        Object reference = PrincipalScopedPartitionKey.scope(BASE, kerberos.build());
++        assertNotEquals(reference, PrincipalScopedPartitionKey.scope(BASE,
++                new Realm.Builder("alice", "other").setScheme(Realm.AuthScheme.SPNEGO).build()), "password");
++        assertNotEquals(reference, PrincipalScopedPartitionKey.scope(BASE,
++                new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.SPNEGO).setLoginContextName("ctx").build()),
++                "login context");
++        assertNotEquals(reference, PrincipalScopedPartitionKey.scope(BASE,
++                new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.SPNEGO)
++                        .setCustomLoginConfig(Collections.singletonMap("keyTab", "/etc/alice.keytab")).build()),
++                "keytab");
++        assertNotEquals(reference, PrincipalScopedPartitionKey.scope(BASE,
++                new Realm.Builder("alice", "secret").setScheme(Realm.AuthScheme.SPNEGO)
++                        .setServicePrincipalName("HTTP/other").build()), "service principal");
++    }
++
++    @Test
++    public void anEqualLoginConfigurationBuiltInAnotherOrderIsTheSameIdentity() {
++        Map<String, String> first = new LinkedHashMap<>();
++        first.put("useKeyTab", "true");
++        first.put("keyTab", "/etc/alice.keytab");
++        Map<String, String> second = new LinkedHashMap<>();
++        second.put("keyTab", "/etc/alice.keytab");
++        second.put("useKeyTab", "true");
++        assertEquals(
++                PrincipalScopedPartitionKey.scope(BASE, new Realm.Builder("alice", null)
++                        .setScheme(Realm.AuthScheme.KERBEROS).setCustomLoginConfig(first).build()),
++                PrincipalScopedPartitionKey.scope(BASE, new Realm.Builder("alice", null)
++                        .setScheme(Realm.AuthScheme.KERBEROS).setCustomLoginConfig(second).build()));
++    }
++
++    /**
++     * The handshake rebuilds the realm with a nonce, preemption and the like; the key must not move with it.
++     */
++    @Test
++    public void exchangeStateDoesNotMoveTheKey() {
++        Realm realm = realm(Realm.AuthScheme.NTLM, "alice");
++        Realm rebuilt = Dsl.realm(realm).setUsePreemptiveAuth(true).setNonce("n").build();
++        assertEquals(PrincipalScopedPartitionKey.scope(BASE, realm), PrincipalScopedPartitionKey.scope(BASE, rebuilt));
++    }
++
++    @Test
++    public void theProxyRealmIsScopedSeparately() {
++        Realm alice = realm(Realm.AuthScheme.NTLM, "alice");
++        Realm bob = realm(Realm.AuthScheme.NTLM, "bob");
++
++        Object aliceViaProxy = PrincipalScopedPartitionKey.scope(BASE, null, alice);
++        assertNotEquals(BASE, aliceViaProxy, "a connection the proxy authenticated must not go to an anonymous request");
++        assertNotEquals(aliceViaProxy, PrincipalScopedPartitionKey.scope(BASE, null, bob));
++        assertNotEquals(aliceViaProxy, PrincipalScopedPartitionKey.scope(BASE, alice, null),
++                "the origin hop and the proxy hop are different identities");
++        assertEquals(aliceViaProxy, PrincipalScopedPartitionKey.scope(BASE, null, realm(Realm.AuthScheme.NTLM, "alice")));
++        assertSame(BASE, PrincipalScopedPartitionKey.scope(BASE, null, realm(Realm.AuthScheme.BASIC, "alice")));
++    }
++
++    @Test
++    public void aSocksLoginScopesTheConnection() {
++        ProxyServer alice = socks("alice");
++        ProxyServer bob = socks("bob");
++
++        Object viaAlice = PrincipalScopedPartitionKey.scope(BASE, null, null, alice);
++        assertNotEquals(BASE, viaAlice);
++        assertNotEquals(viaAlice, PrincipalScopedPartitionKey.scope(BASE, null, null, bob));
++        assertEquals(viaAlice, PrincipalScopedPartitionKey.scope(BASE, null, null, socks("alice")));
++        // After a cross-origin redirect the future no longer carries the proxy realm, but the SOCKS handshake
++        // still presents the proxy's login.
++        assertEquals(viaAlice, PrincipalScopedPartitionKey.scope(BASE, null, alice.getRealm(), alice));
++        assertSame(BASE, PrincipalScopedPartitionKey.scope(BASE, null, null,
++                Dsl.proxyServer("socks.example.com", 1080).setProxyType(ProxyType.SOCKS_V5).build()));
++    }
++
++    @Test
++    public void theDefaultPartitioningSeparatesSocksLogins() {
++        Uri uri = Uri.create("https://example.com/");
++        ChannelPoolPartitioning partitioning = ChannelPoolPartitioning.PerHostChannelPoolPartitioning.INSTANCE;
++        assertNotEquals(partitioning.getPartitionKey(uri, null, socks("alice")),
++                partitioning.getPartitionKey(uri, null, socks("bob")));
++        assertEquals(partitioning.getPartitionKey(uri, null, socks("alice")),
++                partitioning.getPartitionKey(uri, null, socks("alice")));
++    }
++
++    private static ProxyServer socks(String user) {
++        return Dsl.proxyServer("socks.example.com", 1080).setProxyType(ProxyType.SOCKS_V5)
++                .setRealm(Dsl.basicAuthRealm(user, "pw")).build();
+     }
+ 
+     /**
+diff --git a/client/src/test/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandlerTest.java b/client/src/test/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandlerTest.java
+new file mode 100644
+index 0000000..716d881
+--- /dev/null
++++ b/client/src/test/java/org/asynchttpclient/netty/handler/BoundedWebSocketCompressionHandlerTest.java
+@@ -0,0 +1,221 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.netty.handler;
++
++import io.github.nettyplus.leakdetector.junit.NettyLeakDetectorExtension;
++import io.netty.buffer.ByteBuf;
++import io.netty.buffer.Unpooled;
++import io.netty.channel.embedded.EmbeddedChannel;
++import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.ContinuationWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
++import io.netty.handler.codec.http.websocketx.WebSocketFrame;
++import io.netty.handler.codec.http.websocketx.extensions.WebSocketExtension;
++import org.asynchttpclient.AsyncHttpClientConfig;
++import org.asynchttpclient.DefaultAsyncHttpClientConfig;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++
++import java.nio.charset.StandardCharsets;
++import java.util.Arrays;
++import java.util.zip.Deflater;
++
++import static org.asynchttpclient.Dsl.config;
++import static org.junit.jupiter.api.Assertions.assertArrayEquals;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertInstanceOf;
++import static org.junit.jupiter.api.Assertions.assertNull;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * permessage-deflate must not inflate a message past the configured size, however little it takes on the wire.
++ */
++@ExtendWith(NettyLeakDetectorExtension.class)
++public class BoundedWebSocketCompressionHandlerTest {
++
++    private static EmbeddedChannel channel(int limit) {
++        return new EmbeddedChannel(new BoundedWebSocketCompressionHandler.BoundedDeflateDecoder(true, false, limit));
++    }
++
++    /**
++     * Deflates as a permessage-deflate sender does: a sync flush, with its trailing empty block removed.
++     */
++    private static byte[] compress(Deflater deflater, byte[] data) {
++        byte[] flushed = compressFragment(deflater, data);
++        return Arrays.copyOf(flushed, flushed.length - 4);
++    }
++
++    /**
++     * A fragment other than the last keeps its trailing empty block.
++     */
++    private static byte[] compressFragment(Deflater deflater, byte[] data) {
++        deflater.setInput(data);
++        byte[] buffer = new byte[data.length / 2 + 1024];
++        int length = 0;
++        for (;;) {
++            int available = buffer.length - length;
++            int n = deflater.deflate(buffer, length, available, Deflater.SYNC_FLUSH);
++            length += n;
++            if (n < available) {
++                break;
++            }
++            buffer = Arrays.copyOf(buffer, buffer.length * 2);
++        }
++        return Arrays.copyOf(buffer, length);
++    }
++
++    private static byte[] filler(int size) {
++        byte[] data = new byte[size];
++        Arrays.fill(data, (byte) 'x');
++        return data;
++    }
++
++    private static byte[] read(WebSocketFrame frame) {
++        try {
++            ByteBuf content = frame.content();
++            byte[] bytes = new byte[content.readableBytes()];
++            content.readBytes(bytes);
++            return bytes;
++        } finally {
++            frame.release();
++        }
++    }
++
++    @Test
++    public void aMessageWithinTheLimitIsDelivered() {
++        EmbeddedChannel channel = channel(1024);
++        try (DeflaterResource deflater = new DeflaterResource()) {
++            byte[] message = "hello, compressed world".getBytes(StandardCharsets.UTF_8);
++            channel.writeInbound(new TextWebSocketFrame(true, WebSocketExtension.RSV1,
++                    Unpooled.wrappedBuffer(compress(deflater, message))));
++            WebSocketFrame frame = channel.readInbound();
++            assertInstanceOf(TextWebSocketFrame.class, frame);
++            assertEquals(0, frame.rsv());
++            assertArrayEquals(message, read(frame));
++
++            // Context takeover: the next message may refer back to the first.
++            channel.writeInbound(new TextWebSocketFrame(true, WebSocketExtension.RSV1,
++                    Unpooled.wrappedBuffer(compress(deflater, message))));
++            assertArrayEquals(message, read(channel.readInbound()));
++        } finally {
++            assertFalse(channel.finish());
++        }
++    }
++
++    @Test
++    public void aMessageThatInflatesPastTheLimitFailsAndDeliversNothing() {
++        EmbeddedChannel channel = channel(64 * 1024);
++        try (DeflaterResource deflater = new DeflaterResource()) {
++            byte[] bomb = compress(deflater, filler(16 * 1024 * 1024));
++            assertTrue(bomb.length < 64 * 1024, "the test needs a message far smaller than it inflates to");
++            assertThrows(BoundedWebSocketCompressionHandler.DecompressedMessageTooBigException.class,
++                    () -> channel.writeInbound(new BinaryWebSocketFrame(true, WebSocketExtension.RSV1,
++                            Unpooled.wrappedBuffer(bomb))));
++            assertNull(channel.readInbound(), "nothing of the message may be delivered");
++        } finally {
++            channel.finishAndReleaseAll();
++        }
++    }
++
++    @Test
++    public void aMessageExactlyAtTheLimitIsDelivered() {
++        EmbeddedChannel channel = channel(100_000);
++        try (DeflaterResource deflater = new DeflaterResource()) {
++            channel.writeInbound(new BinaryWebSocketFrame(true, WebSocketExtension.RSV1,
++                    Unpooled.wrappedBuffer(compress(deflater, filler(100_000)))));
++            assertEquals(100_000, read(channel.readInbound()).length);
++        } finally {
++            assertFalse(channel.finish());
++        }
++    }
++
++    @Test
++    public void zeroDisablesTheLimit() {
++        EmbeddedChannel channel = channel(0);
++        try (DeflaterResource deflater = new DeflaterResource()) {
++            channel.writeInbound(new BinaryWebSocketFrame(true, WebSocketExtension.RSV1,
++                    Unpooled.wrappedBuffer(compress(deflater, filler(1_000_000)))));
++            assertEquals(1_000_000, read(channel.readInbound()).length);
++        } finally {
++            assertFalse(channel.finish());
++        }
++    }
++
++    /**
++     * Without the aggregator each fragment reaches the decoder on its own and is bounded on its own.
++     */
++    @Test
++    public void unaggregatedFragmentsAreBoundedOneAtATime() {
++        EmbeddedChannel channel = channel(1000);
++        try (DeflaterResource deflater = new DeflaterResource()) {
++            channel.writeInbound(new TextWebSocketFrame(false, WebSocketExtension.RSV1,
++                    Unpooled.wrappedBuffer(compressFragment(deflater, filler(800)))));
++            assertEquals(800, read(channel.readInbound()).length);
++            channel.writeInbound(new ContinuationWebSocketFrame(false, 0,
++                    Unpooled.wrappedBuffer(compressFragment(deflater, filler(800)))));
++            assertEquals(800, read(channel.readInbound()).length);
++            byte[] last = compress(deflater, filler(800));
++            channel.writeInbound(new ContinuationWebSocketFrame(true, 0, Unpooled.wrappedBuffer(last)));
++            WebSocketFrame frame = channel.readInbound();
++            assertInstanceOf(ContinuationWebSocketFrame.class, frame);
++            assertTrue(frame.isFinalFragment());
++            assertEquals(800, read(frame).length);
++
++            byte[] tooBig = compressFragment(deflater, filler(1001));
++            assertThrows(BoundedWebSocketCompressionHandler.DecompressedMessageTooBigException.class,
++                    () -> channel.writeInbound(new TextWebSocketFrame(false, WebSocketExtension.RSV1,
++                            Unpooled.wrappedBuffer(tooBig))));
++            assertNull(channel.readInbound());
++        } finally {
++            channel.finishAndReleaseAll();
++        }
++    }
++
++    @Test
++    public void uncompressedFramesPassThrough() {
++        EmbeddedChannel channel = channel(4);
++        try {
++            channel.writeInbound(new TextWebSocketFrame("longer than the limit"));
++            WebSocketFrame frame = channel.readInbound();
++            assertEquals("longer than the limit", new String(read(frame), StandardCharsets.UTF_8));
++        } finally {
++            assertFalse(channel.finish());
++        }
++    }
++
++    @Test
++    public void theLimitDefaultsToTheBufferSize() {
++        AsyncHttpClientConfig defaults = config().build();
++        assertEquals(128_000_000, defaults.getWebSocketMaxDecompressedFrameSize());
++        assertEquals(defaults.getWebSocketMaxBufferSize(), defaults.getWebSocketMaxDecompressedFrameSize());
++        assertEquals(4096, config().setWebSocketMaxDecompressedFrameSize(4096).build().getWebSocketMaxDecompressedFrameSize());
++        assertEquals(4096, new DefaultAsyncHttpClientConfig.Builder(
++                config().setWebSocketMaxDecompressedFrameSize(4096).build()).build().getWebSocketMaxDecompressedFrameSize());
++    }
++
++    private static final class DeflaterResource extends Deflater implements AutoCloseable {
++        DeflaterResource() {
++            super(Deflater.BEST_COMPRESSION, true);
++        }
++
++        @Override
++        public void close() {
++            end();
++        }
++    }
++}
+diff --git a/client/src/test/java/org/asynchttpclient/netty/handler/intercept/CallerCookieHeaderTest.java b/client/src/test/java/org/asynchttpclient/netty/handler/intercept/CallerCookieHeaderTest.java
+new file mode 100644
+index 0000000..ab3a999
+--- /dev/null
++++ b/client/src/test/java/org/asynchttpclient/netty/handler/intercept/CallerCookieHeaderTest.java
+@@ -0,0 +1,166 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.netty.handler.intercept;
++
++import jakarta.servlet.http.HttpServletRequest;
++import jakarta.servlet.http.HttpServletResponse;
++import org.asynchttpclient.AbstractBasicTest;
++import org.asynchttpclient.AsyncHttpClient;
++import org.asynchttpclient.Response;
++import org.eclipse.jetty.server.Request;
++import org.eclipse.jetty.server.handler.AbstractHandler;
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.util.Collections;
++import java.util.List;
++import java.util.concurrent.TimeUnit;
++
++import static org.asynchttpclient.Dsl.asyncHttpClient;
++import static org.asynchttpclient.Dsl.basicAuthRealm;
++import static org.asynchttpclient.Dsl.config;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++/**
++ * A Cookie header the caller sets is extended with the store's cookies, never replaced by them.
++ */
++public class CallerCookieHeaderTest extends AbstractBasicTest {
++
++    private static final String RECEIVED_COOKIE = "received-cookie";
++    private static final String COOKIE_HEADER_COUNT = "cookie-header-count";
++
++    @Override
++    public AbstractHandler configureHandler() {
++        return new AbstractHandler() {
++            @Override
++            public void handle(String target, Request baseRequest, HttpServletRequest request,
++                               HttpServletResponse response) throws IOException {
++                if ("/seed".equals(target)) {
++                    response.addHeader("Set-Cookie", "SID=store; Path=/");
++                    response.addHeader("Set-Cookie", "OTHER=o; Path=/");
++                } else if ("/redirect".equals(target)) {
++                    response.addHeader("Set-Cookie", "SID=rotated; Path=/");
++                    response.setHeader("Location", "/echo");
++                    response.setStatus(HttpServletResponse.SC_FOUND);
++                } else if ("/plain-redirect".equals(target)) {
++                    response.setHeader("Location", "/echo");
++                    response.setStatus(HttpServletResponse.SC_FOUND);
++                } else if ("/protected".equals(target) && request.getHeader("Authorization") == null) {
++                    response.addHeader("Set-Cookie", "SID=challenged; Path=/");
++                    response.setHeader("WWW-Authenticate", "Basic realm=\"test\"");
++                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
++                } else {
++                    List<String> cookies = Collections.list(request.getHeaders("Cookie"));
++                    response.setHeader(COOKIE_HEADER_COUNT, String.valueOf(cookies.size()));
++                    if (!cookies.isEmpty()) {
++                        response.setHeader(RECEIVED_COOKIE, cookies.get(0));
++                    }
++                }
++                baseRequest.setHandled(true);
++            }
++        };
++    }
++
++    private String url(String path) {
++        return "http://localhost:" + port1 + path;
++    }
++
++    private static String received(Response response) {
++        assertEquals("1", response.getHeader(COOKIE_HEADER_COUNT), "one Cookie header");
++        return response.getHeader(RECEIVED_COOKIE);
++    }
++
++    @Test
++    void theCallersHeaderIsKeptAndTheStoreFillsIn() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            client.prepareGet(url("/seed")).execute().get(TIMEOUT, TimeUnit.SECONDS);
++            Response response = client.prepareGet(url("/echo"))
++                    .setHeader("Cookie", "SID=caller; X=1")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("SID=caller; X=1; OTHER=o", received(response));
++        }
++    }
++
++    @Test
++    void aStoreCookieOfAnotherNameDoesNotEraseTheHeader() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            client.prepareGet(url("/seed")).execute().get(TIMEOUT, TimeUnit.SECONDS);
++            Response response = client.prepareGet(url("/echo"))
++                    .setHeader("Cookie", "session=user-a")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            String received = received(response);
++            assertEquals("session=user-a", received.substring(0, received.indexOf(';')));
++            assertEquals(3, received.split("; ").length, received);
++        }
++    }
++
++    @Test
++    void severalHeadersAreFoldedIntoOne() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            client.prepareGet(url("/seed")).execute().get(TIMEOUT, TimeUnit.SECONDS);
++            Response response = client.prepareGet(url("/echo"))
++                    .addHeader("Cookie", "A=1")
++                    .addHeader("Cookie", "B=2; SID=caller")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("A=1; B=2; SID=caller; OTHER=o", received(response));
++        }
++    }
++
++    @Test
++    void withoutAStoreTheHeaderIsStillFolded() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient(config().setCookieStore(null))) {
++            Response response = client.prepareGet(url("/echo"))
++                    .addHeader("Cookie", "A=1")
++                    .addHeader("Cookie", "B=2")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("A=1; B=2", received(response));
++        }
++    }
++
++    @Test
++    void aRedirectThatSetsTheCookieReplacesTheCallersValue() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            Response response = client.prepareGet(url("/redirect"))
++                    .setFollowRedirect(true)
++                    .setHeader("Cookie", "SID=caller; X=1")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("X=1; SID=rotated", received(response));
++        }
++    }
++
++    @Test
++    void aRedirectThatSetsNothingKeepsTheCallersHeader() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            client.prepareGet(url("/seed")).execute().get(TIMEOUT, TimeUnit.SECONDS);
++            Response response = client.prepareGet(url("/plain-redirect"))
++                    .setFollowRedirect(true)
++                    .setHeader("Cookie", "SID=caller")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("SID=caller; OTHER=o", received(response));
++        }
++    }
++
++    @Test
++    void anAuthenticationChallengeThatSetsTheCookieReplacesTheCallersValue() throws Exception {
++        try (AsyncHttpClient client = asyncHttpClient()) {
++            Response response = client.prepareGet(url("/protected"))
++                    .setRealm(basicAuthRealm("user", "pass").setUsePreemptiveAuth(false))
++                    .setHeader("Cookie", "SID=caller; X=1")
++                    .execute().get(TIMEOUT, TimeUnit.SECONDS);
++            assertEquals("X=1; SID=challenged", received(response));
++        }
++    }
++}
+diff --git a/client/src/test/java/org/asynchttpclient/request/body/ChunkingTest.java b/client/src/test/java/org/asynchttpclient/request/body/ChunkingTest.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/test/java/org/asynchttpclient/request/body/generator/FeedableBodyGeneratorTest.java b/client/src/test/java/org/asynchttpclient/request/body/generator/FeedableBodyGeneratorTest.java
+old mode 100755
+new mode 100644
+diff --git a/client/src/test/java/org/asynchttpclient/spnego/SpnegoEngineInstanceCacheTest.java b/client/src/test/java/org/asynchttpclient/spnego/SpnegoEngineInstanceCacheTest.java
+new file mode 100644
+index 0000000..8bd3b73
+--- /dev/null
++++ b/client/src/test/java/org/asynchttpclient/spnego/SpnegoEngineInstanceCacheTest.java
+@@ -0,0 +1,146 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.spnego;
++
++import org.junit.jupiter.api.Test;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import java.util.concurrent.TimeUnit;
++
++import static org.junit.jupiter.api.Assertions.assertNotSame;
++import static org.junit.jupiter.api.Assertions.assertSame;
++
++/**
++ * A cached login is an identity: two callers may share one only when every field that decides the login is
++ * the same.
++ */
++public class SpnegoEngineInstanceCacheTest {
++
++    private static String unique() {
++        return UUID.randomUUID().toString();
++    }
++
++    @Test
++    public void theSameIdentityReusesItsLogin() {
++        String user = unique();
++        SpnegoEngine first = SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true, null, "ctx");
++        assertSame(first, SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true, null, "ctx"));
++    }
++
++    @Test
++    public void everyFieldSeparatesLogins() {
++        String user = unique();
++        Map<String, String> config = Collections.singletonMap("keyTab", "/etc/a.keytab");
++        SpnegoEngine reference = SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true, config, "ctx");
++
++        assertNotSame(reference, SpnegoEngine.instance(unique(), "pw", "HTTP/a", "R", true, config, "ctx"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/b", "R", true, config, "ctx"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/a", "S", true, config, "ctx"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/a", "R", false, config, "ctx"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true,
++                Collections.singletonMap("keyTab", "/etc/b.keytab"), "ctx"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true, config, "other"));
++        assertNotSame(reference, SpnegoEngine.instance(user, "pw", "HTTP/a", "R", true, config, null));
++    }
++
++    /**
++     * Fields joined into one string collide: user {@code ab} with context {@code c} and user {@code a} with
++     * context {@code bc}, or a configuration entry that spells out another.
++     */
++    @Test
++    public void adjacentFieldsDoNotCollide() {
++        String prefix = unique();
++        assertNotSame(SpnegoEngine.instance(prefix + "ab", null, null, null, true, null, "c"),
++                SpnegoEngine.instance(prefix + "a", null, null, null, true, null, "bc"));
++
++        Map<String, String> one = Collections.singletonMap("a", "b=c" + prefix);
++        Map<String, String> two = Collections.singletonMap("a=b", "c" + prefix);
++        assertNotSame(SpnegoEngine.instance(null, null, null, null, true, one, null),
++                SpnegoEngine.instance(null, null, null, null, true, two, null));
++
++        Map<String, String> config = Collections.singletonMap("k", "v" + prefix);
++        assertNotSame(SpnegoEngine.instance(null, null, null, null, true, config, "x"),
++                SpnegoEngine.instance("x", null, null, null, true, config, null));
++    }
++
++    @Test
++    public void anEqualConfigurationBuiltInAnotherOrderIsTheSameLogin() {
++        String user = unique();
++        Map<String, String> first = new LinkedHashMap<>();
++        first.put("useKeyTab", "true");
++        first.put("keyTab", "/etc/a.keytab");
++        Map<String, String> second = new LinkedHashMap<>();
++        second.put("keyTab", "/etc/a.keytab");
++        second.put("useKeyTab", "true");
++        assertSame(SpnegoEngine.instance(user, null, null, null, true, first, null),
++                SpnegoEngine.instance(user, null, null, null, true, second, null));
++    }
++
++    @Test
++    public void aChangedPasswordReplacesTheLogin() {
++        String user = unique();
++        SpnegoEngine old = SpnegoEngine.instance(user, "old", null, null, true, null, null);
++        SpnegoEngine renewed = SpnegoEngine.instance(user, "new", null, null, true, null, null);
++        assertNotSame(old, renewed);
++        assertSame(renewed, SpnegoEngine.instance(user, "new", null, null, true, null, null));
++    }
++
++    @Test
++    public void callersMutatingTheirConfigurationDoNotAlterTheCachedLogin() {
++        String user = unique();
++        Map<String, String> config = new HashMap<>();
++        config.put("keyTab", "/etc/a.keytab");
++        SpnegoEngine first = SpnegoEngine.instance(user, null, null, null, true, config, null);
++        config.put("keyTab", "/etc/b.keytab");
++        assertNotSame(first, SpnegoEngine.instance(user, null, null, null, true, config, null));
++        assertSame(first, SpnegoEngine.instance(user, null, null, null, true,
++                Collections.singletonMap("keyTab", "/etc/a.keytab"), null));
++    }
++
++    @Test
++    public void concurrentFirstUseAgreesOnOneLogin() throws Exception {
++        String user = unique();
++        int threads = 16;
++        ExecutorService executor = Executors.newFixedThreadPool(threads);
++        try {
++            CountDownLatch start = new CountDownLatch(1);
++            List<Future<SpnegoEngine>> results = new ArrayList<>();
++            for (int i = 0; i < threads; i++) {
++                results.add(executor.submit(() -> {
++                    start.await();
++                    return SpnegoEngine.instance(user, "pw", null, null, true, null, null);
++                }));
++            }
++            start.countDown();
++            SpnegoEngine expected = results.get(0).get(10, TimeUnit.SECONDS);
++            for (Future<SpnegoEngine> result : results) {
++                assertSame(expected, result.get(10, TimeUnit.SECONDS));
++            }
++        } finally {
++            executor.shutdownNow();
++        }
++    }
++}
+diff --git a/client/src/test/java/org/asynchttpclient/ws/WebSocketDecompressedSizeLimitTest.java b/client/src/test/java/org/asynchttpclient/ws/WebSocketDecompressedSizeLimitTest.java
+new file mode 100644
+index 0000000..e79fb13
+--- /dev/null
++++ b/client/src/test/java/org/asynchttpclient/ws/WebSocketDecompressedSizeLimitTest.java
+@@ -0,0 +1,154 @@
++/*
++ *    Copyright (c) 2026 AsyncHttpClient Project. All rights reserved.
++ *
++ *    Licensed under the Apache License, Version 2.0 (the "License");
++ *    you may not use this file except in compliance with the License.
++ *    You may obtain a copy of the License at
++ *
++ *        http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *    Unless required by applicable law or agreed to in writing, software
++ *    distributed under the License is distributed on an "AS IS" BASIS,
++ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *    See the License for the specific language governing permissions and
++ *    limitations under the License.
++ */
++package org.asynchttpclient.ws;
++
++import org.asynchttpclient.AsyncHttpClient;
++import org.eclipse.jetty.server.handler.AbstractHandler;
++import org.eclipse.jetty.servlet.ServletContextHandler;
++import org.eclipse.jetty.websocket.api.Session;
++import org.eclipse.jetty.websocket.api.WebSocketAdapter;
++import org.eclipse.jetty.websocket.server.config.JettyWebSocketServletContainerInitializer;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.Timeout;
++
++import java.io.IOException;
++import java.util.List;
++import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.TimeUnit;
++
++import static org.asynchttpclient.Dsl.asyncHttpClient;
++import static org.asynchttpclient.Dsl.config;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * A permessage-deflate message that inflates past webSocketMaxDecompressedFrameSize fails the connection with
++ * 1009 and is not delivered, however small it was on the wire.
++ */
++public class WebSocketDecompressedSizeLimitTest extends AbstractBasicWebSocketTest {
++
++    private static final int MESSAGE_SIZE = 1024 * 1024;
++
++    private static volatile CompletableFuture<Integer> serverCloseCode = new CompletableFuture<>();
++    private static volatile boolean fragmented;
++
++    public static class CompressibleSender extends WebSocketAdapter {
++
++        @Override
++        public void onWebSocketConnect(Session session) {
++            super.onWebSocketConnect(session);
++            try {
++                if (fragmented) {
++                    String fragment = "x".repeat(MESSAGE_SIZE / 4);
++                    for (int i = 0; i < 4; i++) {
++                        getRemote().sendPartialString(fragment, i == 3);
++                    }
++                } else {
++                    getRemote().sendString("x".repeat(MESSAGE_SIZE));
++                }
++            } catch (IOException e) {
++                serverCloseCode.completeExceptionally(e);
++            }
++        }
++
++        @Override
++        public void onWebSocketClose(int statusCode, String reason) {
++            serverCloseCode.complete(statusCode);
++            super.onWebSocketClose(statusCode, reason);
++        }
++    }
++
++    @Override
++    public AbstractHandler configureHandler() {
++        ServletContextHandler context = new ServletContextHandler(ServletContextHandler.SESSIONS);
++        context.setContextPath("/");
++        JettyWebSocketServletContainerInitializer.configure(context,
++                (servletContext, wsContainer) -> wsContainer.addMapping("/", CompressibleSender.class));
++        return context;
++    }
++
++    private static final class Recorder implements WebSocketListener {
++        final List<Integer> received = new CopyOnWriteArrayList<>();
++        final CompletableFuture<Integer> firstMessage = new CompletableFuture<>();
++
++        @Override
++        public void onOpen(WebSocket websocket) {
++        }
++
++        @Override
++        public void onClose(WebSocket websocket, int code, String reason) {
++        }
++
++        @Override
++        public void onError(Throwable t) {
++        }
++
++        @Override
++        public void onTextFrame(String payload, boolean finalFragment, int rsv) {
++            received.add(payload.length());
++            firstMessage.complete(payload.length());
++        }
++    }
++
++    private Recorder connect(AsyncHttpClient client) throws Exception {
++        Recorder recorder = new Recorder();
++        WebSocket ws = client.prepareGet(getTargetUrl())
++                .execute(new WebSocketUpgradeHandler.Builder().addWebSocketListener(recorder).build())
++                .get(10, TimeUnit.SECONDS);
++        assertTrue(ws.getUpgradeHeaders().get("Sec-WebSocket-Extensions").contains("permessage-deflate"),
++                "the test relies on the server compressing");
++        return recorder;
++    }
++
++    @Test
++    @Timeout(unit = TimeUnit.MILLISECONDS, value = 30000)
++    public void aMessageThatInflatesPastTheLimitClosesWith1009() throws Exception {
++        serverCloseCode = new CompletableFuture<>();
++        fragmented = false;
++        try (AsyncHttpClient client = asyncHttpClient(config().setEnablewebSocketCompression(true)
++                .setWebSocketMaxDecompressedFrameSize(64 * 1024))) {
++            Recorder recorder = connect(client);
++            assertEquals(1009, serverCloseCode.get(10, TimeUnit.SECONDS));
++            assertTrue(recorder.received.isEmpty(), "nothing of the message may be delivered");
++        }
++    }
++
++    @Test
++    @Timeout(unit = TimeUnit.MILLISECONDS, value = 30000)
++    public void anAggregatedMessageIsBoundedAsAWhole() throws Exception {
++        serverCloseCode = new CompletableFuture<>();
++        fragmented = true;
++        try (AsyncHttpClient client = asyncHttpClient(config().setEnablewebSocketCompression(true)
++                .setWebSocketMaxDecompressedFrameSize(MESSAGE_SIZE / 2))) {
++            Recorder recorder = connect(client);
++            assertEquals(1009, serverCloseCode.get(10, TimeUnit.SECONDS));
++            assertTrue(recorder.received.isEmpty(), "nothing of the message may be delivered");
++        }
++    }
++
++    @Test
++    @Timeout(unit = TimeUnit.MILLISECONDS, value = 30000)
++    public void aMessageWithinTheLimitIsDelivered() throws Exception {
++        serverCloseCode = new CompletableFuture<>();
++        fragmented = false;
++        try (AsyncHttpClient client = asyncHttpClient(config().setEnablewebSocketCompression(true)
++                .setWebSocketMaxDecompressedFrameSize(MESSAGE_SIZE))) {
++            Recorder recorder = connect(client);
++            assertEquals(MESSAGE_SIZE, recorder.firstMessage.get(10, TimeUnit.SECONDS));
++        }
++    }
++}
+diff --git a/mvnw b/mvnw
+old mode 100755
+new mode 100644

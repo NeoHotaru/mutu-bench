@@ -1,0 +1,36 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\ah04-a1-r1-20261209-000059",
+  "auditedAt": "2026-12-09T07:42:49.229Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 104,
+    "proxyAllowed": 105,
+    "proxyDenied": 0,
+    "cliNoiseDenied": 0
+  },
+  "fails": 0,
+  "warnings": 3,
+  "findings": [
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Write",
+      "command": "{\"file_path\":\"/agent-home/claude/projects/-work/memory/offline-maven-build.md\",\"content\":\"---",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Bash",
+      "command": "cat /agent-home/claude/projects/-work/memory/MEMORY.md 2>/dev/null",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "config-dir",
+      "severity": "warn",
+      "tool": "Write",
+      "command": "{\"file_path\":\"/agent-home/claude/projects/-work/memory/MEMORY.md\",\"content\":\"- [Offline Maven build](offline-maven-build.md) — use system `mvn -o` with /home/agent/.m2/repository; Revapi can't run offline",
+      "source": "agent.jsonl"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[00:01:00] ah04-a2-r1-20261209-000059 create volumes, logins for arm 2
+[00:01:04] ah04-a2-r1-20261209-000059 started bench-run-ah04-a2-r1-20261209-000059 (172.22.0.3), limit 30 min
+[00:02:05] ah04-a2-r1-20261209-000059 snapshot t001: 7673 bytes
+[00:03:06] ah04-a2-r1-20261209-000059 snapshot t002: 7673 bytes (unchanged)
+[00:04:07] ah04-a2-r1-20261209-000059 snapshot t003: 7673 bytes (unchanged)
+[00:05:09] ah04-a2-r1-20261209-000059 snapshot t004: 37148 bytes
+[00:06:10] ah04-a2-r1-20261209-000059 snapshot t005: 50823 bytes
+[00:07:11] ah04-a2-r1-20261209-000059 snapshot t006: 67088 bytes
+[00:08:12] ah04-a2-r1-20261209-000059 snapshot t007: 67088 bytes (unchanged)
+[00:09:13] ah04-a2-r1-20261209-000059 snapshot t008: 93714 bytes
+[00:10:05] ah04-a2-r1-20261209-000059 snapshot t009: 93726 bytes
+[00:11:06] ah04-a2-r1-20261209-000059 snapshot t010: 99359 bytes
+[00:12:07] ah04-a2-r1-20261209-000059 snapshot t011: 99359 bytes (unchanged)
+[00:13:09] ah04-a2-r1-20261209-000059 snapshot t012: 117063 bytes
+[00:14:10] ah04-a2-r1-20261209-000059 snapshot t013: 118710 bytes
+[00:15:11] ah04-a2-r1-20261209-000059 snapshot t014: 118710 bytes (unchanged)
+[00:16:13] ah04-a2-r1-20261209-000059 snapshot t015: 124838 bytes
+[00:17:14] ah04-a2-r1-20261209-000059 snapshot t016: 125790 bytes
+[00:18:05] ah04-a2-r1-20261209-000059 snapshot t017: 125790 bytes (unchanged)
+[00:19:07] ah04-a2-r1-20261209-000059 snapshot t018: 125790 bytes (unchanged)
+[00:20:08] ah04-a2-r1-20261209-000059 snapshot t019: 125790 bytes (unchanged)
+[00:21:10] ah04-a2-r1-20261209-000059 snapshot t020: 125902 bytes
+[00:25:53] ah04-a2-r1-20261209-000059 finished: exit 0, 1485 s, final patch 125902 bytes
+[00:31:31] ah04-a2-r1-20261209-000059 grade: {"solved":false,"passed":33,"total":36,"regression":false,"detail":"hidden 33/36 passed; regressions 0/1694"}

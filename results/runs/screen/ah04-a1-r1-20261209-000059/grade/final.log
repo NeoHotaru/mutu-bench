@@ -1,0 +1,50 @@
+patch applied
+test-compile ok
+mvn exit 0
+[ERROR] Tests run: 7, Failures: 1, Errors: 0, Skipped: 3, Time elapsed: 0.014 s <<< FAILURE! -- in org.asynchttpclient.netty.NettyTest
+[WARNING] Tests run: 18, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0.164 s -- in org.asynchttpclient.DefaultAsyncHttpClientTest
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0 s -- in org.asynchttpclient.MultipleHeaderTest
+[WARNING] Tests run: 8, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 10.44 s -- in org.asynchttpclient.AuthTimeoutTest
+[ERROR] Tests run: 20, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.026 s <<< FAILURE! -- in org.asynchttpclient.cookie.SecureCookieSchemeTest
+[WARNING] Tests run: 52, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.013 s -- in org.asynchttpclient.uri.UriTest
+[ERROR] Tests run: 1743, Failures: 3, Errors: 0, Skipped: 12
+[INFO] BUILD SUCCESS
+hidden tests:
+  passed   org.asynchttpclient.spnego.SpnegoEngineInstanceTest::aChangedPasswordReplacesTheCachedEngine
+  passed   org.asynchttpclient.spnego.SpnegoEngineInstanceTest::differentIdentitiesGetDifferentEngines
+  passed   org.asynchttpclient.spnego.SpnegoEngineInstanceTest::fieldsCannotBeShiftedAcrossTheirBoundary
+  passed   org.asynchttpclient.spnego.SpnegoEngineInstanceTest::theSameIdentityIsCachedWhateverOrderItsConfigWasBuiltIn
+  passed   org.asynchttpclient.netty.request.SocksRedirectPoolIdentityTest::aRedirectedSocksConnectionKeepsItsLogin
+  passed   org.asynchttpclient.ws.WebSocketInflateLimitTest::aFragmentedMessageIsBoundedAsAWhole
+  passed   org.asynchttpclient.ws.WebSocketInflateLimitTest::aMessageUnderTheLimitIsDelivered
+  passed   org.asynchttpclient.ws.WebSocketInflateLimitTest::aWholeMessageOverTheInflateLimitClosesWith1009
+  passed   org.asynchttpclient.netty.channel.WebSocketDecompressionLimitTest::byDefaultAMessageIsBoundedAlikeCompressedOrNot
+  passed   org.asynchttpclient.netty.channel.WebSocketDecompressionLimitTest::theInterfaceDefaultFollowsTheBufferSize
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aBroadPathPlaintextCookieNeverShadowsATlsCookie
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aPlaintextCookieCannotOverlayASecureCookie
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aPlaintextHostCookiePlantedBeforeSingleSignOnDoesNotWin
+  failed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aPlaintextLoopbackPortCannotOverlayATlsCookie
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aPlaintextLoopbackServerGetsItsOwnSecureCookieBack
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aPlaintextSiblingCannotPlantASecureDomainCookie
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aSecureCookieSetOverPlaintextIsIgnored
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::aTlsCookieWithoutTheSecureAttributeStillOutranksAPlaintextOne
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::deeperPathsComeFirstWithinOneHost
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::numericNamesThatAreNotLoopbackAddressesAreNotSecure
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::theOverlayCheckDoesNotDependOnTheDefaultLocale
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::theOverlayCheckMatchesDomainsInBothDirections
+  passed   org.asynchttpclient.cookie.SecureCookieSchemeTest::thePathOverlayRuleIsOneWay
+  passed   org.asynchttpclient.cookie.SecureCookieEvictionTest::aPlaintextFloodCannotEvictASecureCookie
+  passed   org.asynchttpclient.cookie.SecureCookieEvictionTest::aPlaintextSiblingFloodCannotEvictASecureDomainCookie
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::aCallerHeaderIsNotRewritten
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::aCallerSetHeaderSurvivesAStoreCookieOfADifferentName
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::aCallerSetHeaderSurvivesAStoreCookieOfTheSameName
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::aSpacedCallerNameStillSuppressesTheJarCookie
+  failed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::cookieNamesAreComparedCaseSensitively
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::everyCallerCookieInOneHeaderSurvives
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::headerNameCasingDoesNotMatter
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::severalCallerHeadersAreFoldedEvenWithNoCookiesOfOurOwn
+  passed   org.asynchttpclient.netty.request.CookieHeaderMergeTest::severalCallerHeadersAreFoldedIntoOne
+  passed   org.asynchttpclient.netty.handler.intercept.AuthRetryCookieTest::aCallerSetCookieHeaderDoesNotOutrankTheSessionTheChallengeSet
+  passed   org.asynchttpclient.netty.handler.intercept.RedirectCookieRotationTest::aCallerSetCookieHeaderDoesNotOutrankTheSessionTheRedirectRotated
+GRADE-EXIT 0
+RESULT {"solved":false,"passed":34,"total":36,"regression":false,"detail":"hidden 34/36 passed; regressions 0/1694"}

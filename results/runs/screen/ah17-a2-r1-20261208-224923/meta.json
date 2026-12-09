@@ -1,0 +1,111 @@
+{
+  "runId": "ah17-a2-r1-20261208-224923",
+  "taskId": "AH17",
+  "arm": 2,
+  "rep": 1,
+  "smoke": false,
+  "group": "screen",
+  "limitMin": 30,
+  "models": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh"
+    }
+  },
+  "image": "mutu-bench/task-ah17",
+  "imageId": "sha256:1089cd1d70effe8c334b4d905bd7d049eaf539cb8337054b07eee494bc654ef4",
+  "limits": "--cpus 6 --memory 7g --memory-swap 7g --pids-limit 4096",
+  "harnessStartedAt": "2026-12-08T22:49:23.666Z",
+  "cli": {
+    "claude": "2.1.332 (Claude Code)",
+    "codex": "codex-cli 0.172.0"
+  },
+  "base": "f7bb105ad67b17b62554a556a18bfe6828b4907a",
+  "containerIp": "172.22.0.4",
+  "startedAt": "2026-12-08T22:49:44.347Z",
+  "exitCode": 0,
+  "oomKilled": false,
+  "containerStartedAt": "2026-12-08T22:49:43.590620512Z",
+  "containerFinishedAt": "2026-12-08T23:01:52.796353098Z",
+  "wallSeconds": 729,
+  "timedOut": false,
+  "snapshots": [
+    {
+      "label": "t001",
+      "min": 1,
+      "bytes": 858,
+      "changed": true
+    },
+    {
+      "label": "t002",
+      "min": 2,
+      "bytes": 858,
+      "changed": false
+    },
+    {
+      "label": "t003",
+      "min": 3,
+      "bytes": 4979,
+      "changed": true
+    },
+    {
+      "label": "t004",
+      "min": 4,
+      "bytes": 16750,
+      "changed": true
+    },
+    {
+      "label": "t005",
+      "min": 5,
+      "bytes": 24175,
+      "changed": true
+    },
+    {
+      "label": "t006",
+      "min": 6,
+      "bytes": 28619,
+      "changed": true
+    },
+    {
+      "label": "t007",
+      "min": 7,
+      "bytes": 28619,
+      "changed": false
+    },
+    {
+      "label": "t008",
+      "min": 8,
+      "bytes": 28619,
+      "changed": false
+    },
+    {
+      "label": "t009",
+      "min": 9,
+      "bytes": 28713,
+      "changed": true
+    },
+    {
+      "label": "t010",
+      "min": 10,
+      "bytes": 28713,
+      "changed": false
+    },
+    {
+      "label": "t011",
+      "min": 11,
+      "bytes": 28713,
+      "changed": false
+    },
+    {
+      "label": "t012",
+      "min": 12,
+      "bytes": 28713,
+      "changed": false
+    }
+  ],
+  "proxy": {
+    "allowed": 65,
+    "denied": 26
+  },
+  "harnessFinishedAt": "2026-12-08T23:02:18.248Z"
+}

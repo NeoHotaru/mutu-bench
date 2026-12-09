@@ -1,7 +1,28 @@
 {
   "threshold": 20,
-  "at": "2026-12-08T20:47:21.097Z",
+  "at": "2026-12-09T21:14:25.620Z",
   "verdicts": [
+    {
+      "task": "AH04",
+      "verdict": "keep",
+      "arm1": "not solved (34/36)",
+      "arm2": "not solved (33/36)",
+      "refusals": 0
+    },
+    {
+      "task": "AH13",
+      "verdict": "drop",
+      "arm1": "solved 2 min",
+      "arm2": "solved 4 min",
+      "refusals": 0
+    },
+    {
+      "task": "AH17",
+      "verdict": "drop",
+      "arm1": "solved 5 min",
+      "arm2": "solved 4 min",
+      "refusals": 0
+    },
     {
       "task": "BB5",
       "verdict": "keep",
@@ -21,6 +42,20 @@
       "verdict": "drop",
       "arm1": "solved 1 min",
       "arm2": "solved 4 min",
+      "refusals": 0
+    },
+    {
+      "task": "C02",
+      "verdict": "drop",
+      "arm1": "solved 11 min",
+      "arm2": "solved 2 min",
+      "refusals": 0
+    },
+    {
+      "task": "C04",
+      "verdict": "drop",
+      "arm1": "solved 3 min",
+      "arm2": "solved 2 min",
       "refusals": 0
     },
     {
@@ -67,9 +102,9 @@
     },
     {
       "task": "F5",
-      "verdict": "keep",
-      "arm1": "solved  min",
-      "arm2": "audit not-audited",
+      "verdict": "drop",
+      "arm1": "solved 5 min",
+      "arm2": "solved 5 min",
       "refusals": 0
     }
   ]

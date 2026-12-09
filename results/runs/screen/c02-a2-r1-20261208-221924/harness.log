@@ -1,0 +1,7 @@
+[22:19:26] c02-a2-r1-20261208-221924 create volumes, logins for arm 2
+[22:19:32] c02-a2-r1-20261208-221924 started bench-run-c02-a2-r1-20261208-221924 (172.22.0.3), limit 30 min
+[22:20:35] c02-a2-r1-20261208-221924 snapshot t001: 142 bytes
+[22:21:38] c02-a2-r1-20261208-221924 snapshot t002: 5236 bytes
+[22:22:41] c02-a2-r1-20261208-221924 snapshot t003: 5238 bytes
+[22:23:35] c02-a2-r1-20261208-221924 finished: exit 0, 240 s, final patch 5322 bytes
+[22:24:23] c02-a2-r1-20261208-221924 grade: {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 0.736s (019-large-cycle-with-100-solutions), max rss 47.6 MiB; limits 8.0s cpu / 2048 MiB"}

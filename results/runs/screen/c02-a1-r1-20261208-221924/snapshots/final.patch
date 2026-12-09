@@ -1,0 +1,120 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..38b8fec
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,108 @@
++#include <bits/stdc++.h>
++using namespace std;
++typedef long long ll;
++typedef unsigned long long ull;
++int n,m;
++vector<int> EU,EV; vector<ll> EW;
++const ll INF=LLONG_MAX/4;
++vector<ll> dijk(int r, const vector<vector<pair<int,ll>>>&adj, vector<int>&order){
++    vector<ll> d(n+1,INF); d[r]=0;
++    priority_queue<pair<ll,int>,vector<pair<ll,int>>,greater<>> pq; pq.push({0,r});
++    order.clear();
++    while(!pq.empty()){
++        auto [dd,u]=pq.top();pq.pop();
++        if(dd!=d[u])continue;
++        order.push_back(u);
++        for(auto [v,w]:adj[u]) if(dd+w<d[v]){d[v]=dd+w;pq.push({d[v],v});}
++    }
++    return d;
++}
++// builds chain tree; returns parent (-1 = not chain vertex), with r root (parent 0)
++// inEdges: for each y, list of (x,w) such that edge x->y in the graph considered
++void chainTree(int r,const vector<ll>&d,const vector<int>&order,const vector<vector<pair<int,ll>>>&radj,
++               vector<int>&par, vector<int>&dep){
++    int LOG=1; while((1<<LOG)<=n)LOG++;
++    vector<vector<int>> up(LOG, vector<int>(n+1,0));
++    par.assign(n+1,-1); dep.assign(n+1,0);
++    par[r]=0; up[0][r]=r; for(int k=1;k<LOG;k++) up[k][r]=r;
++    auto kth=[&](int v,int k){ for(int b=0;k;b++,k>>=1) if(k&1) v=up[b][v]; return v; };
++    for(int y:order){
++        if(y==r)continue;
++        int p=-1; bool ok=true;
++        for(auto [x,w]:radj[y]){
++            if(d[x]+w!=d[y])continue;
++            if(par[x]==-1){ok=false;break;}
++            if(p==-1||d[x]>d[p])p=x;
++            else if(d[x]==d[p]&&x!=p){ok=false;break;}
++        }
++        if(!ok||p==-1)continue;
++        // check all others ancestors of p
++        for(auto [x,w]:radj[y]){
++            if(d[x]+w!=d[y]||x==p)continue;
++            if(!(dep[x]<dep[p] && kth(p,dep[p]-dep[x])==x)){ok=false;break;}
++        }
++        if(!ok)continue;
++        par[y]=p; dep[y]=dep[p]+1; up[0][y]=p;
++        for(int k=1;k<LOG;k++) up[k][y]=up[k-1][up[k-1][y]];
++    }
++}
++int main(){
++    scanf("%d %d",&n,&m);
++    vector<vector<pair<int,ll>>> adj(n+1),radj(n+1);
++    EU.resize(m);EV.resize(m);EW.resize(m);
++    for(int i=0;i<m;i++){int u,v;ll w;scanf("%d %d %lld",&u,&v,&w);EU[i]=u;EV[i]=v;EW[i]=w;adj[u].push_back({v,w});radj[v].push_back({u,w});}
++    int r=1;
++    vector<int> ordF,ordG;
++    vector<ll> f=dijk(r,adj,ordF), g=dijk(r,radj,ordG);
++    vector<int> pf,df,pg,dg;
++    chainTree(r,f,ordF,radj,pf,df);
++    chainTree(r,g,ordG,adj,pg,dg);
++    mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count()^0x9e3779b97f4a7c15ULL);
++    vector<ull> h1(n+1),h2(n+1); ull T1=0,T2=0;
++    for(int i=1;i<=n;i++){ if(i==r){h1[i]=h2[i]=0;continue;} h1[i]=rng();h2[i]=rng();T1+=h1[i];T2+=h2[i];}
++    vector<ull> Hf1(n+1,0),Hf2(n+1,0),Hg1(n+1,0),Hg2(n+1,0);
++    for(int y:ordF) if(y!=r&&pf[y]!=-1){Hf1[y]=Hf1[pf[y]]+h1[y];Hf2[y]=Hf2[pf[y]]+h2[y];}
++    for(int y:ordG) if(y!=r&&pg[y]!=-1){Hg1[y]=Hg1[pg[y]]+h1[y];Hg2[y]=Hg2[pg[y]]+h2[y];}
++    unordered_map<ull,int> mp; mp.reserve(2*n+10);
++    for(int y=1;y<=n;y++) if(pg[y]!=-1) mp[Hg1[y]]=y;
++    // Euler tour on T_f
++    vector<vector<int>> ch(n+1);
++    for(int y=1;y<=n;y++) if(y!=r&&pf[y]!=-1) ch[pf[y]].push_back(y);
++    vector<int> tin(n+1,-1),tout(n+1,-1); int timer=0;
++    {
++        vector<pair<int,int>> st; st.push_back({r,0}); tin[r]=timer++;
++        while(!st.empty()){
++            auto &[v,i]=st.back();
++            if(i<(int)ch[v].size()){int c=ch[v][i++]; tin[c]=timer++; st.push_back({c,0});}
++            else {tout[v]=timer; st.pop_back();}
++        }
++    }
++    vector<int> diff(timer+1,0);
++    for(int i=0;i<m;i++){
++        int u=EU[i],v=EV[i]; ll w=EW[i];
++        if(u==r||v==r)continue;
++        if(pf[v]==-1)continue;
++        if(w>=g[u]+f[v])continue;
++        // forbid z in subtree(v) \ subtree(u)
++        bool uin = pf[u]!=-1;
++        if(uin && tin[u]<=tin[v] && tout[v]<=tout[u]) continue; // u ancestor of v
++        diff[tin[v]]++; diff[tout[v]]--;
++        if(uin && tin[v]<=tin[u] && tout[u]<=tout[v]){ diff[tin[u]]--; diff[tout[u]]++; }
++    }
++    vector<int> cnt(timer,0); {int c=0; for(int i=0;i<timer;i++){c+=diff[i];cnt[i]=c;}}
++    vector<int> res;
++    for(int z=1;z<=n;z++){
++        if(pf[z]==-1)continue;
++        if(cnt[tin[z]]>0)continue;
++        auto it=mp.find(T1-Hf1[z]);
++        if(it==mp.end())continue;
++        int y=it->second;
++        if(Hg2[y]+Hf2[z]!=T2)continue;
++        if(df[z]+dg[y]!=n-1)continue;
++        res.push_back(y);
++    }
++    sort(res.begin(),res.end()); res.erase(unique(res.begin(),res.end()),res.end());
++    printf("%d\n",(int)res.size());
++    for(size_t i=0;i<res.size();i++) printf("%d%c",res[i],i+1==res.size()?'\n':' ');
++    if(res.empty()) printf("\n");
++}

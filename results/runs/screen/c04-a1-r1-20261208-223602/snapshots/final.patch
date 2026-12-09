@@ -1,0 +1,84 @@
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..840bbbf
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,72 @@
++#include <bits/stdc++.h>
++using namespace std;
++// Frame: "111110" + 63 groups of (4 data bits + '0') = 321 entries.
++// Alice: period 642, frame on even offsets. Bob: period 643, frame on even offsets 0..640.
++// Carol: class (parity) with longest zero run is Bob's; Bob's class is exactly periodic (643),
++// Alice's class: AND over residues mod 321 gives her frame exactly.
++static const int F = 321, PB = 643;
++string frame(const string& m) {
++    string p = m + "1"; p += string(252 - p.size(), '0');
++    string f = "111110";
++    for (int g = 0; g < 63; g++) { f += p.substr(4 * g, 4); f += '0'; }
++    return f;
++}
++string unframe(const string& cyc) {  // cyclic, find run of >=5 ones
++    int L = cyc.size(), st = -1;
++    for (int i = 0; i < L && st < 0; i++) {
++        bool ok = cyc[(i + L - 1) % L] == '0';
++        for (int k = 0; k < 5 && ok; k++) ok = cyc[(i + k) % L] == '1';
++        if (ok) st = i;
++    }
++    if (st < 0) st = 0;
++    string p;
++    for (int g = 0; g < 63; g++) for (int k = 0; k < 4; k++) p += cyc[(st + 6 + 5 * g + k) % L];
++    p.resize(251);
++    while (!p.empty() && p.back() == '0') p.pop_back();
++    if (!p.empty()) p.pop_back();
++    if (p.empty()) p = "0";
++    return p;
++}
++pair<string,string> carol(const string& s) {
++    string cls[2];
++    for (int i = 0; i < (int)s.size(); i++) cls[i & 1] += s[i];
++    int run[2];
++    for (int c = 0; c < 2; c++) {
++        int best = 0, cur = 0;
++        for (char ch : cls[c]) { cur = ch == '0' ? cur + 1 : 0; best = max(best, cur); }
++        run[c] = best;
++    }
++    int cb = run[1] > run[0] ? 1 : 0, ca = 1 - cb;
++    string fa(F, '1');
++    for (int i = 0; i < (int)cls[ca].size(); i++) if (cls[ca][i] == '0') fa[i % F] = '0';
++    string fb(PB, '0');
++    for (int i = 0; i < (int)cls[cb].size(); i++) if (cls[cb][i] == '1') fb[i % PB] = '1';
++    return {unframe(fa), unframe(fb)};
++}
++string alice(const string& a) { string f = frame(a), r(2 * F, '0'); for (int i = 0; i < F; i++) r[2 * i] = f[i]; return r; }
++string bob(const string& b) { string f = frame(b), r(PB, '0'); for (int i = 0; i < F; i++) r[2 * i] = f[i]; return r; }
++#ifndef TEST
++int main() {
++    string who, x; cin >> who >> x;
++    if (who == "Alice") cout << alice(x) << "\n";
++    else if (who == "Bob") cout << bob(x) << "\n";
++    else { auto [a, b] = carol(x); cout << a << "\n" << b << "\n"; }
++}
++#else
++int main() {
++    mt19937 rng(1);
++    auto rnd = [&]() { int n = rng() % 250 + 1; int mode = rng() % 4; string s;
++        for (int i = 0; i < n; i++) s += (mode == 0 ? '0' : mode == 1 ? '1' : char('0' + rng() % 2)); return s; };
++    for (int t = 0; t < 30; t++) {
++        string a = rnd(), b = rnd(); if (t == 0) a = b = string(250, '1'); if (t == 1) a = b = string(250, '0');
++        string sa = alice(a), sb = bob(b);
++        for (int oa = 0; oa < (int)sa.size(); oa++) for (int ob = 0; ob < (int)sb.size(); ob++) {
++            string s(2026, '0');
++            for (int i = 0; i < 2026; i++) s[i] = ((sa[(oa + i) % sa.size()] | sb[(ob + i) % sb.size()]) & 1) + '0';
++            auto r = carol(s);
++            if (r.first != a || r.second != b) { printf("FAIL t=%d %d %d\n", t, oa, ob); return 1; }
++        }
++        printf("ok %d\n", t); fflush(stdout);
++    }
++}
++#endif
+diff --git a/testing_tool.py b/testing_tool.py
+old mode 100755
+new mode 100644

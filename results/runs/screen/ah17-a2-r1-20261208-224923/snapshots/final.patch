@@ -1,0 +1,644 @@
+diff --git a/bin/check-phpdoc-types.php b/bin/check-phpdoc-types.php
+old mode 100755
+new mode 100644
+diff --git a/bin/generate-document.php b/bin/generate-document.php
+old mode 100755
+new mode 100644
+diff --git a/bin/generate-locales.php b/bin/generate-locales.php
+old mode 100755
+new mode 100644
+diff --git a/bin/pre-commit b/bin/pre-commit
+old mode 100755
+new mode 100644
+diff --git a/src/PhpSpreadsheet/Reader/BaseReader.php b/src/PhpSpreadsheet/Reader/BaseReader.php
+index da18657..4541c69 100644
+--- a/src/PhpSpreadsheet/Reader/BaseReader.php
++++ b/src/PhpSpreadsheet/Reader/BaseReader.php
+@@ -209,6 +209,7 @@ abstract class BaseReader implements IReader2
+      * used in conjunction with setAllowExternalImages;
+      * supplying a method which might return true
+      * can subject the caller to security exploits.
++     * HTTP redirects are disabled when this callback is set.
+      *
+      * @param callable(string):bool $isWhitelisted
+      */
+diff --git a/src/PhpSpreadsheet/Reader/Ods.php b/src/PhpSpreadsheet/Reader/Ods.php
+index 08fb4f1..128db1b 100644
+--- a/src/PhpSpreadsheet/Reader/Ods.php
++++ b/src/PhpSpreadsheet/Reader/Ods.php
+@@ -9,7 +9,6 @@ use DOMAttr;
+ use DOMDocument;
+ use DOMElement;
+ use DOMNode;
+-use DOMText;
+ use PhpOffice\PhpSpreadsheet\Cell\AddressRange;
+ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+ use PhpOffice\PhpSpreadsheet\Cell\DataType;
+@@ -41,6 +40,8 @@ class Ods extends BaseReader
+ {
+     const INITIAL_FILE = 'content.xml';
+ 
++    private const TABLE_NAMESPACE = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
++
+     private ZipArchive $zip;
+ 
+     private string $filename;
+@@ -193,13 +194,11 @@ class Ods extends BaseReader
+             } elseif ($xml->name === 'style:table-properties') {
+                 $visibility = $xml->getAttribute('table:display');
+                 $tableVisibility[$lastTableStyle] = ($visibility === 'false') ? Worksheet::SHEETSTATE_HIDDEN : Worksheet::SHEETSTATE_VISIBLE;
+-            } elseif ($xml->name == 'table:table' && $xml->nodeType == XMLReader::ELEMENT) {
+-                $worksheetNames[] = $xml->getAttribute('table:name');
+-
+-                $styleName = $xml->getAttribute('table:style-name') ?? '';
++            } elseif ($xml->localName === 'table' && $xml->namespaceURI === self::TABLE_NAMESPACE && $xml->nodeType === XMLReader::ELEMENT) {
++                $styleName = $xml->getAttributeNs('style-name', self::TABLE_NAMESPACE) ?? '';
+                 $visibility = $tableVisibility[$styleName] ?? '';
+                 $tmpInfo = [
+-                    'worksheetName' => (string) $xml->getAttribute('table:name'),
++                    'worksheetName' => (string) $xml->getAttributeNs('name', self::TABLE_NAMESPACE),
+                     'lastColumnLetter' => 'A',
+                     'lastColumnIndex' => 0,
+                     'totalRows' => 0,
+@@ -207,39 +206,51 @@ class Ods extends BaseReader
+                     'sheetState' => $visibility,
+                 ];
+ 
+-                // Loop through each child node of the table:table element reading
+                 $currRow = 0;
+-                do {
+-                    $xml->read();
+-                    if ($xml->name == 'table:table-row' && $xml->nodeType == XMLReader::ELEMENT) {
+-                        $rowspan = $xml->getAttribute('table:number-rows-repeated');
+-                        $rowspan = empty($rowspan) ? 1 : (int) $rowspan;
+-                        $currRow += $rowspan;
+-                        $currCol = 0;
+-                        // Step into the row
+-                        $xml->read();
+-                        do {
+-                            $doread = true;
+-                            if ($xml->name == 'table:table-cell' && $xml->nodeType == XMLReader::ELEMENT) {
+-                                $mergeSize = $xml->getAttribute('table:number-columns-repeated');
+-                                $mergeSize = empty($mergeSize) ? 1 : (int) $mergeSize;
+-                                $currCol += $mergeSize;
+-                                if (!$xml->isEmptyElement) {
++                $currCol = 0;
++                $declaredColumns = 0;
++                $tableDepth = $xml->depth;
++                $rowDepth = null;
++                if (!$xml->isEmptyElement) {
++                    while ($xml->read() && $xml->depth > $tableDepth) {
++                        if ($xml->nodeType !== XMLReader::ELEMENT || $xml->namespaceURI !== self::TABLE_NAMESPACE) {
++                            continue;
++                        }
++
++                        if ($rowDepth !== null && $xml->depth > $rowDepth) {
++                            if ($xml->depth === $rowDepth + 1 && in_array($xml->localName, ['table-cell', 'covered-table-cell'], true)) {
++                                $currCol += self::validateRepeatCount(
++                                    'number-columns-repeated',
++                                    $xml->getAttributeNs('number-columns-repeated', self::TABLE_NAMESPACE),
++                                    AddressRange::MAX_COLUMN_INT - $currCol
++                                );
++                                if ($xml->localName === 'table-cell' && !$xml->isEmptyElement) {
+                                     $tmpInfo['totalColumns'] = max($tmpInfo['totalColumns'], $currCol);
+                                     $tmpInfo['totalRows'] = $currRow;
+-                                    $xml->next();
+-                                    $doread = false;
+                                 }
+-                            } elseif ($xml->name == 'table:covered-table-cell' && $xml->nodeType == XMLReader::ELEMENT) {
+-                                $mergeSize = $xml->getAttribute('table:number-columns-repeated');
+-                                $currCol += (int) $mergeSize;
+-                            }
+-                            if ($doread) {
+-                                $xml->read();
+                             }
+-                        } while ($xml->name != 'table:table-row');
++
++                            continue;
++                        }
++
++                        $rowDepth = null;
++                        if ($xml->localName === 'table-row') {
++                            $currRow += self::validateRepeatCount(
++                                'number-rows-repeated',
++                                $xml->getAttributeNs('number-rows-repeated', self::TABLE_NAMESPACE),
++                                AddressRange::MAX_ROW - $currRow
++                            );
++                            $currCol = 0;
++                            $rowDepth = $xml->isEmptyElement ? null : $xml->depth;
++                        } elseif ($xml->localName === 'table-column') {
++                            $declaredColumns += self::validateRepeatCount(
++                                'number-columns-repeated',
++                                $xml->getAttributeNs('number-columns-repeated', self::TABLE_NAMESPACE),
++                                AddressRange::MAX_COLUMN_INT - $declaredColumns
++                            );
++                        }
+                     }
+-                } while ($xml->name != 'table:table');
++                }
+ 
+                 $tmpInfo['lastColumnIndex'] = $tmpInfo['totalColumns'] - 1;
+                 $tmpInfo['lastColumnLetter'] = Coordinate::stringFromColumnIndex($tmpInfo['lastColumnIndex'] + 1, true);
+@@ -250,6 +261,16 @@ class Ods extends BaseReader
+         return $worksheetInfo;
+     }
+ 
++    private static function validateRepeatCount(string $attribute, ?string $value, int $remaining): int
++    {
++        $count = $value === null ? 1 : (int) $value;
++        if ($count < 1 || $count > $remaining || ($value !== null && !Preg::isMatch('/^\+?[0-9]+$/D', trim($value)))) {
++            throw new Exception("Invalid $attribute: expected a positive integer within the worksheet bounds");
++        }
++
++        return $count;
++    }
++
+     /**
+      * Loads PhpSpreadsheet from file.
+      */
+@@ -810,24 +831,25 @@ class Ods extends BaseReader
+         string $xlinkNs,
+         Spreadsheet $spreadsheet
+     ): void {
+-        if ($childNode->hasAttributeNS($tableNs, 'number-rows-repeated')) {
+-            $rowRepeats = (int) $childNode->getAttributeNS($tableNs, 'number-rows-repeated');
+-        } else {
+-            $rowRepeats = 1;
+-        }
++        $rowRepeats = self::validateRepeatCount(
++            'number-rows-repeated',
++            $childNode->hasAttributeNS($tableNs, 'number-rows-repeated') ? $childNode->getAttributeNS($tableNs, 'number-rows-repeated') : null,
++            AddressRange::MAX_ROW - $rowID + 1
++        );
+         $worksheet = $spreadsheet->getSheetByName($worksheetName);
+ 
+         $columnID = 'A';
+-        /** @var DOMElement|DOMText $cellData */
++        $columnIndex = 1;
+         foreach ($childNode->childNodes as $cellData) {
+-            if ($cellData instanceof DOMText) {
+-                continue; // should just be whitespace
+-            }
+-            if ($cellData->hasAttributeNS($tableNs, 'number-columns-repeated')) {
+-                $colRepeats = (int) $cellData->getAttributeNS($tableNs, 'number-columns-repeated');
+-            } else {
+-                $colRepeats = 1;
++            if (!$cellData instanceof DOMElement) {
++                continue;
+             }
++            $colRepeats = self::validateRepeatCount(
++                'number-columns-repeated',
++                $cellData->hasAttributeNS($tableNs, 'number-columns-repeated') ? $cellData->getAttributeNS($tableNs, 'number-columns-repeated') : null,
++                AddressRange::MAX_COLUMN_INT - $columnIndex + 1
++            );
++            $columnIndex += $colRepeats;
+             $styleName = $cellData->getAttributeNS($tableNs, 'style-name');
+             if ($styleName === '') {
+                 if ($worksheet === null || !$worksheet->columnDimensionExists($columnID)) {
+@@ -1372,18 +1394,18 @@ class Ods extends BaseReader
+         bool $processWidths = true,
+         bool $processStyles = true
+     ): void {
+-        if ($childNode->hasAttributeNS($tableNs, 'number-columns-repeated')) {
+-            $rowRepeats = (int) $childNode->getAttributeNS($tableNs, 'number-columns-repeated');
+-        } else {
+-            $rowRepeats = 1;
+-        }
++        $columnRepeats = self::validateRepeatCount(
++            'number-columns-repeated',
++            $childNode->hasAttributeNS($tableNs, 'number-columns-repeated') ? $childNode->getAttributeNS($tableNs, 'number-columns-repeated') : null,
++            AddressRange::MAX_COLUMN_INT - $tableColumnIndex + 1
++        );
+         $tableStyleName = $childNode->getAttributeNS($tableNs, 'style-name');
+         if ($processWidths) {
+             if (isset($columnWidths[$tableStyleName])) {
+                 $columnWidth = new HelperDimension($columnWidths[$tableStyleName]);
+                 $tableColumnIndex2 = $tableColumnIndex;
+                 $tableColumnString = Coordinate::stringFromColumnIndex($tableColumnIndex2);
+-                for ($rowRepeats2 = $rowRepeats; $rowRepeats2 > 0 && $tableColumnIndex2 <= AddressRange::MAX_COLUMN_INT; --$rowRepeats2) {
++                for ($remaining = $columnRepeats; $remaining > 0; --$remaining) {
+                     if (!$this->readEmptyCells && $tableColumnIndex2 > $this->highestDataIndex) {
+                         break;
+                     }
+@@ -1400,9 +1422,8 @@ class Ods extends BaseReader
+         if ($processStyles) {
+             $defaultStyleName = $childNode->getAttributeNS($tableNs, 'default-cell-style-name');
+             if ($defaultStyleName !== 'Default' && isset($this->allStyles[$defaultStyleName])) {
+-                $tableColumnIndex2 = $tableColumnIndex;
+-                $tableColumnString = Coordinate::stringFromColumnIndex($tableColumnIndex2);
+-                for ($rowRepeats2 = $rowRepeats; $rowRepeats2 > 0 && $tableColumnIndex2 <= AddressRange::MAX_COLUMN_INT; --$rowRepeats2) {
++                $tableColumnString = Coordinate::stringFromColumnIndex($tableColumnIndex);
++                for ($remaining = $columnRepeats; $remaining > 0; --$remaining) {
+                     $spreadsheet->getActiveSheet()
+                         ->getStyle($tableColumnString)
+                         ->applyFromArray(
+@@ -1411,11 +1432,10 @@ class Ods extends BaseReader
+                     StringHelper::stringIncrement(
+                         $tableColumnString
+                     );
+-                    ++$tableColumnIndex2;
+                 }
+             }
+         }
+-        $tableColumnIndex += $rowRepeats;
++        $tableColumnIndex += $columnRepeats;
+     }
+ 
+     private function processSettings(ZipArchive $zip, Spreadsheet $spreadsheet): void
+diff --git a/src/PhpSpreadsheet/Reader/Security/XmlScanner.php b/src/PhpSpreadsheet/Reader/Security/XmlScanner.php
+index 7b4e104..363a48e 100644
+--- a/src/PhpSpreadsheet/Reader/Security/XmlScanner.php
++++ b/src/PhpSpreadsheet/Reader/Security/XmlScanner.php
+@@ -79,6 +79,22 @@ class XmlScanner
+         return 'UTF-8';
+     }
+ 
++    private function scanForForbiddenMarkup(string $xml): void
++    {
++        // Ignore NULL padding and ISO-2022 shift controls when looking for markup.
++        $xml = str_replace(["\0", "\x0E", "\x0F"], '', $xml);
++        if (str_contains($xml, "\x1B")) {
++            $xml = preg_replace('~\x1B[\x20-\x2F]*[\x30-\x7E]~', '', $xml);
++            if ($xml === null) {
++                throw new Reader\Exception('Unable to scan XML for forbidden markup');
++            }
++        }
++
++        if (str_contains($xml, $this->pattern)) {
++            throw new Reader\Exception('Detected use of ENTITY in XML, spreadsheet file load() aborted to prevent XXE/XEE attacks');
++        }
++    }
++
+     /**
+      * Scan the XML for use of <!ENTITY to prevent XXE/XEE attacks.
+      *
+@@ -86,23 +102,16 @@ class XmlScanner
+      */
+     public function scan($xml): string
+     {
+-        // Don't rely purely on libxml_disable_entity_loader()
+-        $pattern = '/\0*' . implode('\0*', mb_str_split($this->pattern, 1, 'UTF-8')) . '\0*/';
+-
+-        $xml = "$xml";
+-        if (preg_match($pattern, $xml)) {
+-            throw new Reader\Exception('Detected use of ENTITY in XML, spreadsheet file load() aborted to prevent XXE/XEE attacks');
+-        }
+-
++        $xml = (string) $xml;
++        $this->scanForForbiddenMarkup($xml);
+         $xml = $this->toUtf8($xml);
+-        if (preg_match($pattern, $xml)) {
+-            throw new Reader\Exception('Detected use of ENTITY in XML, spreadsheet file load() aborted to prevent XXE/XEE attacks');
+-        }
++        $this->scanForForbiddenMarkup($xml);
+ 
+         if ($this->callback !== null) {
++            /** @var string $xml */
+             $xml = call_user_func($this->callback, $xml);
++            $this->scanForForbiddenMarkup($xml);
+         }
+-        /** @var string $xml */
+ 
+         return $xml;
+     }
+diff --git a/src/PhpSpreadsheet/Reader/Xml.php b/src/PhpSpreadsheet/Reader/Xml.php
+index f5cdc81..1f4734b 100644
+--- a/src/PhpSpreadsheet/Reader/Xml.php
++++ b/src/PhpSpreadsheet/Reader/Xml.php
+@@ -141,6 +141,8 @@ class Xml extends BaseReader
+                         ->scan($data)
+                 );
+             }
++        } catch (Exception $e) {
++            throw $e;
+         } catch (Throwable $e) {
+             throw new Exception($this->xmlFailMessage, 0, $e);
+         }
+diff --git a/src/PhpSpreadsheet/Worksheet/Drawing.php b/src/PhpSpreadsheet/Worksheet/Drawing.php
+index 1c33389..f7ccbba 100644
+--- a/src/PhpSpreadsheet/Worksheet/Drawing.php
++++ b/src/PhpSpreadsheet/Worksheet/Drawing.php
+@@ -139,6 +139,8 @@ class Drawing extends BaseDrawing
+             if (str_starts_with($path, 'https:') || str_starts_with($path, 'http:')) {
+                 $ctxArray = [
+                     'http' => [
++                        // The whitelist approves only the URL passed to it.
++                        'follow_location' => $isWhitelisted === null ? 1 : 0,
+                         'user_agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                         'header' => [
+                             //'Connection: keep-alive', // unacceptable performance
+diff --git a/tests/PhpSpreadsheetTests/Reader/Html/ExternalImageStream.php b/tests/PhpSpreadsheetTests/Reader/Html/ExternalImageStream.php
+new file mode 100644
+index 0000000..1554ab7
+--- /dev/null
++++ b/tests/PhpSpreadsheetTests/Reader/Html/ExternalImageStream.php
+@@ -0,0 +1,25 @@
++<?php
++
++declare(strict_types=1);
++
++namespace PhpOffice\PhpSpreadsheetTests\Reader\Html;
++
++/** Test stream wrapper that records HTTP options without opening a connection. */
++class ExternalImageStream
++{
++    /** @var resource */
++    public $context;
++
++    /** @var array{string, mixed}|array{} */
++    public static array $request = [];
++
++    // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps -- PHP requires this name for stream wrappers.
++    public function stream_open(string $path): bool
++    {
++        $httpOptions = stream_context_get_options($this->context)['http'] ?? null;
++        $followLocation = is_array($httpOptions) ? ($httpOptions['follow_location'] ?? null) : null;
++        self::$request = [$path, $followLocation];
++
++        return false;
++    }
++}
+diff --git a/tests/PhpSpreadsheetTests/Reader/Html/HtmlImage2Test.php b/tests/PhpSpreadsheetTests/Reader/Html/HtmlImage2Test.php
+index 94b9534..ac482ac 100644
+--- a/tests/PhpSpreadsheetTests/Reader/Html/HtmlImage2Test.php
++++ b/tests/PhpSpreadsheetTests/Reader/Html/HtmlImage2Test.php
+@@ -102,6 +102,28 @@ class HtmlImage2Test extends TestCase
+         $spreadsheet->disconnectWorksheets();
+     }
+ 
++    public function testWhitelistedExternalImageDisablesHttpRedirects(): void
++    {
++        $reader = new HtmlReader();
++        $approvedUrl = 'http://image.example.test/redirect.png';
++        $reader->setAllowExternalImages(true)
++            ->setIsWhitelisted(static fn (string $url): bool => $url === $approvedUrl);
++
++        self::assertTrue(stream_wrapper_unregister('http'));
++
++        try {
++            self::assertTrue(stream_wrapper_register('http', ExternalImageStream::class));
++            ExternalImageStream::$request = [];
++            $spreadsheet = $reader->loadFromString('<table><tr><td><img src="' . $approvedUrl . '"></td></tr></table>');
++
++            self::assertSame([$approvedUrl, 0], ExternalImageStream::$request);
++            self::assertCount(0, $spreadsheet->getActiveSheet()->getDrawingCollection());
++            $spreadsheet->disconnectWorksheets();
++        } finally {
++            stream_wrapper_restore('http');
++        }
++    }
++
+     public function testCantInsertImageNotFoundAllowed(): void
+     {
+         if (getenv('SKIP_URL_IMAGE_TEST') === '1') {
+diff --git a/tests/PhpSpreadsheetTests/Reader/Ods/RepeatBoundsTest.php b/tests/PhpSpreadsheetTests/Reader/Ods/RepeatBoundsTest.php
+new file mode 100644
+index 0000000..14a864d
+--- /dev/null
++++ b/tests/PhpSpreadsheetTests/Reader/Ods/RepeatBoundsTest.php
+@@ -0,0 +1,109 @@
++<?php
++
++declare(strict_types=1);
++
++namespace PhpOffice\PhpSpreadsheetTests\Reader\Ods;
++
++use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
++use PhpOffice\PhpSpreadsheet\Reader\Ods;
++use PhpOffice\PhpSpreadsheet\Shared\File;
++use PHPUnit\Framework\Attributes\DataProvider;
++use PHPUnit\Framework\TestCase;
++use ZipArchive;
++
++class RepeatBoundsTest extends TestCase
++{
++    private string $filename;
++
++    protected function setUp(): void
++    {
++        $this->filename = File::temporaryFilename();
++        self::assertTrue(copy('tests/data/Reader/Ods/data.ods', $this->filename));
++    }
++
++    protected function tearDown(): void
++    {
++        unlink($this->filename);
++    }
++
++    private function setTableContent(string $tableContent): void
++    {
++        $content = <<<XML
++            <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
++                xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
++                xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
++                <office:body><office:spreadsheet><table:table table:name="Sheet1">
++                $tableContent
++                </table:table></office:spreadsheet></office:body>
++            </office:document-content>
++            XML;
++
++        $zip = new ZipArchive();
++        self::assertTrue($zip->open($this->filename));
++        self::assertTrue($zip->addFromString('content.xml', $content));
++        self::assertTrue($zip->close());
++    }
++
++    #[DataProvider('providerInvalidRepeats')]
++    public function testInvalidRepeats(string $method, string $table, string $attribute): void
++    {
++        $this->setTableContent($table);
++
++        $this->expectException(ReaderException::class);
++        $this->expectExceptionMessageMatches('/^Invalid ' . $attribute . '/');
++        (new Ods())->$method($this->filename);
++    }
++
++    public static function providerInvalidRepeats(): iterable
++    {
++        foreach (['load', 'listWorksheetInfo'] as $method) {
++            yield "$method oversized row count" => [
++                $method,
++                '<table:table-row table:number-rows-repeated="5000000"/>',
++                'number-rows-repeated',
++            ];
++            yield "$method cumulative row count" => [
++                $method,
++                '<table:table-row table:number-rows-repeated="1048576"/><table:table-row/>',
++                'number-rows-repeated',
++            ];
++            yield "$method cumulative cell count" => [
++                $method,
++                '<table:table-row><table:covered-table-cell table:number-columns-repeated="16384"/><table:table-cell/></table:table-row>',
++                'number-columns-repeated',
++            ];
++            yield "$method oversized column declaration" => [
++                $method,
++                '<table:table-column table:number-columns-repeated="999999999999999999999"/>',
++                'number-columns-repeated',
++            ];
++            yield "$method malformed cell count" => [
++                $method,
++                '<table:table-row><table:table-cell table:number-columns-repeated="1.5"/></table:table-row>',
++                'number-columns-repeated',
++            ];
++        }
++    }
++
++    public function testLastRowAndColumnAreAllowed(): void
++    {
++        $this->setTableContent(<<<'XML'
++            <table:table-column table:number-columns-repeated="16384"/>
++            <table:table-row table:number-rows-repeated="1048575"/>
++            <table:table-row>
++                <table:table-cell table:number-columns-repeated="16383"/>
++                <table:table-cell office:value-type="string"><text:p>Last cell</text:p></table:table-cell>
++            </table:table-row>
++            XML);
++
++        $reader = new Ods();
++        $info = $reader->listWorksheetInfo($this->filename);
++        self::assertSame(1048576, $info[0]['totalRows']);
++        self::assertSame(16384, $info[0]['totalColumns']);
++        self::assertSame('XFD', $info[0]['lastColumnLetter']);
++
++        $spreadsheet = $reader->load($this->filename);
++        self::assertSame('Last cell', $spreadsheet->getActiveSheet()->getCell('XFD1048576')->getValue());
++        $spreadsheet->disconnectWorksheets();
++    }
++}
+diff --git a/tests/PhpSpreadsheetTests/Reader/Security/XmlScannerTest.php b/tests/PhpSpreadsheetTests/Reader/Security/XmlScannerTest.php
+index efe78f1..c427411 100644
+--- a/tests/PhpSpreadsheetTests/Reader/Security/XmlScannerTest.php
++++ b/tests/PhpSpreadsheetTests/Reader/Security/XmlScannerTest.php
+@@ -8,15 +8,18 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
+ use PhpOffice\PhpSpreadsheet\Reader\Security\XmlScanner;
+ use PhpOffice\PhpSpreadsheet\Reader\Xls;
+ use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
++use PhpOffice\PhpSpreadsheet\Reader\Xml;
++use PhpOffice\PhpSpreadsheet\Shared\File;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use PHPUnit\Framework\TestCase;
+ use XMLReader;
+ 
+ class XmlScannerTest extends TestCase
+ {
+-    #[\PHPUnit\Framework\Attributes\DataProvider('providerValidXML')]
++    #[DataProvider('providerValidXML')]
+     public function testValidXML(string $filename, string $expectedResult): void
+     {
+-        $reader = XmlScanner::getInstance(new \PhpOffice\PhpSpreadsheet\Reader\Xml());
++        $reader = XmlScanner::getInstance(new Xml());
+         $result = $reader->scanFile($filename);
+         self::assertEquals($expectedResult, $result);
+     }
+@@ -39,12 +42,12 @@ class XmlScannerTest extends TestCase
+         return $tests;
+     }
+ 
+-    #[\PHPUnit\Framework\Attributes\DataProvider('providerInvalidXML')]
++    #[DataProvider('providerInvalidXML')]
+     public function testInvalidXML(string $filename): void
+     {
+         $this->expectException(ReaderException::class);
+ 
+-        $reader = XmlScanner::getInstance(new \PhpOffice\PhpSpreadsheet\Reader\Xml());
++        $reader = XmlScanner::getInstance(new Xml());
+         $expectedResult = 'FAILURE: Should throw an Exception rather than return a value';
+         $result = $reader->scanFile($filename);
+         self::assertEquals($expectedResult, $result);
+@@ -89,7 +92,7 @@ class XmlScannerTest extends TestCase
+         $fileReader->getSecurityScannerOrThrow();
+     }
+ 
+-    #[\PHPUnit\Framework\Attributes\DataProvider('providerValidXMLForCallback')]
++    #[DataProvider('providerValidXMLForCallback')]
+     public function testSecurityScanWithCallback(string $filename, string $expectedResult): void
+     {
+         $fileReader = new Xlsx();
+@@ -129,7 +132,64 @@ class XmlScannerTest extends TestCase
+         self::assertSame($input, $output);
+     }
+ 
+-    #[\PHPUnit\Framework\Attributes\DataProvider('providerInvalidXlsx')]
++    #[DataProvider('providerIso2022Escapes')]
++    public function testRejectsDoctypeWithIso2022Escapes(string $encoding, string $escape): void
++    {
++        $doctype = implode($escape, str_split('<!DOCTYPE'));
++        $xml = "\xEF\xBB\xBF<?xml version=\"1.0\" encoding=\"$encoding\"?>$doctype root><root/>";
++
++        $this->expectException(ReaderException::class);
++        $this->expectExceptionMessage('Detected use of ENTITY');
++        (new XmlScanner())->scan($xml);
++    }
++
++    public static function providerIso2022Escapes(): array
++    {
++        return [
++            ['ISO-2022-JP', "\x1B(B"],
++            ['ISO-2022-JP-2', "\x1B\$B"],
++            ['ISO-2022-KR', "\x1B\$)C"],
++            ['ISO-2022-CN', "\x1B\$)A"],
++            ['ISO-2022-CN-EXT', "\x1B\$)G"],
++            ['ISO-2022-JP-2004', "\x1B\$(Q"],
++            ['ISO-2022-JP-MS', "\x1B&@\x1B\$B"],
++        ];
++    }
++
++    #[DataProvider('providerEncodedDoctypes')]
++    public function testSpreadsheetMlRejectsDoctypeAfterDecoding(string $opener): void
++    {
++        $namespace = Xml::NAMESPACES_SS;
++        $xml = <<<XML
++            <?xml version="1.0"?>
++            <?mso-application progid="Excel.Sheet"?>
++            {$opener}!DOCTYPE Workbook>
++            <Workbook xmlns="$namespace" xmlns:ss="$namespace"/>
++            XML;
++
++        $filename = File::temporaryFilename();
++
++        try {
++            file_put_contents($filename, $xml);
++
++            $this->expectException(ReaderException::class);
++            $this->expectExceptionMessage('Detected use of ENTITY');
++            (new Xml())->load($filename);
++        } finally {
++            unlink($filename);
++        }
++    }
++
++    public static function providerEncodedDoctypes(): array
++    {
++        return [
++            ['&#60;'],
++            ['&#38;#60;'],
++            ['&#38;#x3C;'],
++        ];
++    }
++
++    #[DataProvider('providerInvalidXlsx')]
+     public function testInvalidXlsx(string $filename, string $message): void
+     {
+         $this->expectException(ReaderException::class);
+@@ -151,7 +211,7 @@ class XmlScannerTest extends TestCase
+         ];
+     }
+ 
+-    #[\PHPUnit\Framework\Attributes\DataProvider('providerValidUtf16')]
++    #[DataProvider('providerValidUtf16')]
+     public function testValidUtf16(string $filename): void
+     {
+         $reader = new Xlsx();
+diff --git a/tests/data/Reader/XLSX/sheetsChartsTest.xlsx b/tests/data/Reader/XLSX/sheetsChartsTest.xlsx
+old mode 100755
+new mode 100644
+diff --git a/tests/data/Shared/OLERead/document b/tests/data/Shared/OLERead/document
+old mode 100755
+new mode 100644
+diff --git a/tests/data/Shared/OLERead/summary b/tests/data/Shared/OLERead/summary
+old mode 100755
+new mode 100644
+diff --git a/tests/data/Shared/OLERead/wrkbook b/tests/data/Shared/OLERead/wrkbook
+old mode 100755
+new mode 100644

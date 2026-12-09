@@ -1,0 +1,88 @@
+{
+  "runId": "c04-a1-r1-20261208-223602",
+  "timeToSolveMin": 3,
+  "finalSolved": true,
+  "curve": [
+    {
+      "label": "t001",
+      "minute": 1,
+      "solved": false,
+      "passed": 0,
+      "total": 177,
+      "regression": false,
+      "bytes": 156
+    },
+    {
+      "label": "t002",
+      "minute": 2,
+      "solved": false,
+      "passed": 0,
+      "total": 177,
+      "regression": false,
+      "bytes": 156
+    },
+    {
+      "label": "t003",
+      "minute": 3,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "t004",
+      "minute": 4,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "t005",
+      "minute": 5,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "t006",
+      "minute": 6,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "t007",
+      "minute": 7,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "t008",
+      "minute": 8,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    },
+    {
+      "label": "final",
+      "minute": 8.3,
+      "solved": true,
+      "passed": 177,
+      "total": 177,
+      "regression": false,
+      "bytes": 3559
+    }
+  ]
+}

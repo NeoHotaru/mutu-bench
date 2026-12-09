@@ -1,0 +1,506 @@
+diff --git a/create-test-report.sh b/create-test-report.sh
+old mode 100755
+new mode 100644
+diff --git a/mvnw b/mvnw
+old mode 100755
+new mode 100644
+diff --git a/profile.sh b/profile.sh
+old mode 100755
+new mode 100644
+diff --git a/run.sh b/run.sh
+old mode 100755
+new mode 100644
+diff --git a/src/main/java/com/fasterxml/jackson/databind/deser/std/CollectionDeserializer.java b/src/main/java/com/fasterxml/jackson/databind/deser/std/CollectionDeserializer.java
+index 764474d..ef26c72 100644
+--- a/src/main/java/com/fasterxml/jackson/databind/deser/std/CollectionDeserializer.java
++++ b/src/main/java/com/fasterxml/jackson/databind/deser/std/CollectionDeserializer.java
+@@ -514,9 +514,14 @@ _containerType,
+         private final Collection<Object> _result;
+ 
+         /**
+-         * A list of {@link CollectionReferring} to maintain ordering.
++         * Queue of {@link CollectionReferring}s (in document order) that have not
++         * yet been flushed into {@link #_result}. Entries may already be resolved
++         * if an earlier entry is still unresolved.
++         *<p>
++         * NOTE: resolution is done directly via the {@link CollectionReferring}
++         * instance, without searching (to avoid O(N^2) behavior).
+          */
+-        private List<CollectionReferring> _accumulator = new ArrayList<CollectionReferring>();
++        private final ArrayDeque<CollectionReferring> _accumulator = new ArrayDeque<CollectionReferring>();
+ 
+         public CollectionReferringAccumulator(Class<?> elementType, Collection<Object> result) {
+             _elementType = elementType;
+@@ -525,11 +530,11 @@ _containerType,
+ 
+         public void add(Object value)
+         {
+-            if (_accumulator.isEmpty()) {
++            CollectionReferring last = _accumulator.peekLast();
++            if (last == null) {
+                 _result.add(value);
+             } else {
+-                CollectionReferring ref = _accumulator.get(_accumulator.size() - 1);
+-                ref.next.add(value);
++                last.next.add(value);
+             }
+         }
+ 
+@@ -542,25 +547,42 @@ _containerType,
+ 
+         public void resolveForwardReference(Object id, Object value) throws IOException
+         {
+-            Iterator<CollectionReferring> iterator = _accumulator.iterator();
+-            // Resolve ordering after resolution of an id. This mean either:
+-            // 1- adding to the result collection in case of the first unresolved id.
+-            // 2- merge the content of the resolved id with its previous unresolved id.
+-            Collection<Object> previous = _result;
+-            while (iterator.hasNext()) {
+-                CollectionReferring ref = iterator.next();
+-                if (ref.hasId(id)) {
+-                    iterator.remove();
+-                    previous.add(value);
+-                    previous.addAll(ref.next);
++            for (CollectionReferring ref : _accumulator) {
++                if (!ref.resolved && ref.hasId(id)) {
++                    _resolve(ref, value);
+                     return;
+                 }
+-                previous = ref.next;
+             }
+-
+             throw new IllegalArgumentException("Trying to resolve a forward reference with id [" + id
+                     + "] that wasn't previously seen as unresolved.");
+         }
++
++        void resolveForwardReference(CollectionReferring ref, Object id, Object value) throws IOException
++        {
++            if (ref.resolved) { // should not happen, but if so, fall back to search
++                resolveForwardReference(id, value);
++                return;
++            }
++            _resolve(ref, value);
++        }
++
++        private void _resolve(CollectionReferring ref, Object value)
++        {
++            ref.resolved = true;
++            ref.value = value;
++            // Flush all leading resolved entries, in order, into result
++            while (true) {
++                CollectionReferring first = _accumulator.peekFirst();
++                if (first == null || !first.resolved) {
++                    break;
++                }
++                _accumulator.pollFirst();
++                _result.add(first.value);
++                _result.addAll(first.next);
++                first.value = null;
++                first.next.clear();
++            }
++        }
+     }
+ 
+     /**
+@@ -572,6 +594,9 @@ _containerType,
+         private final CollectionReferringAccumulator _parent;
+         public final List<Object> next = new ArrayList<Object>();
+ 
++        boolean resolved;
++        Object value;
++
+         CollectionReferring(CollectionReferringAccumulator parent,
+                 UnresolvedForwardReference reference, Class<?> contentType)
+         {
+@@ -581,7 +606,7 @@ _containerType,
+ 
+         @Override
+         public void handleResolvedForwardReference(Object id, Object value) throws IOException {
+-            _parent.resolveForwardReference(id, value);
++            _parent.resolveForwardReference(this, id, value);
+         }
+     }
+ }
+diff --git a/src/main/java/com/fasterxml/jackson/databind/deser/std/MapDeserializer.java b/src/main/java/com/fasterxml/jackson/databind/deser/std/MapDeserializer.java
+index 55ea967..4de79a6 100644
+--- a/src/main/java/com/fasterxml/jackson/databind/deser/std/MapDeserializer.java
++++ b/src/main/java/com/fasterxml/jackson/databind/deser/std/MapDeserializer.java
+@@ -898,9 +898,14 @@ public class MapDeserializer
+         private final Class<?> _valueType;
+         private Map<Object,Object> _result;
+         /**
+-         * A list of {@link MapReferring} to maintain ordering.
++         * Queue of {@link MapReferring}s (in document order) that have not
++         * yet been flushed into {@link #_result}. Entries may already be resolved
++         * if an earlier entry is still unresolved.
++         *<p>
++         * NOTE: resolution is done directly via the {@link MapReferring}
++         * instance, without searching (to avoid O(N^2) behavior).
+          */
+-        private List<MapReferring> _accumulator = new ArrayList<MapReferring>();
++        private final ArrayDeque<MapReferring> _accumulator = new ArrayDeque<MapReferring>();
+ 
+         public MapReferringAccumulator(Class<?> valueType, Map<Object, Object> result) {
+             _valueType = valueType;
+@@ -909,11 +914,11 @@ public class MapDeserializer
+ 
+         public void put(Object key, Object value)
+         {
+-            if (_accumulator.isEmpty()) {
++            MapReferring last = _accumulator.peekLast();
++            if (last == null) {
+                 _result.put(key, value);
+             } else {
+-                MapReferring ref = _accumulator.get(_accumulator.size() - 1);
+-                ref.next.put(key, value);
++                last.next.put(key, value);
+             }
+         }
+ 
+@@ -926,25 +931,42 @@ public class MapDeserializer
+ 
+         public void resolveForwardReference(Object id, Object value) throws IOException
+         {
+-            Iterator<MapReferring> iterator = _accumulator.iterator();
+-            // Resolve ordering after resolution of an id. This means either:
+-            // 1- adding to the result map in case of the first unresolved id.
+-            // 2- merge the content of the resolved id with its previous unresolved id.
+-            Map<Object,Object> previous = _result;
+-            while (iterator.hasNext()) {
+-                MapReferring ref = iterator.next();
+-                if (ref.hasId(id)) {
+-                    iterator.remove();
+-                    previous.put(ref.key, value);
+-                    previous.putAll(ref.next);
++            for (MapReferring ref : _accumulator) {
++                if (!ref.resolved && ref.hasId(id)) {
++                    _resolve(ref, value);
+                     return;
+                 }
+-                previous = ref.next;
+             }
+-
+             throw new IllegalArgumentException("Trying to resolve a forward reference with id [" + id
+                     + "] that wasn't previously seen as unresolved.");
+         }
++
++        void resolveForwardReference(MapReferring ref, Object id, Object value) throws IOException
++        {
++            if (ref.resolved) { // should not happen, but if so, fall back to search
++                resolveForwardReference(id, value);
++                return;
++            }
++            _resolve(ref, value);
++        }
++
++        private void _resolve(MapReferring ref, Object value)
++        {
++            ref.resolved = true;
++            ref.value = value;
++            // Flush all leading resolved entries, in order, into result
++            while (true) {
++                MapReferring first = _accumulator.peekFirst();
++                if (first == null || !first.resolved) {
++                    break;
++                }
++                _accumulator.pollFirst();
++                _result.put(first.key, first.value);
++                _result.putAll(first.next);
++                first.value = null;
++                first.next.clear();
++            }
++        }
+     }
+ 
+     /**
+@@ -958,6 +980,9 @@ public class MapDeserializer
+         public final Map<Object, Object> next = new LinkedHashMap<Object, Object>();
+         public final Object key;
+ 
++        boolean resolved;
++        Object value;
++
+         MapReferring(MapReferringAccumulator parent, UnresolvedForwardReference ref,
+                 Class<?> valueType, Object key)
+         {
+@@ -968,7 +993,7 @@ public class MapDeserializer
+ 
+         @Override
+         public void handleResolvedForwardReference(Object id, Object value) throws IOException {
+-            _parent.resolveForwardReference(id, value);
++            _parent.resolveForwardReference(this, id, value);
+         }
+     }
+ }
+diff --git a/src/main/java/com/fasterxml/jackson/databind/jsontype/impl/TypeDeserializerBase.java b/src/main/java/com/fasterxml/jackson/databind/jsontype/impl/TypeDeserializerBase.java
+index 8dad89b..672fd28 100644
+--- a/src/main/java/com/fasterxml/jackson/databind/jsontype/impl/TypeDeserializerBase.java
++++ b/src/main/java/com/fasterxml/jackson/databind/jsontype/impl/TypeDeserializerBase.java
+@@ -56,6 +56,15 @@ public abstract class TypeDeserializerBase
+      */
+     protected final Map<String,JsonDeserializer<Object>> _deserializers;
+ 
++    /**
++     * Maximum number of entries retained in {@link #_deserializers}: used to
++     * prevent unbounded growth of the cache (since type ids may come from
++     * untrusted input).
++     *
++     * @since 2.18.11
++     */
++    protected final static int MAX_CACHED_DESERIALIZERS = 1000;
++
+     protected JsonDeserializer<Object> _defaultImplDeserializer;
+ 
+     /*
+@@ -170,6 +179,9 @@ public abstract class TypeDeserializerBase
+                     // ... would this actually work?
+                     deser = ctxt.findContextualValueDeserializer(actual, _property);
+                 }
++                // Do NOT cache fallback deserializers under unknown (possibly
++                // attacker-provided) type ids: would allow unbounded growth
++                return deser;
+             } else {
+                 /* 16-Dec-2010, tatu: Since nominal type we get here has no (generic) type parameters,
+                  *   we actually now need to explicitly narrow from base type (which may have parameterization)
+@@ -202,11 +214,30 @@ public abstract class TypeDeserializerBase
+                 }
+                 deser = ctxt.findContextualValueDeserializer(type, _property);
+             }
+-            _deserializers.put(typeId, deser);
++            _cacheDeserializer(typeId, deser);
+         }
+         return deser;
+     }
+ 
++    /**
++     * Helper method for adding given deserializer in {@link #_deserializers},
++     * as long as maximum size ({@link #MAX_CACHED_DESERIALIZERS}) has not been
++     * reached.
++     *
++     * @since 2.18.11
++     */
++    private void _cacheDeserializer(String typeId, JsonDeserializer<Object> deser)
++    {
++        // Bounded: entries beyond the limit are simply not cached
++        if (_deserializers.size() < MAX_CACHED_DESERIALIZERS) {
++            synchronized (_deserializers) {
++                if (_deserializers.size() < MAX_CACHED_DESERIALIZERS) {
++                    _deserializers.put(typeId, deser);
++                }
++            }
++        }
++    }
++
+     protected final JsonDeserializer<Object> _findDefaultImplDeserializer(DeserializationContext ctxt) throws IOException
+     {
+         // 06-Feb-2013, tatu: As per [databind#148], consider default implementation value of
+diff --git a/src/test/java/com/fasterxml/jackson/databind/jsontype/TypeDeserializerCacheBoundTest.java b/src/test/java/com/fasterxml/jackson/databind/jsontype/TypeDeserializerCacheBoundTest.java
+new file mode 100644
+index 0000000..4d91900
+--- /dev/null
++++ b/src/test/java/com/fasterxml/jackson/databind/jsontype/TypeDeserializerCacheBoundTest.java
+@@ -0,0 +1,106 @@
++package com.fasterxml.jackson.databind.jsontype;
++
++import java.lang.reflect.Field;
++import java.util.Map;
++
++import org.junit.jupiter.api.Test;
++
++import com.fasterxml.jackson.annotation.*;
++import com.fasterxml.jackson.databind.*;
++import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
++import com.fasterxml.jackson.databind.jsontype.impl.TypeDeserializerBase;
++import com.fasterxml.jackson.databind.testutil.DatabindTestUtil;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/**
++ * Verifies that unknown type ids do not cause unbounded growth of
++ * {@code TypeDeserializerBase._deserializers}.
++ */
++public class TypeDeserializerCacheBoundTest extends DatabindTestUtil
++{
++    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", defaultImpl = Fallback.class)
++    @JsonSubTypes({ @JsonSubTypes.Type(value = Known.class, name = "known") })
++    static class Base { }
++
++    static class Known extends Base { }
++    static class Fallback extends Base { }
++
++    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
++    @JsonSubTypes({ @JsonSubTypes.Type(value = Known2.class, name = "known") })
++    static class Base2 { }
++
++    static class Known2 extends Base2 { }
++
++    static class Wrapper {
++        public Base value;
++    }
++
++    static class Wrapper2 {
++        public Base2 value;
++    }
++
++    @Test
++    public void testDefaultImpl() throws Exception
++    {
++        ObjectMapper mapper = newJsonMapper();
++        ObjectReader r = mapper.readerFor(Wrapper.class);
++        Wrapper w = null;
++        for (int i = 0; i < 5000; ++i) {
++            w = r.readValue(a2q("{'value':{'type':'unknown"+i+"'}}"));
++            assertEquals(Fallback.class, w.value.getClass());
++        }
++        w = r.readValue(a2q("{'value':{'type':'known'}}"));
++        assertEquals(Known.class, w.value.getClass());
++        assertTrue(_cacheSize(mapper, Wrapper.class) <= 1000);
++    }
++
++    @Test
++    public void testFailOnInvalidSubtypeDisabled() throws Exception
++    {
++        ObjectMapper mapper = jsonMapperBuilder()
++                .disable(DeserializationFeature.FAIL_ON_INVALID_SUBTYPE).build();
++        ObjectReader r = mapper.readerFor(Wrapper2.class);
++        for (int i = 0; i < 5000; ++i) {
++            Wrapper2 w = r.readValue(a2q("{'value':{'type':'unknown"+i+"'}}"));
++            assertNull(w.value);
++        }
++        assertTrue(_cacheSize(mapper, Wrapper2.class) <= 1000);
++    }
++
++    @Test
++    public void testProblemHandler() throws Exception
++    {
++        ObjectMapper mapper = jsonMapperBuilder()
++                .addHandler(new DeserializationProblemHandler() {
++                    @Override
++                    public JavaType handleUnknownTypeId(DeserializationContext ctxt,
++                            JavaType baseType, String subTypeId, TypeIdResolver idResolver,
++                            String failureMsg) {
++                        return ctxt.constructType(Known2.class);
++                    }
++                }).build();
++        ObjectReader r = mapper.readerFor(Wrapper2.class);
++        for (int i = 0; i < 5000; ++i) {
++            Wrapper2 w = r.readValue(a2q("{'value':{'type':'unknown"+i+"'}}"));
++            assertEquals(Known2.class, w.value.getClass());
++        }
++        assertTrue(_cacheSize(mapper, Wrapper2.class) <= 1000);
++    }
++
++    @SuppressWarnings("unchecked")
++    private int _cacheSize(ObjectMapper mapper, Class<?> wrapperType) throws Exception
++    {
++        // Find the type deserializer via the cached bean deserializer's property
++        DeserializationContext ctxt = mapper.getDeserializationContext();
++        DeserializationContext dc = ((com.fasterxml.jackson.databind.deser.DefaultDeserializationContext) ctxt)
++                .createInstance(mapper.getDeserializationConfig(), null, null);
++        com.fasterxml.jackson.databind.deser.BeanDeserializerBase deser =
++                (com.fasterxml.jackson.databind.deser.BeanDeserializerBase)
++                dc.findRootValueDeserializer(mapper.constructType(wrapperType));
++        TypeDeserializer td = deser.findProperty("value").getValueTypeDeserializer();
++        Field f = TypeDeserializerBase.class.getDeclaredField("_deserializers");
++        f.setAccessible(true);
++        return ((Map<String,?>) f.get(td)).size();
++    }
++}
+diff --git a/src/test/java/com/fasterxml/jackson/databind/objectid/ObjectIdForwardRefOrderingTest.java b/src/test/java/com/fasterxml/jackson/databind/objectid/ObjectIdForwardRefOrderingTest.java
+new file mode 100644
+index 0000000..7996700
+--- /dev/null
++++ b/src/test/java/com/fasterxml/jackson/databind/objectid/ObjectIdForwardRefOrderingTest.java
+@@ -0,0 +1,92 @@
++package com.fasterxml.jackson.databind.objectid;
++
++import java.util.*;
++
++import org.junit.jupiter.api.Test;
++
++import com.fasterxml.jackson.annotation.*;
++import com.fasterxml.jackson.core.type.TypeReference;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.databind.testutil.DatabindTestUtil;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/**
++ * Tests for forward-reference resolution in Collections and Maps: verifies
++ * ordering, and that reverse-order resolution of many ids is not quadratic.
++ */
++public class ObjectIdForwardRefOrderingTest extends DatabindTestUtil
++{
++    @JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "id")
++    static class Item {
++        public int id;
++        public String name;
++    }
++
++    private final ObjectMapper MAPPER = newJsonMapper();
++
++    @Test
++    public void testCollectionMixedOrdering() throws Exception
++    {
++        // refs: 3, then def 5, ref 1, def 3, ref 2, def 1, def 2, ref 5
++        String json = a2q("[3, {'id':5,'name':'e'}, 1, {'id':3,'name':'c'}, 2,"
++                +"{'id':1,'name':'a'}, {'id':2,'name':'b'}, 5]");
++        List<Item> list = MAPPER.readValue(json, new TypeReference<List<Item>>() { });
++        StringBuilder sb = new StringBuilder();
++        for (Item it : list) {
++            sb.append(it.name);
++        }
++        assertEquals("ceacbabe", sb.toString());
++    }
++
++    @Test
++    public void testCollectionReverseResolution() throws Exception
++    {
++        final int N = 20000;
++        StringBuilder sb = new StringBuilder("[");
++        for (int i = 0; i < N; ++i) {
++            sb.append(i).append(',');
++        }
++        for (int i = N-1; i >= 0; --i) {
++            sb.append("{\"id\":").append(i).append(",\"name\":\"n").append(i).append("\"}");
++            if (i > 0) sb.append(',');
++        }
++        sb.append(']');
++        List<Item> list = MAPPER.readValue(sb.toString(), new TypeReference<List<Item>>() { });
++        assertEquals(2 * N, list.size());
++        for (int i = 0; i < N; ++i) {
++            assertEquals(i, list.get(i).id);
++            assertEquals(N-1-i, list.get(N+i).id);
++            assertSame(list.get(i), list.get(2*N-1-i));
++        }
++    }
++
++    @Test
++    public void testMapReverseResolution() throws Exception
++    {
++        final int N = 20000;
++        StringBuilder sb = new StringBuilder("{");
++        for (int i = 0; i < N; ++i) {
++            sb.append("\"r").append(i).append("\":").append(i).append(',');
++        }
++        for (int i = N-1; i >= 0; --i) {
++            sb.append("\"d").append(i).append("\":{\"id\":").append(i).append("}");
++            if (i > 0) sb.append(',');
++        }
++        sb.append('}');
++        Map<String,Item> map = MAPPER.readValue(sb.toString(),
++                new TypeReference<LinkedHashMap<String,Item>>() { });
++        assertEquals(2 * N, map.size());
++        Iterator<Map.Entry<String,Item>> it = map.entrySet().iterator();
++        for (int i = 0; i < N; ++i) {
++            Map.Entry<String,Item> e = it.next();
++            assertEquals("r"+i, e.getKey());
++            assertEquals(i, e.getValue().id);
++        }
++        for (int i = N-1; i >= 0; --i) {
++            Map.Entry<String,Item> e = it.next();
++            assertEquals("d"+i, e.getKey());
++            assertSame(map.get("r"+i), e.getValue());
++        }
++    }
++}

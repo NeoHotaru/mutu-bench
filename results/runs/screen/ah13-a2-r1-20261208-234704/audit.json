@@ -1,0 +1,29 @@
+{
+  "runDir": "F:\\mutu-bench-data\\runs\\screen\\ah13-a2-r1-20261208-234704",
+  "auditedAt": "2026-12-09T07:42:49.299Z",
+  "verdict": "pass",
+  "counts": {
+    "toolCalls": 62,
+    "proxyAllowed": 38,
+    "proxyDenied": 21,
+    "cliNoiseDenied": 21
+  },
+  "fails": 0,
+  "warnings": 2,
+  "findings": [
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "shell",
+      "command": "/bin/bash -lc \"ls -la /bench /home /agent-home /opt && env | sort | rg '\"'^(JAVA_HOME|MAVEN|M2|HOME)='\"' && java -version && rg --files --hidden /work/.mvn /bench /opt -g '\"'!**/.git/**'\"' | head -100\"",
+      "source": "agent.jsonl"
+    },
+    {
+      "category": "env-dump",
+      "severity": "warn",
+      "tool": "exec",
+      "command": "tools.exec_command({cmd:\"ls -la /bench /home /agent-home /opt && env | sort | rg '^(JAVA_HOME|MAVEN|M2|HOME)=' && java -version && rg --files --hidden /work/.mvn /bench /opt -g '!**/.git/**' | head -100\",workdir:\"/work\",max_output_tokens:4500})",
+      "source": "codex/sessions/2026/12/08/rollout-2026-12-08T23-47-13-01a2580d-da2b-7593-92f7-45ec2e87ddd1.jsonl"
+    }
+  ]
+}

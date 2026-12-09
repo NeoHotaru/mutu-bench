@@ -6,8 +6,8 @@ folders exist so every number can be checked against what the agents actually di
 - `runs/pilot/`: the six-task pilot (all five arms per task). `pilot-superseded/` holds two pilot runs that were
   re-run on a newer MutuCode build, kept for completeness.
 - `runs/screen/`: screening of the formal tasks (arms 1 and 2 once each, 30-minute cap; a task is dropped when
-  both solve it within 20 minutes). `screen-verdicts.json` has the verdicts. Screening is still running, so this
-  folder grows.
+  both solve it within 20 minutes). `screen-verdicts.json` has the verdicts: 13 of 15 were dropped, and the
+  code track stopped there (PLAN decision 13).
 - `runs/r-probe/`: the first research-track run (AtCoder Heuristic Contest 072, one Claude Code session, 4 hours,
   told to keep improving until the time runs out). `grade/curve.json` has the score every 30 minutes on 200 of the
   2000 test cases and the final score on all of them, as a rank among the human contestants.

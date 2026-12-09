@@ -1,0 +1,17 @@
+[22:19:26] c02-a1-r1-20261208-221924 create volumes, logins for arm 1
+[22:19:33] c02-a1-r1-20261208-221924 started bench-run-c02-a1-r1-20261208-221924 (172.22.0.4), limit 30 min
+[22:20:35] c02-a1-r1-20261208-221924 snapshot t001: 142 bytes
+[22:21:38] c02-a1-r1-20261208-221924 snapshot t002: 142 bytes (unchanged)
+[22:22:41] c02-a1-r1-20261208-221924 snapshot t003: 142 bytes (unchanged)
+[22:23:44] c02-a1-r1-20261208-221924 snapshot t004: 142 bytes (unchanged)
+[22:24:36] c02-a1-r1-20261208-221924 snapshot t005: 142 bytes (unchanged)
+[22:25:39] c02-a1-r1-20261208-221924 snapshot t006: 142 bytes (unchanged)
+[22:26:41] c02-a1-r1-20261208-221924 snapshot t007: 142 bytes (unchanged)
+[22:27:43] c02-a1-r1-20261208-221924 snapshot t008: 142 bytes (unchanged)
+[22:28:36] c02-a1-r1-20261208-221924 snapshot t009: 142 bytes (unchanged)
+[22:29:38] c02-a1-r1-20261208-221924 snapshot t010: 142 bytes (unchanged)
+[22:30:40] c02-a1-r1-20261208-221924 snapshot t011: 4974 bytes
+[22:31:42] c02-a1-r1-20261208-221924 snapshot t012: 4974 bytes (unchanged)
+[22:32:43] c02-a1-r1-20261208-221924 snapshot t013: 4974 bytes (unchanged)
+[22:33:24] c02-a1-r1-20261208-221924 finished: exit 0, 822 s, final patch 4974 bytes
+[22:33:58] c02-a1-r1-20261208-221924 grade: {"solved":true,"passed":119,"total":119,"regression":false,"detail":"AC 119; max cpu 0.702s (032-max-vertices), max rss 69.1 MiB; limits 8.0s cpu / 2048 MiB"}

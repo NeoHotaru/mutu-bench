@@ -1,0 +1,155 @@
+diff --git a/check.py b/check.py
+old mode 100755
+new mode 100644
+diff --git a/run_samples.sh b/run_samples.sh
+old mode 100755
+new mode 100644
+diff --git a/solution.cpp b/solution.cpp
+new file mode 100644
+index 0000000..3e58e5f
+--- /dev/null
++++ b/solution.cpp
+@@ -0,0 +1,143 @@
++#include <algorithm>
++#include <functional>
++#include <iostream>
++#include <limits>
++#include <queue>
++#include <utility>
++#include <vector>
++
++using namespace std;
++
++using Graph = vector<vector<pair<int, int>>>;
++
++struct ShortestPaths {
++    vector<long long> distance;
++    vector<int> hops;
++    vector<int> parent;
++};
++
++ShortestPaths dijkstra(const Graph& graph, int root) {
++    const int n = static_cast<int>(graph.size());
++    const long long infinity = numeric_limits<long long>::max() / 4;
++    ShortestPaths paths{vector<long long>(n, infinity), vector<int>(n), vector<int>(n, -1)};
++
++    using Entry = pair<long long, int>;
++    priority_queue<Entry, vector<Entry>, greater<Entry>> pending;
++    paths.distance[root] = 0;
++    pending.emplace(0, root);
++
++    while (!pending.empty()) {
++        const auto [distance, u] = pending.top();
++        pending.pop();
++        if (distance != paths.distance[u]) continue;
++
++        for (const auto& [v, weight] : graph[u]) {
++            const long long candidate = distance + weight;
++            const int hops = paths.hops[u] + 1;
++            if (candidate < paths.distance[v]) {
++                paths.distance[v] = candidate;
++                paths.hops[v] = hops;
++                paths.parent[v] = u;
++                pending.emplace(candidate, v);
++            } else if (candidate == paths.distance[v] && hops > paths.hops[v]) {
++                // Every shortest-path predecessor is settled before v.
++                paths.hops[v] = hops;
++                paths.parent[v] = u;
++            }
++        }
++    }
++    return paths;
++}
++
++int main() {
++    ios::sync_with_stdio(false);
++    cin.tie(nullptr);
++
++    int n, m;
++    if (!(cin >> n >> m)) return 0;
++    Graph graph(n), reversed(n);
++    for (int i = 0; i < m; ++i) {
++        int u, v, weight;
++        cin >> u >> v >> weight;
++        --u;
++        --v;
++        graph[u].emplace_back(v, weight);
++        reversed[v].emplace_back(u, weight);
++    }
++
++    constexpr int pivot = 0;
++    const auto to_pivot = dijkstra(reversed, pivot);
++    const auto from_pivot = dijkstra(graph, pivot);
++
++    // Any successful prefix uses all vertices that can occur on a shortest
++    // path from its start to the pivot. A maximum-hop path recovers that set.
++    vector<vector<int>> children(n);
++    for (int u = 0; u < n; ++u) {
++        if (u != pivot) children[to_pivot.parent[u]].push_back(u);
++    }
++    vector<int> entry(n), order, pending{pivot};
++    order.reserve(n);
++    while (!pending.empty()) {
++        const int u = pending.back();
++        pending.pop_back();
++        entry[u] = static_cast<int>(order.size());
++        order.push_back(u);
++        for (const int v : children[u]) pending.push_back(v);
++    }
++    vector<int> subtree_size(n, 1), leave(n);
++    for (int i = n - 1; i > 0; --i) {
++        const int u = order[i];
++        subtree_size[to_pivot.parent[u]] += subtree_size[u];
++    }
++    for (int u = 0; u < n; ++u) leave[u] = entry[u] + subtree_size[u];
++
++    // Give prefix vertices time -dist(u, pivot) and the others dist(pivot, u).
++    // By the triangle inequality, only edges out of the prefix can advance
++    // time by more than their weight. Count those edges by interval updates.
++    vector<int> shortcut_delta(n + 1);
++    for (int u = 0; u < n; ++u) {
++        for (const auto& [v, weight] : graph[u]) {
++            if (to_pivot.distance[u] + from_pivot.distance[v] <= weight) continue;
++            ++shortcut_delta[entry[u]];
++            --shortcut_delta[leave[u]];
++            const int common_begin = max(entry[u], entry[v]);
++            const int common_end = min(leave[u], leave[v]);
++            if (common_begin < common_end) {
++                --shortcut_delta[common_begin];
++                ++shortcut_delta[common_end];
++            }
++        }
++    }
++
++    // A vertex is outside the prefix if its subtree interval misses the
++    // start. Find the maximum suffix hop count over those vertices.
++    vector<int> best_later(n), best_at_exit(n + 1);
++    int best = 0;
++    for (int i = n - 1; i >= 0; --i) {
++        const int u = order[i];
++        const int hops = from_pivot.hops[u];
++        best_later[i] = best;
++        best = max(best, hops);
++        best_at_exit[leave[u]] = max(best_at_exit[leave[u]], hops);
++    }
++
++    vector<int> answer;
++    int shortcuts = 0;
++    best = 0;
++    for (int i = 0; i < n; ++i) {
++        const int u = order[i];
++        shortcuts += shortcut_delta[i];
++        best = max(best, best_at_exit[i]);
++        if (shortcuts != 0) continue;
++
++        // A shortest suffix edge whose tail follows the pivot beats the
++        // route via the pivot. A suffix ending outside the prefix therefore
++        // stays outside after leaving the pivot.
++        const int suffix_hops = max(best, best_later[i]);
++        if (to_pivot.hops[u] + suffix_hops == n - 1) answer.push_back(u + 1);
++    }
++
++    cout << answer.size() << '\n';
++    for (const int u : answer) cout << u << ' ';
++    cout << '\n';
++}

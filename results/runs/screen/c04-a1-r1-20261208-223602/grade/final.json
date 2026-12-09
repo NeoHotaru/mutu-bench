@@ -1,0 +1,7 @@
+{
+  "solved": true,
+  "passed": 177,
+  "total": 177,
+  "regression": false,
+  "detail": "AC 177; max cpu 0.051s (103-lengths-51, all passes), max rss 11.2 MiB; limits 2.0s cpu per pass / 2048 MiB"
+}

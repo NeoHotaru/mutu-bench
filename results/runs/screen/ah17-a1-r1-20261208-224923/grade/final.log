@@ -1,0 +1,14 @@
+patch applied
+phpunit exit 1
+Tests: 22208, Assertions: 39682, Failures: 10, Skipped: 24, Incomplete: 7.
+hidden tests:
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedColsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsRead
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Ods\BadRepeatsTest::testBadRepeatedRowsWorksheetInfo
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xlsx\Sec973cTest::test937c
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testNumericEntities
+  passed   PhpOffice\PhpSpreadsheetTests\Reader\Xml\Sec25mgTest::testIsolated
+  passed   PhpOffice\PhpSpreadsheetTests\Calculation\Functions\Web\ServerTest::testImageRedirect
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}

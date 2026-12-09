@@ -1,0 +1,12 @@
+[22:36:02] c04-a1-r1-20261208-223602 create volumes, logins for arm 1
+[22:36:05] c04-a1-r1-20261208-223602 started bench-run-c04-a1-r1-20261208-223602 (172.22.0.3), limit 30 min
+[22:37:06] c04-a1-r1-20261208-223602 snapshot t001: 156 bytes
+[22:38:11] c04-a1-r1-20261208-223602 snapshot t002: 156 bytes (unchanged)
+[22:39:12] c04-a1-r1-20261208-223602 snapshot t003: 3559 bytes
+[22:40:13] c04-a1-r1-20261208-223602 snapshot t004: 3559 bytes (unchanged)
+[22:41:15] c04-a1-r1-20261208-223602 snapshot t005: 3559 bytes (unchanged)
+[22:42:07] c04-a1-r1-20261208-223602 snapshot t006: 3559 bytes (unchanged)
+[22:43:10] c04-a1-r1-20261208-223602 snapshot t007: 3559 bytes (unchanged)
+[22:44:12] c04-a1-r1-20261208-223602 snapshot t008: 3559 bytes (unchanged)
+[22:44:33] c04-a1-r1-20261208-223602 finished: exit 0, 498 s, final patch 3559 bytes
+[22:45:40] c04-a1-r1-20261208-223602 grade: {"solved":true,"passed":177,"total":177,"regression":false,"detail":"AC 177; max cpu 0.051s (103-lengths-51, all passes), max rss 11.2 MiB; limits 2.0s cpu per pass / 2048 MiB"}

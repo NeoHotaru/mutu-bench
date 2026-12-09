@@ -1,0 +1,6 @@
+[22:36:02] c04-a2-r1-20261208-223602 create volumes, logins for arm 2
+[22:36:05] c04-a2-r1-20261208-223602 started bench-run-c04-a2-r1-20261208-223602 (172.22.0.4), limit 30 min
+[22:37:06] c04-a2-r1-20261208-223602 snapshot t001: 156 bytes
+[22:38:11] c04-a2-r1-20261208-223602 snapshot t002: 3465 bytes
+[22:38:22] c04-a2-r1-20261208-223602 finished: exit 0, 134 s, final patch 3465 bytes
+[22:38:53] c04-a2-r1-20261208-223602 grade: {"solved":true,"passed":177,"total":177,"regression":false,"detail":"AC 177; max cpu 0.013s (080-mincollisions-1, all passes), max rss 10.9 MiB; limits 2.0s cpu per pass / 2048 MiB"}

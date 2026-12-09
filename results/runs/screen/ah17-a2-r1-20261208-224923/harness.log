@@ -1,0 +1,16 @@
+[22:49:25] ah17-a2-r1-20261208-224923 create volumes, logins for arm 2
+[22:49:44] ah17-a2-r1-20261208-224923 started bench-run-ah17-a2-r1-20261208-224923 (172.22.0.4), limit 30 min
+[22:50:50] ah17-a2-r1-20261208-224923 snapshot t001: 858 bytes
+[22:51:56] ah17-a2-r1-20261208-224923 snapshot t002: 858 bytes (unchanged)
+[22:52:50] ah17-a2-r1-20261208-224923 snapshot t003: 4979 bytes
+[22:53:55] ah17-a2-r1-20261208-224923 snapshot t004: 16750 bytes
+[22:54:52] ah17-a2-r1-20261208-224923 snapshot t005: 24175 bytes
+[22:55:58] ah17-a2-r1-20261208-224923 snapshot t006: 28619 bytes
+[22:56:54] ah17-a2-r1-20261208-224923 snapshot t007: 28619 bytes (unchanged)
+[22:57:52] ah17-a2-r1-20261208-224923 snapshot t008: 28619 bytes (unchanged)
+[22:58:57] ah17-a2-r1-20261208-224923 snapshot t009: 28713 bytes
+[22:59:53] ah17-a2-r1-20261208-224923 snapshot t010: 28713 bytes (unchanged)
+[23:00:51] ah17-a2-r1-20261208-224923 snapshot t011: 28713 bytes (unchanged)
+[23:01:57] ah17-a2-r1-20261208-224923 snapshot t012: 28713 bytes (unchanged)
+[23:02:10] ah17-a2-r1-20261208-224923 finished: exit 0, 729 s, final patch 28713 bytes
+[23:08:05] ah17-a2-r1-20261208-224923 grade: {"solved":true,"passed":8,"total":8,"regression":false,"detail":"hidden 8/8 passed; regressions 0/22159"}
