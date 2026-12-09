@@ -75,6 +75,7 @@ If the result is wrong or incomplete and Implement can fix it, send <rework to="
 
 // ---------- track R (open-ended optimisation): arm 3 research template, PLAN decision 14 ----------
 // Phase times are minutes from the start of the run; drive-mutucode.mjs enforces them (spec.phases).
+const RESEARCH_TOTAL_MIN = 240;
 export const RESEARCH_PHASES = {
   planCapMin: 30, // the plan should end by minute 20; at 30 it is told to conclude, at 35 it is stopped
   planStopMin: 35,
@@ -149,8 +150,13 @@ export function canvasSpec(arm, { statement, publicTest, models, limitMin, name,
   if (track === 'R') {
     if (arm !== 3) throw new Error(`track R has no template for arm ${arm}`);
     const spec = research(statement, publicTest, models, r);
+    // Phase times are written for the 240-minute limit. A shorter --limit-min (only the functional trial run before
+    // the formal runs, PLAN decision 14) scales them in proportion; the prompts keep the 240-minute timeline.
+    const k = limitMin / RESEARCH_TOTAL_MIN;
+    const scaled = Object.fromEntries(Object.entries(spec.phases).map(([key, v]) =>
+      [key, typeof v === 'number' && key.endsWith('Min') ? Math.round(v * k * 10) / 10 : v]));
     return { name, limitMin, settings: MUTUCODE_SETTINGS, ...spec,
-      phases: { ...spec.phases, continueMessage: r.continueMessage, continueMinLeft: r.continueMinLeft } };
+      phases: { ...scaled, continueMessage: r.continueMessage, continueMinLeft: r.continueMinLeft } };
   }
   const build = arm === 3 ? team : arm === 5 ? pair : null;
   if (!build) throw new Error(`arm ${arm} is not a MutuCode arm`);
