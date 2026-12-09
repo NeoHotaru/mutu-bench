@@ -81,7 +81,8 @@ async function gate(arms) {
     }
     if (!waitUntil) return q;
     log(`waiting for quota until ${new Date(waitUntil).toISOString()}`);
-    await sleep(Math.max(60_000, waitUntil - Date.now()));
+    // Look again at least every 30 min: the quota can come back early (a subscription reset card).
+    await sleep(Math.min(30 * 60_000, Math.max(60_000, waitUntil - Date.now())));
   }
 }
 
