@@ -90,6 +90,8 @@ function usage(runDir, meta) {
       u.reworks += reworks; u.verifyFailures += verifyFail;
       u.nodes.push({ title: n.title, provider: p, status: n.status, usage: nu, startedAt: n.startedAt, finishedAt: n.finishedAt });
     }
+    // Track R research template: the driver logs every resume it sends (any node) as {"event":"continue"}.
+    if (/^R/i.test(meta.taskId ?? '')) u.continues = events.filter((e) => e.event === 'continue').length;
   }
   return u;
 }
