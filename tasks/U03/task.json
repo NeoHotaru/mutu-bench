@@ -1,0 +1,16 @@
+{
+  "id": "U03",
+  "track": "U",
+  "title": "kustomize: quotes around string values (e.g. key: \"${placeholder}\") are dropped from the build output",
+  "source": "https://github.com/kubernetes-sigs/kustomize/issues/4845",
+  "baseCommit": "046e4a1610746b2c8223985b1190463f56c9f2f7",
+  "baseDate": "2026-11-25 (latest commit of master on 2026-12-09)",
+  "image": "mutu-bench/task-u03",
+  "timeLimitMin": 180,
+  "publicTest": "cd /work/api && go test -count=1 ./krusty/ ./resmap/ ./resource/ -skip '^(TestAddManagedbyLabel|TestCustomOpenApiField.*WithRemoteSchema|TestAnnoOriginRemoteBuiltin.*|TestRemoteLoad_RemoteProtocols)$'",
+  "gradeTimeoutMin": 15,
+  "prepare": false,
+  "difficulty": "hard",
+  "noReference": "Open issue, no fix exists; each hidden test compares build-then-substitute with its oracle substitute-then-build inside the test (the oracle checked to give strings at the base), and a throwaway patch that re-quotes only the tests' exact placeholder tokens grades solved:true.",
+  "notes": "Base = kustomize master 046e4a16 (2026-11-25), the latest commit on 2026-12-09; the issue's own files still reproduce (kustomize build prints key: ${placeholder}). Go 1.27.1, offline module cache, CLI and every graded module's tests pre-built, go.work.sum restored after warm-up so /work is the clean base commit. Hidden (6, api/krusty/issue4845_test.go): the issue's files plus variants (single quotes, Deployment annotation/args/env with namePrefix+labels, value added by a strategic merge patch, value copied by a replacement into a plain annotation, plain-word sed placeholder in ConfigMap and Secret); each substitutes the placeholders in the build output and requires the same string the substitute-then-build oracle gives. Regression: go test of api, kyaml, kustomize, plugin/builtin, cmd/config (3357 tests stable in 3 base runs; 29 always fail offline) minus 36 excluded ids whose asserted output pins the stripping (found by two throwaway detectors and a source scan, each read and confirmed); failures rerun once. Grading ~1 min warm. Prompt = the full issue thread (roles instead of usernames)."
+}

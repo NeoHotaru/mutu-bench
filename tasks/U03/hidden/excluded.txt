@@ -1,0 +1,47 @@
+# U03: existing tests NOT counted as regressions (36 ids). Each one passes at the base and asserts output in which
+# a string scalar that the test's own YAML input writes in quotes ("x", 'x', or inside a YAML flow sequence ["x"])
+# is printed without them, i.e. the behaviour issue #4845 reports; a fix that keeps the quotes changes that output.
+# JSON-syntax input (JSON documents, JSON patches) is NOT a reason to exclude: JSON strings are always quoted.
+# How each was found (throwaway, test-side or log-only detectors at the base, then confirmed by reading the test;
+# see VALIDATION.md):
+#   A  input/output detector in the kusttest harness: the value is written quoted in an input file and printed plain
+#   B  serialization detector in Resource.AsYAML: the node the input wrote in quotes reaches the output with its
+#      value changed by a patch/transformer/replacement and is printed plain
+#   C  static scan of test sources outside api/krusty (input literal quoted, later expected literal plain)
+# Format: test id, then (after a tab) the method letter and the values concerned.
+sigs.k8s.io/kustomize/api/krusty::TestBase	A ["get" "list" "secrets" "watch"]
+sigs.k8s.io/kustomize/api/krusty::TestComplexComposition_Dev_SuccessWithBaseTransformers	A ["my-sc"]
+sigs.k8s.io/kustomize/api/krusty::TestComplexComposition_Dev_SuccessWithRawTransformers	A ["my-sc"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1281_JsonPatchAndImageTag	A ["None"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue3393	A ["foo"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue3449	A ["45 2 * * *" "Europe/Vienna"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue3489	A ["endpoints" "extensions" "get" "ingresses" "list" "networking.k8s.io" "nodes" "pods" "services" "watch"]
+sigs.k8s.io/kustomize/api/krusty::TestLongLineBreaks	A ["Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas suscipit ex non molestie varius." "short_string"]
+sigs.k8s.io/kustomize/api/krusty::TestMidLevelA	A ["get" "list" "secrets" "watch"]
+sigs.k8s.io/kustomize/api/krusty::TestMidLevelB	A ["get" "list" "secrets" "watch"]
+sigs.k8s.io/kustomize/api/krusty::TestMultibasesNoConflict	A ["get" "list" "secrets" "watch"]
+sigs.k8s.io/kustomize/api/krusty::TestNamespacedSecrets	A ["dummy" "get" "secrets"]
+sigs.k8s.io/kustomize/api/krusty::TestPatchesInOneFile	A ["--exempt-namespace=gatekeeper-system" "--logtostderr" "--operation=webhook" "--port=8443"]
+sigs.k8s.io/kustomize/api/krusty::TestPathWithCronJobV1	A ["5 10 * * 1"]
+sigs.k8s.io/kustomize/api/krusty::TestReplacementTransformerServiceNamespaceUrlUsingRegex	B ["d1.app1" -> d1.app1.svc1-namespace:8080 ...]
+sigs.k8s.io/kustomize/api/krusty::TestRoleBindingWhenSubjectsAcrossNamespace	A ["get" "pods"]
+sigs.k8s.io/kustomize/api/krusty::TestSmallOverlay	A ["peach"]
+sigs.k8s.io/kustomize/api/krusty::TestSmpWithDifferentKeysOnDifferentPorts	A ["TCP" "UDP" "dashicorp/consul:1.9.1"]
+sigs.k8s.io/kustomize/api/krusty::TestTransformersNoCreateArrays	A ["ReadWriteOnce"]
+sigs.k8s.io/kustomize/api/krusty::TestUnrelatedNameReferenceReplacement_Issue4254_Issue3418	A ["cluster-autoscaler" "coordination.k8s.i
+sigs.k8s.io/kustomize/api/krusty::TestVarRefBig	A ["-ecx" "/bin/ash" "/bin/bash" "/request-cert" "ReadWriteOnce" "_status/vars" "cockroachdb" "exec /cockroach/cockroach start --lo
+sigs.k8s.io/kustomize/api/krusty::TestVariableRefNFSServer	A ["-Mbignum=bpi" "-wle" "ReadWriteMany" "nginx" "perl" "print bpi(2000)"]
+sigs.k8s.io/kustomize/plugin/builtin/patchtransformer::TestPatchTransformerJsonAsYaml	A ["/canada"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_Local	B ["None" -> ClusterFirst]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_Overlayed	B ["None" -> ClusterFirst]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_ProdVsDev	B ["None" -> ClusterFirst]
+sigs.k8s.io/kustomize/api/krusty::TestOrderOfAccumulatedComponent	B ["$(PLACEHOLDER)" -> kustomize-namespace]
+sigs.k8s.io/kustomize/api/krusty::TestOrderOfAccumulatedComponent/components_are_applied_before_replacements_transformer_applied	B ["$(PLACEHOLDER)" -> kustomize-namespace]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder	C ["foo" "bar" "baz"]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder/Order_should_change_when_patch_has_foo_and_bar_in_different_order	C ["bar" "foo"]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder/Order_should_not_change_and_should_include_a_new_item_at_the_beginning_when_patch_has_a_new_list_item	C ["baz"]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder/Order_should_not_change_when_patch_has_foo_and_bar_in_same_order	C ["foo" "bar"]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder/Order_should_not_change_when_patch_has_foo_only	C ["foo"]
+sigs.k8s.io/kustomize/plugin/builtin/labeltransformer::TestLabelTransformer	C ["peach"]
+sigs.k8s.io/kustomize/plugin/builtin/namespacetransformer::TestNamespaceTransformer_UnsetOnlyTrue	B ["" -> test]
+sigs.k8s.io/kustomize/plugin/builtin/patchjson6902transformer::TestPatchJson6902TransformerFromYamlFile	C ["arg1" "arg3"]

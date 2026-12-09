@@ -1,0 +1,7 @@
+# U03 hidden tests (kustomize #4845): the issue's files + 5 variants; all fail on the base in 3/3 runs.
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845Example
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845SingleQuotes
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845DeploymentFields
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845PatchValue
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845Replacement
+sigs.k8s.io/kustomize/api/krusty::TestIssue4845PlainWordPlaceholder

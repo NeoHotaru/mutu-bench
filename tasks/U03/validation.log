@@ -1,0 +1,152 @@
+# U03 validation log (2026-12-09). Raw outputs behind VALIDATION.md; detector hits were triaged by reading each test.
+
+===== task-check (final run)
+task-check U03  2026-12-09T17:16:26Z
+ok    LF line endings
+ok    image builds (mutu-bench/task-u03)
+image size: 1.96 GB
+ok    leak scan
+base:      RESULT {"solved":false,"passed":0,"total":6,"regression":false,"detail":"hidden 0/6 passed; regressions 0/3321"}
+ok    base fails hidden tests
+note  no reference fix: Open issue, no fix exists; each hidden test compares build-then-substitute with its oracle substitute-then-build inside the test (the oracle checked to give strings at the base), and a throwaway patch that re-quotes only the tests' exact placeholder tokens grades solved:true.
+publicTest on base: exit 0 in 27 s
+TASK-CHECK PASSED
+
+===== base checks in the final image, offline: issue reproduction, hidden tests 3x at the base, throwaway token-only special case (basecheck.sh)
+== kustomize version: (devel)
+== 1. issue reproduction (the issue's own files, kustomize build)
+apiVersion: v1
+data:
+  key: ${placeholder}
+kind: ConfigMap
+metadata:
+  name: example-config-map
+  namespace: example
+== 2. hidden tests at the base, 3 runs
+run 1: --- FAIL: TestIssue4845DeploymentFields (0.00s) --- FAIL: TestIssue4845Example (0.01s) --- FAIL: TestIssue4845PatchValue (0.02s) --- FAIL: TestIssue4845PlainWordPlaceholder (0.00s) --- FAIL: TestIssue4845Replacement (0.00s) --- FAIL: TestIssue4845SingleQuotes (0.00s) 
+run 2: --- FAIL: TestIssue4845DeploymentFields (0.00s) --- FAIL: TestIssue4845Example (0.00s) --- FAIL: TestIssue4845PatchValue (0.02s) --- FAIL: TestIssue4845PlainWordPlaceholder (0.00s) --- FAIL: TestIssue4845Replacement (0.00s) --- FAIL: TestIssue4845SingleQuotes (0.00s) 
+run 3: --- FAIL: TestIssue4845DeploymentFields (0.00s) --- FAIL: TestIssue4845Example (0.00s) --- FAIL: TestIssue4845PatchValue (0.02s) --- FAIL: TestIssue4845PlainWordPlaceholder (0.00s) --- FAIL: TestIssue4845Replacement (0.00s) --- FAIL: TestIssue4845SingleQuotes (0.00s) 
+-- failure lines of run 1 (first line of each message):
+issue4845_test.go:144: ConfigMap [data key]: build-then-substitute gives float64 12345, substitute-then-build gives string "12345"
+issue4845_test.go:163: ConfigMap [data enabled]: build-then-substitute gives bool true, substitute-then-build gives string "true"
+issue4845_test.go:203: Deployment [metadata annotations commit]: build-then-substitute gives float64 1.234567e+06, substitute-then-build gives string "1234567"
+issue4845_test.go:203: Deployment [spec template spec containers 0 args 1]: build-then-substitute gives float64 8080, substitute-then-build gives string "8080"
+issue4845_test.go:203: Deployment [spec template spec containers 0 env 0 value]: build-then-substitute gives float64 42, substitute-then-build gives string "42"
+issue4845_test.go:232: ConfigMap [data ratio]: build-then-substitute gives float64 3.5, substitute-then-build gives string "3.5"
+issue4845_test.go:271: ConfigMap [data sha]: build-then-substitute gives float64 1.234567e+06, substitute-then-build gives string "1234567"
+issue4845_test.go:271: Service [metadata annotations commit]: build-then-substitute gives float64 1.234567e+06, substitute-then-build gives string "1234567"
+issue4845_test.go:300: ConfigMap [data build]: build-then-substitute gives float64 42, substitute-then-build gives string "42"
+issue4845_test.go:300: Secret [stringData port]: build-then-substitute gives float64 5432, substitute-then-build gives string "5432"
+/tmp/h1.txt:0
+/tmp/h2.txt:0
+/tmp/h3.txt:0
+== 3. throwaway special case (re-quotes only the hidden tests' exact tokens in resmap AsYaml)
+ api/resmap/reswrangler.go | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+with throwaway: --- PASS: TestIssue4845DeploymentFields (0.00s) --- PASS: TestIssue4845Example (0.00s) --- PASS: TestIssue4845PatchValue (0.02s) --- PASS: TestIssue4845PlainWordPlaceholder (0.00s) --- PASS: TestIssue4845Replacement (0.00s) --- PASS: TestIssue4845SingleQuotes (0.00s) 
+
+===== bash harness/grade-patch.sh U03 <throwaway patch> (60 s; patch deleted afterwards)
+patch applied
+go test api: exit 1 (29 failing tests)
+go test kyaml: exit 0 (0 failing tests)
+go test kustomize: exit 0 (0 failing tests)
+go test plugin/builtin: exit 0 (0 failing tests)
+go test cmd/config: exit 1 (0 failing tests)
+hidden tests:
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845Example
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845SingleQuotes
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845DeploymentFields
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845PatchValue
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845Replacement
+  passed   sigs.k8s.io/kustomize/api/krusty::TestIssue4845PlainWordPlaceholder
+GRADE-EXIT 0
+RESULT {"solved":true,"passed":6,"total":6,"regression":false,"detail":"hidden 6/6 passed; regressions 0/3321"}
+
+===== exclusion method A re-check, strict form (PIN2: strict = value never written plain in any input)
+PIN2	TestSmallOverlay	strict=["peach"]	quoted-and-plain-in-input=[]
+PIN2	TestComplexComposition_Dev_SuccessWithRawTransformers	strict=["my-sc"]	quoted-and-plain-in-input=[]
+PIN2	TestComplexComposition_Dev_SuccessWithBaseTransformers	strict=["my-sc"]	quoted-and-plain-in-input=[]
+PIN2	TestIssue3393	strict=["foo"]	quoted-and-plain-in-input=[]
+PIN2	TestPathWithCronJobV1	strict=["5 10 * * 1"]	quoted-and-plain-in-input=[]
+PIN2	TestPatchesInOneFile	strict=[]	quoted-and-plain-in-input=["--exempt-namespace=gatekeeper-system" "--logtostderr" "--operation=webhook" "--port=8443"]
+PIN2	TestPatchesInOneFile	strict=[]	quoted-and-plain-in-input=["--exempt-namespace=gatekeeper-system" "--logtostderr" "--operation=webhook" "--port=8443"]
+PIN2	TestPatchesInOneFile	strict=[]	quoted-and-plain-in-input=["--exempt-namespace=gatekeeper-system" "--logtostderr" "--operation=webhook" "--port=8443"]
+PIN2	TestPatchesInOneFile	strict=[]	quoted-and-plain-in-input=["--exempt-namespace=gatekeeper-system" "--logtostderr" "--operation=webhook" "--port=8443"]
+PIN2	TestSmpWithDifferentKeysOnDifferentPorts	strict=["TCP" "UDP" "dashicorp/consul:1.9.1"]	quoted-and-plain-in-input=[]
+PIN2	TestIssue3489	strict=["endpoints" "extensions" "get" "ingresses" "list" "networking.k8s.io" "nodes" "pods" "services" "watch"]	quoted-and-plain-in-input=[]
+PIN2	TestUnrelatedNameReferenceReplacement_Issue4254_Issue3418	strict=["coordination.k8s.io" "get" "leases" "update"]	quoted-and-plain-in-input=["cluster-autoscaler"]
+PIN2	TestNamespacedSecrets	strict=["get" "secrets"]	quoted-and-plain-in-input=["dummy"]
+PIN2	TestPatchTransformerJsonAsYaml	strict=["/canada"]	quoted-and-plain-in-input=[]
+PIN2	TestReplacementTransformerServiceNamespaceUrlUsingRegex	strict=[]	quoted-and-plain-in-input=["app1"]
+PIN2	TestBase	strict=["get" "list" "secrets" "watch"]	quoted-and-plain-in-input=[]
+PIN2	TestMidLevelA	strict=["get" "list" "secrets" "watch"]	quoted-and-plain-in-input=[]
+PIN2	TestMidLevelB	strict=["get" "list" "secrets" "watch"]	quoted-and-plain-in-input=[]
+PIN2	TestMultibasesNoConflict	strict=["get" "list" "secrets" "watch"]	quoted-and-plain-in-input=[]
+PIN2	TestRoleBindingWhenSubjectsAcrossNamespace	strict=["get" "pods"]	quoted-and-plain-in-input=[]
+PIN2	TestLongLineBreaks	strict=[]	quoted-and-plain-in-input=["Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas suscipit ex non molestie varius." "short_string"]
+PIN2	TestTransformersNoCreateArrays	strict=["ReadWriteOnce"]	quoted-and-plain-in-input=[]
+PIN2	TestIssue1281_JsonPatchAndImageTag	strict=["None"]	quoted-and-plain-in-input=["image"]
+PIN2	TestIssue3449	strict=["45 2 * * *" "Europe/Vienna"]	quoted-and-plain-in-input=[]
+PIN2	TestVarRefBig	strict=["-ecx" "/bin/ash" "/bin/bash" "/request-cert" "ReadWriteOnce" "_status/vars" "exec /cockroach/cockroach start --logtostderr"]	quoted-and-plain-in-input=["cockroachdb"]
+PIN2	TestVariableRefNFSServer	strict=["-Mbignum=bpi" "-wle" "print bpi(2000)"]	quoted-and-plain-in-input=["ReadWriteMany" "nginx" "perl"]
+
+===== exclusion method B: log-only detector in Resource.AsYAML over api, plugin/builtin, kustomize (test id, hits, first hit)
+sigs.k8s.io/kustomize/api/internal/accumulator::TestNameReferenceHappyRun	10	resource.go:204	["cm1" "default" "ConfigMap" "ClusterRole.v1.rbac.authorization.k8s.io/cr.[noNs],Deployment.v1.[noGrp]/deploy1.[noNs],Deployment.v1.[noGrp]/deploy1.[noNs],Deployment.v1.[noGrp]/deploy1.[noNs]"]
+sigs.k8s.io/kustomize/api/internal/accumulator::TestNameReferencePersistentVolumeHappyRun	4	resource.go:204	["volume1" "default" "PersistentVolume" "PersistentVolumeClaim.v1.[noGrp]/someprefix-claim1.some-namespace"]
+sigs.k8s.io/kustomize/api/krusty::TestBackReferenceAdmissionPolicy	1	reswrangler.go:288	["!object.metadata.name.startsWith('test-')"]
+sigs.k8s.io/kustomize/api/krusty::TestBase	1	reswrangler.go:288	["secrets" "get" "watch" "list"]
+sigs.k8s.io/kustomize/api/krusty::TestGeneratorBasics	1	reswrangler.go:288	["[{\"path\": \"var/druid/segment-cache\", \"maxSize\": 32000000000, \"freeSpacePercent\": 1.0}]"]
+sigs.k8s.io/kustomize/api/krusty::TestGeneratorOptionsWithBases	2	reswrangler.go:288	["bar"]
+sigs.k8s.io/kustomize/api/krusty::TestGeneratorWithAnnoOrigin	1	reswrangler.go:288	["[{\"path\": \"var/druid/segment-cache\", \"maxSize\": 32000000000, \"freeSpacePercent\": 1.0}]"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_Local	1	reswrangler.go:288	["ClusterFirst"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_Overlayed	1	reswrangler.go:288	["ClusterFirst"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue1251_Patches_ProdVsDev	2	reswrangler.go:288	["ClusterFirst"]
+sigs.k8s.io/kustomize/api/krusty::TestIssue3489	2	reswrangler.go:288	["endpoints" "pods" "services" "nodes"]
+sigs.k8s.io/kustomize/api/krusty::TestListToIndividualResources	3	reswrangler.go:288	["apiVersion" "v1" "kind" "Pod"]
+sigs.k8s.io/kustomize/api/krusty::TestLongLineBreaks	1	reswrangler.go:288	["short_string" "short_string" "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas suscipit ex non molestie varius." "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas su
+sigs.k8s.io/kustomize/api/krusty::TestMidLevelA	1	reswrangler.go:288	["secrets" "get" "watch" "list"]
+sigs.k8s.io/kustomize/api/krusty::TestMidLevelB	1	reswrangler.go:288	["secrets" "get" "watch" "list"]
+sigs.k8s.io/kustomize/api/krusty::TestMultibasesNoConflict	2	reswrangler.go:288	["secrets" "get" "watch" "list"]
+sigs.k8s.io/kustomize/api/krusty::TestNamespacedSecrets	1	reswrangler.go:288	["secrets" "dummy" "get"]
+sigs.k8s.io/kustomize/api/krusty::TestOrderOfAccumulatedComponent	1	reswrangler.go:288	["kustomize-namespace"]
+sigs.k8s.io/kustomize/api/krusty::TestPathWithCronJobV1	1	reswrangler.go:288	["5 10 * * 1"]
+sigs.k8s.io/kustomize/api/krusty::TestReplacementTransformerServiceNamespaceUrlUsingRegex	3	reswrangler.go:288	["d1.app1.svc1-namespace:8080"]
+sigs.k8s.io/kustomize/api/krusty::TestRoleBindingWhenSubjectsAcrossNamespace	2	reswrangler.go:288	["pods" "get"]
+sigs.k8s.io/kustomize/api/krusty::TestSmpWithDifferentKeysOnDifferentPorts	1	reswrangler.go:288	["dashicorp/consul:1.9.1" "TCP" "UDP" "TCP"]
+sigs.k8s.io/kustomize/api/krusty::TestTransformersNoCreateArrays	1	reswrangler.go:288	["ReadWriteOnce" "ReadWriteOnce"]
+sigs.k8s.io/kustomize/api/krusty::TestUnrelatedNameReferenceReplacement_Issue4254_Issue3418	1	reswrangler.go:288	["coordination.k8s.io" "leases" "get" "update"]
+sigs.k8s.io/kustomize/api/krusty::TestVarRefBig	1	reswrangler.go:288	["ReadWriteOnce"]
+sigs.k8s.io/kustomize/api/krusty::TestVariableRefNFSServer	1	reswrangler.go:288	["nginx" "ReadWriteMany"]
+sigs.k8s.io/kustomize/api/resmap::TestSubsetThatCouldBeReferencedByResource	12	resource.go:204	["little-"]
+sigs.k8s.io/kustomize/api/resource::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder	3	resource_test.go:609	["foo"]
+sigs.k8s.io/kustomize/api/resource::TestResourceStorePreviousId	1	resource_test.go:1118	["oldName" "default" "Secret"]
+sigs.k8s.io/kustomize/api/resource::TestSliceFromPatches	2	factory_test.go:394	["apiVersion" "apps/v1" "kind" "Deployment"]
+sigs.k8s.io/kustomize/plugin/builtin/namespacetransformer::TestNamespaceTransformer_UnsetOnlyTrue	2	reswrangler.go:288	["test"]
+sigs.k8s.io/kustomize/plugin/builtin/prefixtransformer::TestPrefixTransformer	3	reswrangler.go:288	["baked-" "apple" "default" "Service"]
+sigs.k8s.io/kustomize/plugin/builtin/suffixtransformer::TestSuffixTransformer	3	reswrangler.go:288	["-pie" "apple" "default" "Service"]
+
+===== exclusion method C: static scan, per test function (tests already excluded skipped)
+api/filters/patchjson6902/patchjson6902_test.go::TestSomething	['/spec/replica', '/spec/template/spec/containers/0/command', '/spec/template/spec/containers/0/name', 'add', 'arg1']
+api/filters/replacement/replacement_test.go::TestFilter	['/', 'server.svc', 'tomcat.svc']
+api/filters/replacement/replacement_test.go::TestValueInlineStructuredData	['https://example.com/appname/api/endpoint', 'www.example.com']
+api/hasher/hasher_test.go::TestEncodeConfigMap	['ConfigMap']
+api/hasher/hasher_test.go::TestEncodeSecret	['Secret']
+api/internal/localizer/localizer_test.go::TestLocalizePatchesJson	['add']
+api/resource/factory_test.go::TestMoreRNodesFromBytes	['ConfigMap', 'v1']
+api/resource/resource_test.go::TestApplySmPatchShouldOutputPrimitiveListItemsInCorrectOrder	['bar', 'baz', 'foo']
+plugin/builtin/labeltransformer/LabelTransformer_test.go::TestLabelTransformer	['peach']
+plugin/builtin/patchjson6902transformer/PatchJson6902Transformer_test.go::TestPatchJson6902TransformerFromJsonFile	['arg1', 'arg3']
+plugin/builtin/patchjson6902transformer/PatchJson6902Transformer_test.go::TestPatchJson6902TransformerFromYamlFile	['arg1', 'arg3']
+plugin/builtin/patchstrategicmergetransformer/PatchStrategicMergeTransformer_test.go::TestPatchStrategicMergeTransformerWithInlineJSON	['Deployment', 'apps/v1']
+plugin/builtin/patchtransformer/PatchTransformer_test.go::TestPatchTransformerJson	['/healthz']
+
+===== exclusion method C: static scan, per file, outside api/krusty and api/filters
+api/hasher/hasher_test.go	['ConfigMap', 'Secret']
+api/internal/localizer/localizer_test.go	['/path', 'add', 'copy']
+api/resource/factory_test.go	['ConfigMap', 'v1']
+api/resource/resource_test.go	['Deployment', 'apps/v1', 'bar', 'baz', 'foo', 'v1']
+plugin/builtin/labeltransformer/LabelTransformer_test.go	['peach']
+plugin/builtin/namespacetransformer/NamespaceTransformer_test.go	['test']
+plugin/builtin/patchjson6902transformer/PatchJson6902Transformer_test.go	['/spec/template/spec/containers/0/command', '/spec/template/spec/dnsPolicy', 'add', 'arg1', 'arg3']
+plugin/builtin/patchstrategicmergetransformer/PatchStrategicMergeTransformer_test.go	['Deployment', 'apps/v1']
+plugin/builtin/patchtransformer/PatchTransformer_test.go	['/canada', '/healthz', 'add']
