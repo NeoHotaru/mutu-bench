@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// Stub Codex CLI for harness/test-drive (no model, no network): `codex exec [resume] ... -- [session] -` with the
+// prompt on stdin. Plays the GPT member of Plan and the Review node; prints its thread id at once, then canned
+// `exec --json` events. Timing comes from /bench/stub.json (STUB_PLAN, STUB_REVIEW).
+const fs = require('fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log('codex-cli 0.172.0'); process.exit(0); }
+const cfg = fs.existsSync('/bench/stub.json') ? JSON.parse(fs.readFileSync('/bench/stub.json', 'utf8')) : {};
+const dir = '/tmp/stub';
+fs.mkdirSync(dir, { recursive: true });
+const prompt = fs.readFileSync(0, 'utf8');
+const dd = args.indexOf('--');
+const sid = args.includes('resume') && dd >= 0 && args[dd + 1] !== '-' ? args[dd + 1] : `x${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+const role = fs.existsSync(`${dir}/${sid}.role`) ? fs.readFileSync(`${dir}/${sid}.role`, 'utf8')
+  : /You are the Review node/.test(prompt) ? 'review' : /You are the Plan node/.test(prompt) ? 'plan' : 'other';
+fs.writeFileSync(`${dir}/${sid}.role`, role);
+const secs = role === 'review' ? Number(cfg.STUB_REVIEW ?? 5) : role === 'plan' ? Number(cfg.STUB_PLAN ?? 3) : 1;
+fs.appendFileSync(`${dir}/log`, `${(Date.now() / 1000).toFixed(2)} codex ${role} sleep=${secs} msg=${prompt.slice(0, 70).replace(/\s+/g, ' ')}\n`);
+const text = role === 'plan'
+  ? '[CONSENSUS]\n<delegate to="Explore A">Approach A: greedy construction.</delegate>\n<delegate to="Explore B">Approach B: simulated annealing.</delegate>'
+  : role === 'review' ? '1. REVIEW-FINDING-ONE: a test may exceed the time limit.\n2. Try a better neighbourhood.' : 'ok';
+const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+out({ type: 'thread.started', thread_id: sid });
+setTimeout(() => {
+  out({ type: 'item.completed', item: { id: 'i1', type: 'agent_message', text } });
+  out({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 5 } });
+}, secs * 1000);

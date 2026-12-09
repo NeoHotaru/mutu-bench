@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// Stub Claude Code CLI for harness/test-drive (no model, no network). It reads the prompt, works out which node it
+// plays from the first prompt of a session, prints its session id at once (as the real CLI does), sleeps for a
+// scripted number of seconds (= minutes on the test clock) and prints canned stream-json.
+// Behaviour per role and turn comes from /bench/stub.json (STUB_* keys): MutuCode passes child processes only
+// allowlisted environment variables.
+const fs = require('fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log('2.1.332 (Claude Code)'); process.exit(0); }
+const cfg = fs.existsSync('/bench/stub.json') ? JSON.parse(fs.readFileSync('/bench/stub.json', 'utf8')) : {};
+const dir = '/tmp/stub';
+fs.mkdirSync(dir, { recursive: true });
+const prompt = fs.readFileSync(0, 'utf8');
+const r = args.indexOf('--resume');
+let sid = r >= 0 ? args[r + 1] : '';
+let role; let turn;
+if (!sid) {
+  sid = `c${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+  role = /You are the Plan node/.test(prompt) ? 'plan' : /You are the Explore A node/.test(prompt) ? 'exploreA'
+    : /You are the Explore B node/.test(prompt) ? 'exploreB' : /You are the Integrate node/.test(prompt) ? 'integrate' : 'other';
+  turn = 1;
+} else {
+  role = fs.existsSync(`${dir}/${sid}.role`) ? fs.readFileSync(`${dir}/${sid}.role`, 'utf8') : 'other';
+  turn = Number(fs.existsSync(`${dir}/${sid}.turn`) ? fs.readFileSync(`${dir}/${sid}.turn`, 'utf8') : 1) + 1;
+}
+fs.writeFileSync(`${dir}/${sid}.role`, role);
+fs.writeFileSync(`${dir}/${sid}.turn`, String(turn));
+const val = (k, d) => Number(cfg[k] ?? d);
+const review = /Findings from Review/.test(prompt);
+const secs = role === 'plan' ? val('STUB_PLAN', 3)
+  : role === 'exploreA' ? (turn === 1 ? val('STUB_EXA_FIRST', 30) : val('STUB_EXA_NEXT', 0.2))
+  : role === 'exploreB' ? (turn === 1 ? val('STUB_EXB_FIRST', 200) : val('STUB_EXB_NEXT', 2))
+  : role === 'integrate' ? (turn === 1 ? val('STUB_INT_FIRST', 50) : review ? val('STUB_INT_REVIEW', 5) : val('STUB_INT_NEXT', 10))
+  : 1;
+fs.appendFileSync(`${dir}/log`, `${(Date.now() / 1000).toFixed(2)} claude ${role} turn=${turn}${review ? ' review' : ''} sleep=${secs} resume=${r >= 0} msg=${prompt.slice(0, 70).replace(/\s+/g, ' ')}\n`);
+const text = role === 'plan'
+  ? '[CONSENSUS]\n<delegate to="Explore A">Approach A: greedy construction.</delegate>\n<delegate to="Explore B">Approach B: simulated annealing.</delegate>'
+  : `${role} turn ${turn}: report, mean local score 123.`;
+const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+out({ type: 'system', subtype: 'init', session_id: sid });
+setTimeout(() => {
+  if (role === 'exploreA' || role === 'exploreB') fs.appendFileSync(`/work/explore-${role.slice(-1).toLowerCase()}/solution.cpp`, `// ${role} turn ${turn}\n`);
+  if (role === 'integrate') fs.appendFileSync('/work/solution.cpp', `// integrate turn ${turn}\n`);
+  out({ type: 'assistant', session_id: sid, message: { content: [{ type: 'text', text }] } });
+  out({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: sid, total_cost_usd: 0.01 * turn,
+    usage: { input_tokens: 10, output_tokens: 5 } });
+}, secs * 1000);

@@ -126,7 +126,8 @@ const CONTINUE_MIN_LEFT = 3;
 const CONTINUE_MESSAGE = 'You stopped before the time limit. About {MINUTES} minutes remain. Keep working on the task: '
   + 'improve your solution and test it with the local tools. Whatever is in /work when the time runs out is graded.';
 const keepGoing = !!task.continueUntilTimeLimit;
-if (keepGoing && arm !== 1) throw new Error('continueUntilTimeLimit is implemented for arm 1 only so far');
+// Arm 1 resumes in start.sh below; arm 3 on track R resumes inside drive-mutucode.mjs (research template).
+if (keepGoing && arm !== 1 && !(arm === 3 && task.track === 'R')) throw new Error(`continueUntilTimeLimit is not implemented for arm ${arm}`);
 if (keepGoing) writeFileSync(join(runDir, 'bench', 'continue.txt'), CONTINUE_MESSAGE + '\n');
 const claudeArgs = `--model ${models.claude.model} --effort ${models.claude.effort} --output-format stream-json --verbose \\
   --permission-mode bypassPermissions --tools "${CLAUDE_TOOLS}" --strict-mcp-config`;
@@ -156,7 +157,11 @@ exec ${timeoutCmd} codex exec --json --skip-git-repo-check --dangerously-bypass-
   -m ${models.codex.model} -c 'model_reasoning_effort="${models.codex.effort}"' -C /work - < /bench/prompt.txt`;
 } else {
   writeFileSync(join(runDir, 'bench', 'canvas.json'), JSON.stringify(canvasSpec(arm, {
-    statement, publicTest: task.publicTest, models, limitMin, name: `${taskId} arm ${arm}`,
+    statement, publicTest: task.publicTest, models, limitMin, name: `${taskId} arm ${arm}`, track: task.track,
+    research: task.track === 'R' ? {
+      dirEnv: task.scoreDirEnv ?? `${taskId}_SOL_DIR`, jobsEnv: task.scoreJobsEnv ?? `${taskId}_JOBS`,
+      continueMessage: CONTINUE_MESSAGE, continueMinLeft: CONTINUE_MIN_LEFT,
+    } : undefined,
   }), null, 2));
   writeFileSync(join(runDir, 'bench', 'drive.mjs'), readFileSync(join(HERE, 'container', 'drive-mutucode.mjs')));
   start = `${readToken}
