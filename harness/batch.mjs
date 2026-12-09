@@ -162,7 +162,8 @@ ran = false;
 if (pass > 1) log(`pass ${pass}: re-running unfinished runs`);
 for (let rep = 1; rep <= reps; rep++) {
   for (const [i, task] of tasks.entries()) {
-    const order = has('rotate') ? steps.map((_, k) => steps[(k + i) % steps.length]) : steps;
+    // --rotate: the step order shifts per task and per rep, so each task meets every order across reps.
+    const order = has('rotate') ? steps.map((_, k) => steps[(k + i + rep - 1) % steps.length]) : steps;
     for (const step of order) {
       const todo = step.filter((arm) => !findRun(task, arm, rep));
       if (!todo.length) { if (pass === 1) log(`${task} r${rep} arms ${step.join('+')}: already done`); continue; }

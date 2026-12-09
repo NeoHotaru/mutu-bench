@@ -24,6 +24,10 @@ say "task-check $ID  $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 crlf="$(node -e 'const fs=require("fs"),p=require("path");const bad=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f);else if(/\.(sh|py|patch|cfg|toml|txt|in|ans|json|c|cc|cpp|h|js|mjs)$|Dockerfile$/.test(e.name)&&fs.readFileSync(f).includes(13))bad.push(f)}};for(const d of process.argv.slice(1)){if(!fs.existsSync(d))continue;if(fs.statSync(d).isDirectory())walk(d);else if(fs.readFileSync(d).includes(13))bad.push(d)}console.log(bad.slice(0,5).join(" "))' "$TASK/hidden" "$TASK/build" "$TASK/reference.patch" 2>/dev/null)"
 [ -z "$crlf" ] && check "LF line endings" ok || check "LF line endings" "CRLF in: $crlf"
 
+# Track R scores depend on CPU time: never build or grade while a benchmark run is going (2026-12-09).
+active="$(docker ps --filter name=bench-run- --format '{{.Names}}' 2>/dev/null | head -1)"
+if [ -n "$active" ]; then check "no benchmark run active" "$active is running; wait until it ends"; exit 1; fi
+
 # 1. Build.
 # A full drive takes Docker down for every agent (2026-12-08): never build below the minimum free space.
 if ! diskmsg="$(node "$ROOT/harness/diskguard.mjs")"; then check "disk space before build" "$diskmsg; free space first"; exit 1; fi
