@@ -96,7 +96,7 @@
     "gradeError": "",
     "timeToSolveMin": 5,
     "wallMin": 90.2,
-    "timedOut": false,
+    "timedOut": true,
     "claudeCostUsd": 0.9936,
     "claudeInput": 664096,
     "claudeCachedInput": 604822,

@@ -32,4 +32,7 @@ Every benchmark run so far is published under `results/runs/` (48 runs: the pilo
 tasks; 32 of them used Claude). None contains a classifier stop (checked with
 `grep -rl "stopped by a safety classifier" results/runs`). On the OpenAI side, one GPT request was refused by
 OpenAI's cyber filter in the pilot (task A1, arm 3); it is counted in the `refusals` column of
-`results/runs/pilot/summary.csv`.
+`results/runs/pilot/summary.csv`. The refusal (error code `cyber_policy`, 08:37:23 UTC)
+stopped the node that was writing a regression test. The fix itself passed grading, but the review node that
+waited for that test never ran, and the run stayed idle until its 90-minute limit. (Corrected 2026-12-10: the
+`timedOut` column first said `false` for this run.)

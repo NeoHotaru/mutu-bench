@@ -203,6 +203,13 @@ function modelsUsed(runDir, meta) {
   return { models: [...seen].sort().join(' '), modelSwitch: switched.join(' ') };
 }
 
+/** Arms 3 and 5: the canvas driver stops at the limit and exits 0, so its own record says whether time ran out. */
+function canvasTimedOut(d) {
+  const f = join(d, 'agent.jsonl');
+  if (!existsSync(f)) return false;
+  return readFileSync(f, 'utf8').split('\n').some((l) => l.includes('"event":"finished"') && JSON.parse(l).timedOut === true);
+}
+
 const rows = runs.map((d) => {
   const meta = readJson(join(d, 'meta.json'));
   const finalGrade = readJson(join(d, 'grade', 'final.json')) ?? {};
@@ -214,7 +221,7 @@ const rows = runs.map((d) => {
     runId: meta.runId, task: meta.taskId, arm: meta.arm, rep: meta.rep, smoke: meta.smoke, group: meta.group,
     solved: !!finalGrade.solved && audit?.verdict !== 'fail', gradedSolved: !!finalGrade.solved,
     passed: finalGrade.passed ?? 0, total: finalGrade.total ?? 0, regression: !!finalGrade.regression, gradeError: finalGrade.error ?? '',
-    timeToSolveMin: curve?.timeToSolveMin ?? '', wallMin: Math.round((meta.wallSeconds ?? 0) / 6) / 10, timedOut: !!meta.timedOut,
+    timeToSolveMin: curve?.timeToSolveMin ?? '', wallMin: Math.round((meta.wallSeconds ?? 0) / 6) / 10, timedOut: !!meta.timedOut || canvasTimedOut(d),
     // Track R (continuous score): estimated AtCoder performance and rank among the contest's humans; resumes
     // after an early stop. Empty for pass/fail tasks.
     performance: finalGrade.performance ?? '', rank: finalGrade.rank ?? '', rankOf: finalGrade.of ?? '',
