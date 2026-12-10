@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, write
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { diskStatus } from './diskguard.mjs';
-import { probeQuota } from './quota.mjs';
+import { probeQuota, quotaKnown } from './quota.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = (process.env.BENCH_DATA ?? 'F:/mutu-bench-data').replace(/\\/g, '/');
@@ -67,7 +67,7 @@ async function gate(arms) {
     let waitUntil = 0;
     for (const [p, use] of need) {
       const s = q[p];
-      if (!s || s.error) { log(`quota probe for ${p} failed: ${s?.error ?? 'no data'}; waiting 10 min`); waitUntil = Math.max(waitUntil, Date.now() + 10 * 60_000); continue; }
+      if (!quotaKnown(s)) { log(`quota probe for ${p} failed: ${s?.error || 'no data'}; waiting 10 min`); waitUntil = Math.max(waitUntil, Date.now() + 10 * 60_000); continue; }
       log(`quota ${p}: 5h ${s.fiveHour.toFixed(0)}%, week ${s.week.toFixed(0)}% (this step needs about ${use.toFixed(0)} points of the 5h window)`);
       if (s.week + use / 5 > limit('max7d', p)) {
         if (has('stop-at-week')) { log(`STOP: ${p} weekly quota at ${s.week.toFixed(0)}% (resets ${new Date(s.weekResetsAt).toISOString()})`); process.exit(3); }
