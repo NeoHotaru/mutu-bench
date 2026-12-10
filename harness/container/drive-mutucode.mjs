@@ -217,7 +217,7 @@ async function phased(canvasId, ids) {
       emit('start-node', { node: 'Review', minute: Math.floor(m) });
       await call('POST', `${nodePath('review')}/run`, {}).catch((e) => emit('start-error', { node: 'Review', error: String(e) }));
     }
-    let forwardedNow = false; // this poll's canvas snapshot predates the forward: decide on steering next poll
+    let forwardedNow = false; // this poll's canvas snapshot predates the forward: decide on steering and ending next poll
     if (state.reviewStarted && !state.reviewForwarded && finished(review)) {
       state.reviewForwarded = true;
       forwardedNow = true;
@@ -250,7 +250,7 @@ async function phased(canvasId, ids) {
       if (left >= P.continueMinLeft) await resume('integrate', integrate, P.continueMessage.replace('{MINUTES}', String(left)));
     }
     // Nothing left to do: Integrate gave up, the review has been handled, and nothing runs.
-    if (state.integrateStarted && gaveUp('integrate') && state.reviewForwarded && !c.nodes.some(busy)) {
+    if (state.integrateStarted && gaveUp('integrate') && state.reviewForwarded && !forwardedNow && !c.nodes.some(busy)) {
       emit('all-finished', { minute: Math.floor(m) });
       return false;
     }

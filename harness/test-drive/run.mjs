@@ -68,6 +68,20 @@ const SCENARIOS = {
       ['deadline reached', ev(e, 'deadline').length === 1],
     ],
   },
+  // Integrate gives up before the review (seen in the first formal run, R071 arm 3, 2026-12-10): the findings start a
+  // new turn at once, and the run must not end before that turn has.
+  gaveUpBeforeReview: {
+    env: { STUB_INT_FIRST: 5, STUB_INT_NEXT: 0.2, STUB_INT_REVIEW: 8 },
+    check: (e) => {
+      const at = (name) => ev(e, name)[0]?.minute ?? NaN;
+      return [
+        ['Integrate gave up before the review', ev(e, 'continue-stop', (x) => x.node === 'Integrate').length === 1],
+        ['findings delivered at once', ev(e, 'review-forwarded', (x) => x.queued === false).length === 1],
+        ['run ends only after the review turn', at('all-finished') - at('review-forwarded') >= 7],
+        ['Integrate finished its review turn', ev(e, 'finished')[0]?.nodes.find((n) => n.title === 'Integrate')?.status === 'done'],
+      ];
+    },
+  },
   // The plan debate overruns: told to conclude at 30, stopped at 35, explorers started by hand.
   slowPlan: {
     env: { STUB_PLAN: 40 },
