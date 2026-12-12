@@ -104,7 +104,8 @@ function quotaHit(runDir) {
   for (const line of text.split(/\r?\n/)) {
     if (line.includes('"rate_limit_event"') && /"status":"(rejected|blocked)"/.test(line) && !/"isUsingOverage":true/.test(line)) return true;
   }
-  if (/(usage limit|rate limit reached|limit reached|hit your limit|quota exceeded|exceeded your current quota)/i.test(text.slice(-20000))) return true;
+  // 'at capacity': provider-side overload that stopped a step (PLAN decision 14, note of 12-12), repeated like a quota hit.
+  if (/(usage limit|rate limit reached|limit reached|hit your limit|quota exceeded|exceeded your current quota|model is at capacity)/i.test(text.slice(-20000))) return true;
   return false;
 }
 
