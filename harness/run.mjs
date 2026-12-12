@@ -22,7 +22,9 @@ const SNAPSHOT_EVERY_MS = 5 * 60_000;
 const POLL_MS = 10_000;
 // Git Bash, never WSL bash (C:/Windows/System32/bash.exe), which can come first on PATH.
 const BASH = process.env.BENCH_BASH ?? ['D:/download/Git/bin/bash.exe', 'C:/Program Files/Git/bin/bash.exe'].find((p) => existsSync(p)) ?? 'bash';
-const LIMITS = ['--cpus', '6', '--memory', '7g', '--memory-swap', '7g', '--pids-limit', '4096'];
+// core=1 (not 0): the kernel skips piped core dumps when RLIMIT_CORE is 1, and WSL pipes them to %TEMP%\wsl-crashes on C:.
+// On 2026-12-12 four 5.7 GB dumps of a crashing agent CLI filled C: and stopped Docker mid-run. No effect on the agent.
+const LIMITS = ['--cpus', '6', '--memory', '7g', '--memory-swap', '7g', '--pids-limit', '4096', '--ulimit', 'core=1'];
 // Same lists MutuCode's offline mode uses (server/src/drivers/index.ts), so solo and team arms match.
 const CLAUDE_TOOLS = 'Task,Bash,PowerShell,Read,Edit,Write,Glob,Grep,NotebookEdit,TodoWrite';
 const CODEX_OFFLINE = `--disable browser_use --disable browser_use_external --disable computer_use --disable in_app_browser --disable apps -c 'web_search="disabled"'`;

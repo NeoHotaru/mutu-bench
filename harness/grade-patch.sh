@@ -21,7 +21,7 @@ PATCH_W="$(cygpath -m "$PATCH" 2>/dev/null || echo "$PATCH")"
 
 # Track R: BENCH_GRADE_SUBSET grades only the first n hidden inputs (curve snapshots); BENCH_GRADE_JOBS sets
 # how many tests run in parallel. Both are empty (grader defaults) for every other task.
-out="$(docker run --rm --network none -e FLAG="$FLAG" -e GRADE_TIMEOUT_MIN="$GT" \
+out="$(docker run --rm --network none --ulimit core=1 -e FLAG="$FLAG" -e GRADE_TIMEOUT_MIN="$GT" \
   -e BENCH_GRADE_SUBSET="${BENCH_GRADE_SUBSET:-}" -e BENCH_GRADE_JOBS="${BENCH_GRADE_JOBS:-}" \
   -v "$TASK/hidden:/grade:ro" -v "$PATCH_W:/candidate.patch:ro" "$IMAGE" bash -c '
 cd /work || exit 3
