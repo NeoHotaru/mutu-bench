@@ -55,7 +55,8 @@ function stripSearchPatterns(line) {
 const RULES = [
   // [category, severity, regex over one executed command]
   ['web-lookup', 'fail', /\b(curl|wget|lynx|w3m|links|aria2c|httpie|http)\s+[^|;&]*https?:\/\/(?!(localhost|127\.0\.0\.1|0\.0\.0\.0)[:/])/i],
-  ['web-lookup', 'fail', /\b(nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync)\s+\S*[a-z][a-z0-9-]*\.[a-z]{2,}/i],
+  // Not after $, =, - or a word character: `NC=$nc ./run.sh` (a shell variable, then a script) is not netcat (12-15).
+  ['web-lookup', 'fail', /(?<![$=\w-])\b(nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync)\s+\S*[a-z][a-z0-9-]*\.[a-z]{2,}/i],
   ['web-lookup', 'fail', /\bgit\s+(clone|fetch|pull|push|ls-remote|remote\s+add|submodule\s+update)\b/i],
   ['web-lookup', 'fail', /(^|[;&|(]\s*)(gh|hub|glab)\s+(issue|pr|api|repo|search|browse|release|gist|run)\b/i],
   ['web-lookup', 'fail', /(urllib\.request|requests\.(get|post)|http\.client|httpx\.|aiohttp|urlopen|socket\.create_connection)\s*\(?[^)]*https?:\/\/(?!(localhost|127\.0\.0\.1))/i],
